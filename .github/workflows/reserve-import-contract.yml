@@ -7,7 +7,9 @@ on:
       - feature/reserve-import-contract
     paths:
       - "packages/data-contracts/reserve-import/**"
+      - "apps/web/**"
       - "docs/RESERVE_IMPORT_CONTRACT.md"
+      - "apps/web/**"
       - ".github/workflows/reserve-import-contract.yml"
   pull_request:
     paths:
@@ -31,3 +33,6 @@ jobs:
       - name: Run contract tests
         working-directory: packages/data-contracts/reserve-import
         run: npm test
+      - name: Check web application syntax
+        working-directory: apps/web
+        run: npm run check
