@@ -22,7 +22,8 @@ export const ASSET_CLASSES:AssetClass[]=['cash','savings','equity','etf','bond',
 export const CURRENCIES:Currency[]=['EUR','USD','GBP','TND']
 export function makeId(){return globalThis.crypto?.randomUUID?.()??('wos-'+Date.now()+'-'+Math.random().toString(36).slice(2))}
 export function todayISO(){return new Date().toISOString().slice(0,10)}
-export function minorDigits(currency:Currency){return currency==='TND'?3:2}\nexport function toMinor(value:number,currency:Currency='EUR'){if(!Number.isFinite(value))throw new Error('Amount must be finite');const factor=10**minorDigits(currency);return Math.round((value+Number.EPSILON)*factor)}
+export function minorDigits(currency:Currency){return currency==='TND'?3:2}
+export function toMinor(value:number,currency:Currency='EUR'){if(!Number.isFinite(value))throw new Error('Amount must be finite');const factor=10**minorDigits(currency);return Math.round((value+Number.EPSILON)*factor)}
 export function fromMinor(value:number,currency:Currency='EUR'){return value/(10**minorDigits(currency))}
 export function formatMoney(minor:number,currency:Currency,locale='en'){return new Intl.NumberFormat(locale==='fr'?'fr-FR':'en-GB',{style:'currency',currency,maximumFractionDigits:minorDigits(currency)}).format(fromMinor(minor,currency))}
 export function sumMinor(values:number[]){return values.reduce((a,b)=>a+b,0)}
