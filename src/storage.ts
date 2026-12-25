@@ -279,13 +279,9 @@ function fromBase64(value: string): Uint8Array {
 }
 
 async function deriveBackupKey(password: string, salt: Uint8Array): Promise<CryptoKey> {
-  const material = await crypto.subtle.importKey(
-    'raw',
-    new TextEncoder().encode(password),
-    'PBKDF2',
-    false,
-    ['deriveKey'],
-  )
+  const material = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, [
+    'deriveKey',
+  ])
   return crypto.subtle.deriveKey(
     { name: 'PBKDF2', salt, iterations: ENCRYPTION_ITERATIONS, hash: 'SHA-256' },
     material,
@@ -301,11 +297,13 @@ export async function encryptBackup(state: WealthState, password: string): Promi
   const salt = crypto.getRandomValues(new Uint8Array(16))
   const iv = crypto.getRandomValues(new Uint8Array(12))
   const key = await deriveBackupKey(password, salt)
-  const plaintext = new TextEncoder().encode(JSON.stringify({
-    ...state,
-    product: 'Wealth OS',
-    exportedAt: new Date().toISOString(),
-  }))
+  const plaintext = new TextEncoder().encode(
+    JSON.stringify({
+      ...state,
+      product: 'Wealth OS',
+      exportedAt: new Date().toISOString(),
+    }),
+  )
   const ciphertext = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, plaintext)
   const envelope = {
     format: ENCRYPTED_BACKUP_FORMAT,

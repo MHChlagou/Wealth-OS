@@ -1150,7 +1150,11 @@ export default function App() {
           }}
           onImport={async (file, password) => {
             const next = await decryptBackup(file, password)
-            if (confirm('Replace the current Wealth OS dataset with this encrypted backup? Export your current data first.')) {
+            if (
+              confirm(
+                'Replace the current Wealth OS dataset with this encrypted backup? Export your current data first.',
+              )
+            ) {
               setState(next)
               setNotice('Encrypted backup imported.')
               setEncryptedMode(null)
@@ -2058,9 +2062,13 @@ function EncryptedBackupModal({
   }
 
   return (
-    <div className="modal-back" role="presentation" onMouseDown={event => {
-      if (event.target === event.currentTarget && !busy) onClose()
-    }}>
+    <div
+      className="modal-back"
+      role="presentation"
+      onMouseDown={event => {
+        if (event.target === event.currentTarget && !busy) onClose()
+      }}
+    >
       <form className="modal" onSubmit={event => void submit(event)}>
         <div className="modal-head">
           <h2>{mode === 'export' ? 'Create encrypted backup' : 'Restore encrypted backup'}</h2>
@@ -2071,24 +2079,50 @@ function EncryptedBackupModal({
         <div className="modal-body">
           {mode === 'import' && (
             <Field label="Encrypted backup file">
-              <input type="file" accept=".json,.wos.json,application/json" onChange={event => setFile(event.target.files?.[0] ?? null)} required />
+              <input
+                type="file"
+                accept=".json,.wos.json,application/json"
+                onChange={event => setFile(event.target.files?.[0] ?? null)}
+                required
+              />
             </Field>
           )}
           <Field label="Backup password">
-            <input type="password" autoComplete="new-password" minLength={12} value={password} onChange={event => setPassword(event.target.value)} required />
+            <input
+              type="password"
+              autoComplete="new-password"
+              minLength={12}
+              value={password}
+              onChange={event => setPassword(event.target.value)}
+              required
+            />
           </Field>
           {mode === 'export' && (
             <Field label="Confirm password">
-              <input type="password" autoComplete="new-password" minLength={12} value={confirmation} onChange={event => setConfirmation(event.target.value)} required />
+              <input
+                type="password"
+                autoComplete="new-password"
+                minLength={12}
+                value={confirmation}
+                onChange={event => setConfirmation(event.target.value)}
+                required
+              />
             </Field>
           )}
           <p className="muted small">
-            AES-256-GCM encryption with PBKDF2 key derivation. The password is never stored. If you lose it, this backup cannot be decrypted.
+            AES-256-GCM encryption with PBKDF2 key derivation. The password is never stored. If you lose it,
+            this backup cannot be decrypted.
           </p>
-          {error && <p className="error-text" role="alert">{error}</p>}
+          {error && (
+            <p className="error-text" role="alert">
+              {error}
+            </p>
+          )}
         </div>
         <div className="modal-foot">
-          <button type="button" className="btn ghost" onClick={onClose} disabled={busy}>Cancel</button>
+          <button type="button" className="btn ghost" onClick={onClose} disabled={busy}>
+            Cancel
+          </button>
           <button type="submit" className="btn primary" disabled={busy}>
             {busy ? 'Working…' : mode === 'export' ? 'Encrypt & export' : 'Decrypt & restore'}
           </button>
