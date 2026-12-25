@@ -23,6 +23,10 @@
 
 Amounts are integer minor units. EUR, USD and GBP use two decimals; TND uses three. No FX conversion is applied. Values from different currencies must never be added without an explicit rate and conversion timestamp.
 
+## Wealth snapshot engine
+
+`src/wealth.ts` builds a currency-scoped wealth snapshot with total assets, liabilities, net worth, asset-class allocation, unrealized asset P/L, and valuation freshness warnings. It does not convert currencies or add trading journal P/L to balances. Only assets explicitly marked `includeInLiquidGoal` contribute to the savings-goal total, alongside the configured starting amount.
+
 ## Reconciliation rules
 
 - Net worth = recorded assets minus recorded liabilities, within the selected currency.
