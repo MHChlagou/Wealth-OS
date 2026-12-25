@@ -23,6 +23,7 @@ export function calculatePositionSize(
   const riskAmount = accountEquity * (riskPercent / 100)
   const lossPerUnit = stopDistance * valuePerUnit
   const positionSize = riskAmount / lossPerUnit
-  if (!Number.isFinite(positionSize) || positionSize <= 0) throw new Error('Position size cannot be calculated from these inputs')
+  if (!Number.isFinite(positionSize) || positionSize <= 0)
+    throw new Error('Position size cannot be calculated from these inputs')
   return { riskAmount, lossPerUnit, positionSize }
 }

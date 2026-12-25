@@ -47,7 +47,16 @@ import {
   type RecurringPayment,
   type WealthState,
 } from './domain'
-import { exportBackup, exportRecoverySnapshot, hasRecoverySnapshot, importBackup, importReserveBackup, parseCsv, loadState, saveState } from './storage'
+import {
+  exportBackup,
+  exportRecoverySnapshot,
+  hasRecoverySnapshot,
+  importBackup,
+  importReserveBackup,
+  parseCsv,
+  loadState,
+  saveState,
+} from './storage'
 import { equityCurve, groupByStrategy } from './analytics'
 import { buildFinancialInsights } from './insights'
 import { calculatePositionSize } from './risk'
@@ -1130,36 +1139,81 @@ function RiskCalculator({ currency }: { currency: Currency }) {
   const [stopDistance, setStopDistance] = useState('')
   const [valuePerUnit, setValuePerUnit] = useState('')
   const values = [Number(balance), Number(riskPercent), Number(stopDistance), Number(valuePerUnit)]
-  const valid = [balance, riskPercent, stopDistance, valuePerUnit].every(x => x.trim() !== '') &&
-    values.every(x => Number.isFinite(x) && x > 0) && Number(riskPercent) <= 100
+  const valid =
+    [balance, riskPercent, stopDistance, valuePerUnit].every(x => x.trim() !== '') &&
+    values.every(x => Number.isFinite(x) && x > 0) &&
+    Number(riskPercent) <= 100
   const result = valid ? calculatePositionSize(values[0], values[1], values[2], values[3]) : null
   return (
     <section className="panel">
       <Head title="Position sizing calculator" sub="Manual risk estimate · no order execution" />
       <div className="form-grid">
-        <Field label={"Account equity (" + currency + ")"}>
-          <input type="number" min="0.01" step="any" value={balance} onChange={e => setBalance(e.target.value)} placeholder="Account equity" />
+        <Field label={'Account equity (' + currency + ')'}>
+          <input
+            type="number"
+            min="0.01"
+            step="any"
+            value={balance}
+            onChange={e => setBalance(e.target.value)}
+            placeholder="Account equity"
+          />
         </Field>
         <Field label="Risk per trade (%)">
-          <input type="number" min="0.01" max="100" step="0.01" value={riskPercent} onChange={e => setRiskPercent(e.target.value)} />
+          <input
+            type="number"
+            min="0.01"
+            max="100"
+            step="0.01"
+            value={riskPercent}
+            onChange={e => setRiskPercent(e.target.value)}
+          />
         </Field>
         <Field label="Stop distance (price units)">
-          <input type="number" min="0.00000001" step="any" value={stopDistance} onChange={e => setStopDistance(e.target.value)} placeholder="e.g. 0.0020" />
+          <input
+            type="number"
+            min="0.00000001"
+            step="any"
+            value={stopDistance}
+            onChange={e => setStopDistance(e.target.value)}
+            placeholder="e.g. 0.0020"
+          />
         </Field>
-        <Field label={"Value per 1 price unit / 1 position unit (" + currency + ")"}>
-          <input type="number" min="0.00000001" step="any" value={valuePerUnit} onChange={e => setValuePerUnit(e.target.value)} placeholder="Enter contract-specific value" />
+        <Field label={'Value per 1 price unit / 1 position unit (' + currency + ')'}>
+          <input
+            type="number"
+            min="0.00000001"
+            step="any"
+            value={valuePerUnit}
+            onChange={e => setValuePerUnit(e.target.value)}
+            placeholder="Enter contract-specific value"
+          />
         </Field>
       </div>
       {result ? (
         <div className="risk-results">
-          <div><small>Planned loss at stop</small><b>{formatMoney(toMinor(result.riskAmount, currency), currency)}</b></div>
-          <div><small>Loss per position unit</small><b>{formatMoney(toMinor(result.lossPerUnit, currency), currency)}</b></div>
-          <div><small>Estimated position size</small><b>{result.positionSize.toFixed(4)} units</b></div>
+          <div>
+            <small>Planned loss at stop</small>
+            <b>{formatMoney(toMinor(result.riskAmount, currency), currency)}</b>
+          </div>
+          <div>
+            <small>Loss per position unit</small>
+            <b>{formatMoney(toMinor(result.lossPerUnit, currency), currency)}</b>
+          </div>
+          <div>
+            <small>Estimated position size</small>
+            <b>{result.positionSize.toFixed(4)} units</b>
+          </div>
         </div>
       ) : (
-        <p className="muted small">Enter positive values for all fields. The calculator does not fetch contract specifications or pip values.</p>
+        <p className="muted small">
+          Enter positive values for all fields. The calculator does not fetch contract specifications or pip
+          values.
+        </p>
       )}
-      <p className="hint warning">Estimates exclude spread, commissions, slippage, gaps and execution differences. Actual losses can exceed the planned amount. Verify contract specifications with your broker.</p>
+      <p className="hint warning">
+        Estimates exclude spread, commissions, slippage, gaps and execution differences. Actual losses can
+        exceed the planned amount. Verify contract specifications with your broker.
+      </p>
     </section>
   )
 }

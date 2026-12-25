@@ -3,12 +3,14 @@
 The position-sizing calculator is a deterministic estimate and does not connect to a broker.
 
 Inputs:
+
 - account equity in the selected currency;
 - risk percentage;
 - stop distance in price units;
 - account-currency value of one position unit per one price unit.
 
 Calculation:
+
 - risk amount = equity × risk percentage / 100;
 - loss per position unit = stop distance × value per unit;
 - position size = risk amount / loss per position unit.
