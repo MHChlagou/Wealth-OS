@@ -5,18 +5,19 @@ export type TradeEnvironment = 'backtest'|'paper'|'live'
 export type TradeSide = 'buy'|'sell'
 export interface Transaction { id:string; date:string; kind:TransactionKind; amountMinor:number; currency:Currency; category:string; description:string; account:string; createdAt:string }
 export interface Budget { id:string; month:string; category:string; limitMinor:number; currency:Currency }
+export interface RecurringPayment { id:string; name:string; amountMinor:number; currency:Currency; category:string; intervalMonths:number; nextDue:string; active:boolean }
 export interface Asset { id:string; name:string; symbol:string; assetClass:AssetClass; quantity:number; costBasisMinor:number; marketValueMinor:number; currency:Currency; valuationDate:string; includeInLiquidGoal:boolean }
 export interface Liability { id:string; name:string; balanceMinor:number; currency:Currency; updatedAt:string }
 export interface Trade { id:string; date:string; symbol:string; strategy:string; side:TradeSide; pnlMinor:number; feesMinor:number; currency:Currency; environment:TradeEnvironment }
 export interface MarketNote { id:string; symbol:string; thesis:string; bias:'bullish'|'bearish'|'neutral'; horizon:string; updatedAt:string }
 export interface WealthState {
- schemaVersion:1; transactions:Transaction[]; budgets:Budget[]; assets:Asset[]; liabilities:Liability[];
+ schemaVersion:1; transactions:Transaction[]; budgets:Budget[]; recurring:RecurringPayment[]; assets:Asset[]; liabilities:Liability[];
  trades:Trade[]; marketNotes:MarketNote[];
  goal:{targetMinor:number;currency:Currency;deadline:string;startingMinor:number};
  preferences:{currency:Currency;locale:'en'|'fr';displayName:string}
 }
 export const STORAGE_KEY='wealth-os:v1'
-export const DEFAULT_STATE:WealthState={schemaVersion:1,transactions:[],budgets:[],assets:[],liabilities:[],trades:[],marketNotes:[],goal:{targetMinor:5000000,currency:'EUR',deadline:'2027-12-31',startingMinor:0},preferences:{currency:'EUR',locale:'en',displayName:''}}
+export const DEFAULT_STATE:WealthState={schemaVersion:1,transactions:[],budgets:[],recurring:[],assets:[],liabilities:[],trades:[],marketNotes:[],goal:{targetMinor:5000000,currency:'EUR',deadline:'2027-12-31',startingMinor:0},preferences:{currency:'EUR',locale:'en',displayName:''}}
 export const CATEGORIES=['Housing','Groceries','Transport','Utilities','Insurance','Health','Restaurants','Shopping','Travel','Subscriptions','Education','Business','Salary','Side income','Investment income','Other']
 export const ASSET_CLASSES:AssetClass[]=['cash','savings','equity','etf','bond','crypto','commodity','real-estate','other']
 export const CURRENCIES:Currency[]=['EUR','USD','GBP','TND']
@@ -30,6 +31,7 @@ export function sumMinor(values:number[]){return values.reduce((a,b)=>a+b,0)}
 export function netWorth(s:WealthState,c:Currency){return s.assets.filter(a=>a.currency===c).reduce((n,a)=>n+a.marketValueMinor,0)-s.liabilities.filter(l=>l.currency===c).reduce((n,l)=>n+l.balanceMinor,0)}
 export function monthlyCashFlow(s:WealthState,m:string,c:Currency){const rows=s.transactions.filter(t=>t.date.startsWith(m)&&t.currency===c&&t.kind!=='transfer');const income=sumMinor(rows.filter(t=>t.kind==='income').map(t=>t.amountMinor));const expenses=sumMinor(rows.filter(t=>t.kind==='expense').map(t=>t.amountMinor));return{income,expenses,net:income-expenses,savingsRate:income>0?(income-expenses)/income:0}}
 export function budgetProgress(s:WealthState,m:string,c:Currency){return s.budgets.filter(b=>b.month===m&&b.currency===c).map(b=>{const spent=sumMinor(s.transactions.filter(t=>t.kind==='expense'&&t.currency===c&&t.category===b.category&&t.date.startsWith(m)).map(t=>t.amountMinor));return{...b,spent,remaining:b.limitMinor-spent,ratio:b.limitMinor>0?spent/b.limitMinor:0}})}
+export function monthlyEquivalentMinor(item:RecurringPayment){return Math.round(item.amountMinor*12/item.intervalMonths)}
 export function tradingMetrics(trades:Trade[],c:Currency){const rows=trades.filter(t=>t.currency===c);const pnls=rows.map(t=>t.pnlMinor-t.feesMinor);const wins=pnls.filter(v=>v>0),losses=pnls.filter(v=>v<0);const grossProfit=sumMinor(wins),grossLoss=Math.abs(sumMinor(losses)),net=sumMinor(pnls);return{count:rows.length,wins:wins.length,losses:losses.length,winRate:rows.length?wins.length/rows.length:0,grossProfit,grossLoss,net,profitFactor:grossLoss>0?grossProfit/grossLoss:grossProfit>0?null:0,expectancy:rows.length?net/rows.length:0}}
 export function requiredMonthlySaving(current:number,target:number,deadline:string,now=new Date()){const remaining=Math.max(0,target-current);const end=new Date(deadline+'T00:00:00');const months=Math.max(1,(end.getFullYear()-now.getFullYear())*12+(end.getMonth()-now.getMonth())+1);return Math.ceil(remaining/months)}
 export function validateState(input:unknown):WealthState {
@@ -45,12 +47,13 @@ export function validateState(input:unknown):WealthState {
  const validDate=(x:unknown)=>typeof x==='string'&&/^\\d{4}-\\d{2}-\\d{2}$/.test(x)&&!Number.isNaN(new Date(x+'T00:00:00.000Z').getTime())&&new Date(x+'T00:00:00.000Z').toISOString().slice(0,10)===x
  const validCurrency=(x:unknown):x is Currency=>typeof x==='string'&&(CURRENCIES as readonly string[]).includes(x)
  const safeInt=(x:unknown)=>typeof x==='number'&&Number.isSafeInteger(x)
- const arrays=['transactions','budgets','assets','liabilities','trades','marketNotes'] as const
+ const arrays=['transactions','budgets','recurring','assets','liabilities','trades','marketNotes'] as const
  for(const key of arrays)if(!Array.isArray(v[key]))throw new Error('Invalid backup: '+key+' must be an array')
  const unique=(items:unknown[],path:string)=>{const ids=new Set<string>();items.forEach((item,i)=>{const r=record(item,path+'['+i+']');if(typeof r.id!=='string'||!r.id||ids.has(r.id))throw new Error('Invalid backup: '+path+' ids must be unique');ids.add(r.id)})}
  for(const key of arrays)unique(v[key] as unknown[],key)
  for(const [i,x] of (v.transactions as unknown[]).entries()){const r=record(x,'transactions['+i+']');if(!validDate(r.date)||!['income','expense','transfer'].includes(String(r.kind))||!safeInt(r.amountMinor)||Number(r.amountMinor)<=0||!validCurrency(r.currency)||typeof r.description!=='string'||!r.description.trim()||typeof r.category!=='string'||typeof r.account!=='string')throw new Error('Invalid backup: malformed transaction')}
  for(const [i,x] of (v.budgets as unknown[]).entries()){const r=record(x,'budgets['+i+']');if(typeof r.month!=='string'||!/^\\d{4}-(0[1-9]|1[0-2])$/.test(r.month)||typeof r.category!=='string'||!safeInt(r.limitMinor)||Number(r.limitMinor)<=0||!validCurrency(r.currency))throw new Error('Invalid backup: malformed budget')}
+ for(const [i,x] of (v.recurring as unknown[]).entries()){const r=record(x,'recurring['+i+']');if(typeof r.name!=='string'||!r.name.trim()||!validCurrency(r.currency)||!safeInt(r.amountMinor)||Number(r.amountMinor)<=0||typeof r.category!=='string'||!safeInt(r.intervalMonths)||![1,2,3,6,12].includes(Number(r.intervalMonths))||!validDate(r.nextDue)||typeof r.active!=='boolean')throw new Error('Invalid backup: malformed recurring payment')}
  for(const [i,x] of (v.assets as unknown[]).entries()){const r=record(x,'assets['+i+']');if(typeof r.name!=='string'||!r.name.trim()||!validCurrency(r.currency)||!safeInt(r.marketValueMinor)||Number(r.marketValueMinor)<0||!safeInt(r.costBasisMinor)||Number(r.costBasisMinor)<0||typeof r.includeInLiquidGoal!=='boolean'||!validDate(r.valuationDate))throw new Error('Invalid backup: malformed asset')}
  for(const [i,x] of (v.liabilities as unknown[]).entries()){const r=record(x,'liabilities['+i+']');if(typeof r.name!=='string'||!r.name.trim()||!validCurrency(r.currency)||!safeInt(r.balanceMinor)||Number(r.balanceMinor)<0||!validDate(r.updatedAt))throw new Error('Invalid backup: malformed liability')}
  for(const [i,x] of (v.trades as unknown[]).entries()){const r=record(x,'trades['+i+']');if(!validDate(r.date)||typeof r.symbol!=='string'||!r.symbol.trim()||typeof r.strategy!=='string'||!['buy','sell'].includes(String(r.side))||!safeInt(r.pnlMinor)||!safeInt(r.feesMinor)||Number(r.feesMinor)<0||!validCurrency(r.currency)||!['backtest','paper','live'].includes(String(r.environment)))throw new Error('Invalid backup: malformed trade')}

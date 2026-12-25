@@ -33,6 +33,8 @@ This is a planning target, not a forecast. The plan must not depend on speculati
 - [Product Requirements](docs/PRODUCT_REQUIREMENTS.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Existing App Assessment](docs/EXISTING_APP_ASSESSMENT.md)
+- [Data Model](docs/DATA_MODEL.md)
+- [Integration Status](docs/INTEGRATION_STATUS.md)
 
 ## Initial delivery sequence
 
