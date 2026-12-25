@@ -46,7 +46,7 @@ import {
   type RecurringPayment,
   type WealthState,
 } from './domain'
-import { buildWealthSnapshot } from './wealth'
+import { buildWealthSnapshot, captureWealthHistory, upsertWealthHistory } from './wealth'
 import {
   exportBackup,
   exportEncryptedBackup,
@@ -475,6 +475,50 @@ export default function App() {
                   </button>
                 </div>
               )}
+              <section className="panel history-panel">
+                <div className="panel-head">
+                  <div>
+                    <h2>Net worth history</h2>
+                    <p>Manual snapshots · {currency} only</p>
+                  </div>
+                  <button
+                    className="btn ghost"
+                    onClick={() => {
+                      const snapshot = captureWealthHistory(state, currency, todayISO())
+                      update({ wealthHistory: upsertWealthHistory(state.wealthHistory, snapshot) })
+                      setNotice('Net worth snapshot saved for ' + snapshot.date + '.')
+                    }}
+                  >
+                    <Plus size={14} /> Capture today
+                  </button>
+                </div>
+                {state.wealthHistory.filter(item => item.currency === currency).length ? (
+                  [...state.wealthHistory]
+                    .filter(item => item.currency === currency)
+                    .sort((a, b) => b.date.localeCompare(a.date))
+                    .slice(0, 8)
+                    .map(item => (
+                      <div className="list-row" key={item.id}>
+                        <div>
+                          <b>{item.date}</b>
+                          <small>
+                            Assets {formatMoney(item.totalAssets, currency, state.preferences.locale)} ·
+                            Liabilities {formatMoney(item.totalLiabilities, currency, state.preferences.locale)}
+                          </small>
+                        </div>
+                        <strong>{formatMoney(item.netWorth, currency, state.preferences.locale)}</strong>
+                      </div>
+                    ))
+                ) : (
+                  <Empty
+                    title="No historical snapshots yet"
+                    text="Capture a snapshot after reviewing your asset and liability valuations. Past values are never reconstructed."
+                  />
+                )}
+                <p className="safe-note">
+                  Snapshots are point-in-time records of entered values. Capturing again on the same date replaces that date's snapshot.
+                </p>
+              </section>
               <div className="two-col">
                 <section className="panel">
                   <Head title="2027 savings objective" sub="Liquid savings only · no speculative returns" />
