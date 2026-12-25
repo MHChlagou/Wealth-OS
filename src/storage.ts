@@ -22,6 +22,25 @@ export async function importReserveBackup(file:File,defaultCurrency:Currency):Pr
  return out
 }
 
-export function parseCsv(text:string){const rows:string[][]=[];let row:string[]=[],field='',quoted=false;for(let i=0;i<text.length;i++){const ch=text[i];if(ch==='"'&&quoted&&text[i+1]==='"'){field+='"';i++}else if(ch==='"')quoted=!quoted;else if(ch===','&&!quoted){row.push(field.trim());field=''}else if((ch==='
-'||ch==='\r')&&!quoted){if(ch==='\r'&&text[i+1]==='
-')i++;row.push(field.trim());field='';if(row.some(Boolean))rows.push(row);row=[]}else field+=ch}row.push(field.trim());if(row.some(Boolean))rows.push(row);if(quoted)throw new Error('Unclosed quoted CSV field');return rows}
+export function parseCsv(text:string):string[][] {
+  const rows:string[][]=[]
+  let row:string[]=[]
+  let field=''
+  let quoted=false
+  for(let i=0;i<text.length;i++){
+    const ch=text[i]
+    if(ch==='"'&&quoted&&text[i+1]==='"'){field+='"';i++}
+    else if(ch==='"')quoted=!quoted
+    else if(ch===','&&!quoted){row.push(field.trim());field=''}
+    else if((ch==='\n'||ch==='\r')&&!quoted){
+      if(ch==='\r'&&text[i+1]==='\n')i++
+      row.push(field.trim());field=''
+      if(row.some(Boolean))rows.push(row)
+      row=[]
+    } else field+=ch
+  }
+  row.push(field.trim())
+  if(row.some(Boolean))rows.push(row)
+  if(quoted)throw new Error('Unclosed quoted CSV field')
+  return rows
+}
