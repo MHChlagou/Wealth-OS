@@ -34,6 +34,7 @@ This is a planning target, not a forecast. The plan must not depend on speculati
 - [Architecture](docs/ARCHITECTURE.md)
 - [Existing App Assessment](docs/EXISTING_APP_ASSESSMENT.md)
 - [Reserve → Wealth OS Import Contract](docs/RESERVE_IMPORT_CONTRACT.md)
+- [Local Reserve Import App](apps/web/README.md) — run with `python -m http.server 4173`, then open `/apps/web/`.
 
 ## Initial delivery sequence
 
