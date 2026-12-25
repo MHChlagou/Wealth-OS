@@ -237,7 +237,7 @@ export function validateState(input: unknown): WealthState {
   }
   const validDate = (x: unknown) =>
     typeof x === 'string' &&
-    /^\\d{4}-\\d{2}-\\d{2}$/.test(x) &&
+    /^\d{4}-\d{2}-\d{2}$/.test(x) &&
     !Number.isNaN(new Date(x + 'T00:00:00.000Z').getTime()) &&
     new Date(x + 'T00:00:00.000Z').toISOString().slice(0, 10) === x
   const validCurrency = (x: unknown): x is Currency =>
@@ -283,7 +283,7 @@ export function validateState(input: unknown): WealthState {
     const r = record(x, 'budgets[' + i + ']')
     if (
       typeof r.month !== 'string' ||
-      !/^\\d{4}-(0[1-9]|1[0-2])$/.test(r.month) ||
+      !/^\d{4}-(0[1-9]|1[0-2])$/.test(r.month) ||
       typeof r.category !== 'string' ||
       !safeInt(r.limitMinor) ||
       Number(r.limitMinor) <= 0 ||
