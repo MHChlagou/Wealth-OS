@@ -1,4 +1,4 @@
-import {monthlyCashFlow,monthKey,monthlyEquivalentMinor,type Currency,type WealthState} from './domain'
+import {monthlyCashFlow,monthlyEquivalentMinor,type Currency,type WealthState} from './domain'
 
 export interface FinancialInsightReport {
  history:{month:string;income:number;expenses:number;net:number}[]
@@ -19,7 +19,7 @@ export function buildFinancialInsights(state:WealthState,currency:Currency,now=n
  const averageSavingsRate=recent.length?recent.reduce((n,x)=>n+x.savingsRate,0)/recent.length:0
  const currentMonth=keys[keys.length-1]
  const totals=new Map<string,number>()
- for(const t of state.transactions){if(t.currency===currency&&t.kind==='expense'&&monthKey(t.date)===currentMonth)totals.set(t.category,(totals.get(t.category)??0)+t.amountMinor)}
+ for(const t of state.transactions){if(t.currency===currency&&t.kind==='expense'&&t.date.slice(0,7)===currentMonth)totals.set(t.category,(totals.get(t.category)??0)+t.amountMinor)}
  const categories=[...totals.entries()].map(([category,amount])=>({category,amount})).sort((a,b)=>b.amount-a.amount)
  const recurringMonthly=state.recurring.filter(x=>x.active&&x.currency===currency).reduce((n,x)=>n+monthlyEquivalentMinor(x),0)
  const maxCashFlow=Math.max(1,...history.flatMap(x=>[x.income,x.expenses]))
