@@ -57,7 +57,10 @@ export function buildWealthSnapshot(
     totalLiabilities,
     netWorth: totalAssets - totalLiabilities,
     liquidGoalAssets,
-    liquidGoalTotal: safeSum([state.goal.startingMinor, liquidGoalAssets]),
+    liquidGoalTotal: safeSum([
+      ...(state.goal.currency === currency ? [state.goal.startingMinor] : []),
+      liquidGoalAssets,
+    ]),
     unrealizedPnl,
     staleAssetIds,
     futureValuationAssetIds,
