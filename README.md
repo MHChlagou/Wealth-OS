@@ -41,6 +41,7 @@ GitHub Actions runs TypeScript checks, unit tests, dependency advisory reporting
 ## CSV import formats
 
 ### Transactions
+
 Required headers: `date,kind,amount,description`
 
 Optional: `category,account,currency`
@@ -52,6 +53,7 @@ Optional: `category,account,currency`
 - Exact duplicate rows are skipped.
 
 ### Closed trades
+
 Required headers: `date,symbol,side,pnl`
 
 Optional: `strategy,fees,currency,environment`

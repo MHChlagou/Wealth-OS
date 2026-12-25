@@ -53,13 +53,13 @@ Recommended initial definition:
 Ignoring interest and investment returns:
 
 | Starting savings on 1 Jan 2027 | Additional savings required | Average per month |
-|---:|---:|---:|
-| €0 | €50,000 | €4,166.67 |
-| €5,000 | €45,000 | €3,750.00 |
-| €10,000 | €40,000 | €3,333.33 |
-| €15,000 | €35,000 | €2,916.67 |
-| €20,000 | €30,000 | €2,500.00 |
-| €25,000 | €25,000 | €2,083.33 |
+| -----------------------------: | --------------------------: | ----------------: |
+|                             €0 |                     €50,000 |         €4,166.67 |
+|                         €5,000 |                     €45,000 |         €3,750.00 |
+|                        €10,000 |                     €40,000 |         €3,333.33 |
+|                        €15,000 |                     €35,000 |         €2,916.67 |
+|                        €20,000 |                     €30,000 |         €2,500.00 |
+|                        €25,000 |                     €25,000 |         €2,083.33 |
 
 These are arithmetic targets, not a forecast. The required savings rate must be recalculated from verified starting balances, net income, fixed costs, variable costs, debt payments and any irregular expenses.
 
@@ -135,14 +135,14 @@ Illustrative optimization: reducing that cost to €30/month would save €70/mo
 
 Audit every subscription:
 
-| Category | Review action |
-|---|---|
+| Category                     | Review action                                                  |
+| ---------------------------- | -------------------------------------------------------------- |
 | AI assistants / LLM services | Compare actual usage, overlapping capabilities and plan limits |
-| Cloud/VPS hosting | Keep only active, useful instances |
-| Developer tools | Remove overlapping subscriptions |
-| Domains | Keep domains tied to active projects or defensible plans |
-| Streaming / entertainment | Limit to services used regularly |
-| Mobile applications | Cancel unused recurring plans |
+| Cloud/VPS hosting            | Keep only active, useful instances                             |
+| Developer tools              | Remove overlapping subscriptions                               |
+| Domains                      | Keep domains tied to active projects or defensible plans       |
+| Streaming / entertainment    | Limit to services used regularly                               |
+| Mobile applications          | Cancel unused recurring plans                                  |
 
 For each subscription ask:
 
@@ -212,12 +212,12 @@ Avoid spending months building without validating demand.
 
 ### Illustrative side-income progression
 
-| Period | Monthly additional-income ambition |
-|---|---:|
-| Jan–Mar | €0–€200 |
-| Apr–Jun | €200–€400 |
-| Jul–Sep | €400–€700 |
-| Oct–Dec | €700–€1,000 |
+| Period  | Monthly additional-income ambition |
+| ------- | ---------------------------------: |
+| Jan–Mar |                            €0–€200 |
+| Apr–Jun |                          €200–€400 |
+| Jul–Sep |                          €400–€700 |
+| Oct–Dec |                        €700–€1,000 |
 
 These are planning milestones, not a forecast. Track gross revenue, business costs, taxes/social contributions and net personal income separately.
 
@@ -314,20 +314,20 @@ The system should optimize for validated positive expectancy and controlled draw
 
 A structured 12-month learning plan:
 
-| Month | Subject |
-|---|---|
-| January | Market structure: FX, equities, indices, bonds, commodities, ETFs, brokers |
-| February | Technical analysis: trend, market structure, BOS/CHOCH, FVG, support/resistance, liquidity, volatility |
-| March | Fundamental analysis: inflation, interest rates, central banks, GDP, employment, economic calendar |
-| April | Risk management: position sizing, risk/reward, drawdown, correlation, diversification |
-| May | Financial mathematics: expectancy, probability, distributions, Monte Carlo, time series |
-| June | Systematic trading: backtesting, walk-forward, overfitting, statistical validation |
-| July | Equities and ETFs: valuation, dividends, indices, fees, investment horizon |
-| August | Gold and commodities: USD, real yields, macro drivers and correlations |
-| September | Portfolio management: allocation, diversification, rebalancing and exposure |
-| October | Financial automation: data pipelines, APIs, order controls, alerts and audit |
-| November | Performance analysis: strategy comparison, costs, robustness and risk |
-| December | Annual review and 2028 allocation plan |
+| Month     | Subject                                                                                                |
+| --------- | ------------------------------------------------------------------------------------------------------ |
+| January   | Market structure: FX, equities, indices, bonds, commodities, ETFs, brokers                             |
+| February  | Technical analysis: trend, market structure, BOS/CHOCH, FVG, support/resistance, liquidity, volatility |
+| March     | Fundamental analysis: inflation, interest rates, central banks, GDP, employment, economic calendar     |
+| April     | Risk management: position sizing, risk/reward, drawdown, correlation, diversification                  |
+| May       | Financial mathematics: expectancy, probability, distributions, Monte Carlo, time series                |
+| June      | Systematic trading: backtesting, walk-forward, overfitting, statistical validation                     |
+| July      | Equities and ETFs: valuation, dividends, indices, fees, investment horizon                             |
+| August    | Gold and commodities: USD, real yields, macro drivers and correlations                                 |
+| September | Portfolio management: allocation, diversification, rebalancing and exposure                            |
+| October   | Financial automation: data pipelines, APIs, order controls, alerts and audit                           |
+| November  | Performance analysis: strategy comparison, costs, robustness and risk                                  |
+| December  | Annual review and 2028 allocation plan                                                                 |
 
 Study and paper-trade before committing capital. Keep a learning journal with hypotheses, evidence, mistakes and conclusions.
 
@@ -415,6 +415,7 @@ Potential questions:
 - What are the risks and assumptions behind an investment scenario?
 
 AI outputs must distinguish:
+
 - Verified user data.
 - External sourced data.
 - Estimates.
@@ -531,20 +532,20 @@ Every month, the dashboard should report:
 
 ## 11. 2027 execution roadmap
 
-| Period | Priority | Deliverable |
-|---|---|---|
-| January | Financial baseline and audit | Verified budget, subscription inventory and savings plan |
-| February | Automate savings | Scheduled transfers and expense tracking |
-| March | AI Desk Trading validation | Backtest and out-of-sample report |
-| April | First side-income experiment | First paid mission or validated sales opportunity |
-| May | Wealth OS MVP | Personal finance dashboard |
-| June | Half-year review | Income, expenses, savings and net-worth report |
-| July | Investment policy | Written allocation and liquidity rules |
-| August | Commercial development | First paying users/customers or a clear pivot decision |
-| September | Trading validation review | Forward-test report and go/no-go decision |
-| October | Cost optimization | Subscription and operating-cost review |
-| November | Consolidation | Year-end cash and tax planning |
-| December | Annual review | 2027 financial statement and 2028 plan |
+| Period    | Priority                     | Deliverable                                              |
+| --------- | ---------------------------- | -------------------------------------------------------- |
+| January   | Financial baseline and audit | Verified budget, subscription inventory and savings plan |
+| February  | Automate savings             | Scheduled transfers and expense tracking                 |
+| March     | AI Desk Trading validation   | Backtest and out-of-sample report                        |
+| April     | First side-income experiment | First paid mission or validated sales opportunity        |
+| May       | Wealth OS MVP                | Personal finance dashboard                               |
+| June      | Half-year review             | Income, expenses, savings and net-worth report           |
+| July      | Investment policy            | Written allocation and liquidity rules                   |
+| August    | Commercial development       | First paying users/customers or a clear pivot decision   |
+| September | Trading validation review    | Forward-test report and go/no-go decision                |
+| October   | Cost optimization            | Subscription and operating-cost review                   |
+| November  | Consolidation                | Year-end cash and tax planning                           |
+| December  | Annual review                | 2027 financial statement and 2028 plan                   |
 
 ### Weekly and daily habits
 

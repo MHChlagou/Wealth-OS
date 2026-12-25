@@ -1,6 +1,7 @@
 # Integration Status
 
 ## Implemented
+
 - Versioned Wealth OS JSON backup export/import.
 - Validation of imported Wealth OS records, IDs, dates, currencies and integer monetary fields.
 - 10 MB input limit for JSON and CSV.
@@ -10,6 +11,7 @@
 - Currency-aware minor units (including 3-decimal TND).
 
 ## Not connected
+
 - No direct bank aggregation or open-banking provider.
 - No broker API, MT5 connection or order execution.
 - No live market-data feed, news provider or economic calendar.
@@ -20,6 +22,7 @@
 These are deliberately not simulated. Provider integrations require a vendor selection, licensing/privacy review, credential handling and a server-side design where secrets are involved.
 
 ## Transaction CSV
+
 Required headers: `date,kind,amount,description`
 Optional: `category,account,currency`
 
@@ -30,5 +33,6 @@ Optional: `category,account,currency`
 - Duplicate rows (same date, kind, amount, currency, description and account) are skipped.
 
 ## Trading CSV
+
 Required headers: `date,symbol,side,pnl`
 Optional: `strategy,fees,currency,environment`

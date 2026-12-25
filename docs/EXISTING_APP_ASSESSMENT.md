@@ -96,6 +96,7 @@ Prioritize capabilities not already clearly covered by Reserve:
 **Design and test the Reserve-to-Wealth-OS data contract.**
 
 Deliverables:
+
 - A versioned schema.
 - Field mapping for income, expenses, recurring items, savings pots, accounts and ledger transactions.
 - Validation and migration rules.

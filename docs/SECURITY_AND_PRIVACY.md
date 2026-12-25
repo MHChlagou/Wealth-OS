@@ -1,9 +1,11 @@
 # Security and Privacy Baseline
 
 ## Current model
+
 Wealth OS is a browser-only, local-first application. It has no server, accounts, bank connection, broker API, telemetry or cloud synchronization in this release.
 
 ## Data handling
+
 - Records are stored in browser localStorage. Anyone with access to the unlocked browser profile may access them.
 - Browser storage is not encrypted by this application. Device encryption and OS account security remain important.
 - JSON backups are plaintext unless separately encrypted.
@@ -12,6 +14,7 @@ Wealth OS is a browser-only, local-first application. It has no server, accounts
 - Store backups in an encrypted, access-controlled location.
 
 ## Input and calculation safety
+
 - Backup imports are capped at 10 MB and require the current schema version.
 - CSV imports validate required headers, dates, numeric values, supported currencies and environment values.
 - Amounts use integer minor units for authoritative totals.
@@ -22,7 +25,9 @@ Wealth OS is a browser-only, local-first application. It has no server, accounts
 - Trading analytics subtract recorded fees and depend on source data quality.
 
 ## Future backend requirements
+
 Before cloud sync or API integration: threat model, MFA-capable authentication, authorization, tenant isolation, TLS, encryption at rest, managed secrets, rotation, audit logs, rate limiting, strict CORS, backup/deletion controls, dependency scanning and incident response.
 
 ## Trading execution boundary
+
 No order execution is implemented. A future adapter must be isolated, default-disabled, demo-first, risk-limited, auditable, idempotent and equipped with a kill switch. Broker credentials must never ship in a browser bundle.

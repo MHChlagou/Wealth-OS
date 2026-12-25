@@ -9,6 +9,7 @@ Security reports should target the latest version on the default branch and the 
 Please do not publish exploitable details in a public issue. Use GitHub's private vulnerability reporting for this repository if enabled, or contact the repository owner privately.
 
 Include:
+
 - affected file or component and version/commit;
 - impact and realistic attack prerequisites;
 - reproducible steps or a minimal proof of concept;

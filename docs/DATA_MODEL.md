@@ -1,6 +1,7 @@
 # Wealth OS Data Model
 
 ## Storage envelope
+
 - Schema version: 1.
 - Browser storage key: `wealth-os:v1`.
 - Backup format: JSON snapshot with schema version and export timestamp.
@@ -8,6 +9,7 @@
 - No remote storage or telemetry in this release.
 
 ## Entities
+
 - **Transaction:** dated positive amount, kind (income/expense/transfer), currency, category, description and account label. Transfers do not enter income/expense totals.
 - **Budget:** monthly category limit in one currency.
 - **RecurringPayment:** planned payment amount, interval in months, next due date and active/paused state. It is not a posted transaction.
@@ -18,9 +20,11 @@
 - **Goal:** target, starting liquid savings, currency and deadline.
 
 ## Money representation
+
 Amounts are integer minor units. EUR, USD and GBP use two decimals; TND uses three. No FX conversion is applied. Values from different currencies must never be added without an explicit rate and conversion timestamp.
 
 ## Reconciliation rules
+
 - Net worth = recorded assets minus recorded liabilities, within the selected currency.
 - Monthly cash flow = income minus expenses; transfers are excluded.
 - Savings goal = configured starting liquid savings plus assets explicitly marked eligible. Investments and trading P/L are excluded unless the user deliberately marks an eligible liquid asset.
@@ -29,6 +33,7 @@ Amounts are integer minor units. EUR, USD and GBP use two decimals; TND uses thr
 - Historical trade P/L is not an account balance or cash withdrawal.
 
 ## Reserve import mapping
+
 - Reserve ledger income/expense rows become Wealth OS transactions; transfers and adjustments are not converted into cash-flow rows.
 - If Reserve has ledger rows, they are preferred over monthly summaries to avoid duplicate salary/expense entries.
 - If no ledger exists, month salary, default salary fallback, extra income and one-off expenses are imported.
