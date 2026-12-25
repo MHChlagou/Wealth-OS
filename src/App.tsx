@@ -49,6 +49,8 @@ import {
 } from './domain'
 import {
   exportBackup,
+  exportEncryptedBackup,
+  decryptBackup,
   exportRecoverySnapshot,
   hasRecoverySnapshot,
   importBackup,
@@ -98,6 +100,7 @@ export default function App() {
     [mobile, setMobile] = useState(false),
     [notice, setNotice] = useState(''),
     [search, setSearch] = useState('')
+  const [encryptedMode, setEncryptedMode] = useState<'export' | 'import' | null>(null)
   const [modal, setModal] = useState<
     'transaction' | 'asset' | 'liability' | 'budget' | 'trade' | 'note' | 'recurring' | null
   >(null)
@@ -1047,6 +1050,12 @@ export default function App() {
                   <button className="btn ghost" onClick={() => reserveRef.current?.click()}>
                     <FileUp size={15} /> Import Reserve backup
                   </button>
+                  <button className="btn ghost" onClick={() => setEncryptedMode('export')}>
+                    <LockKeyhole size={15} /> Export encrypted backup
+                  </button>
+                  <button className="btn ghost" onClick={() => setEncryptedMode('import')}>
+                    <LockKeyhole size={15} /> Import encrypted backup
+                  </button>
                   {recoveryAvailable && (
                     <button className="btn ghost" onClick={() => exportRecoverySnapshot()}>
                       <Download size={15} /> Download preserved recovery data
@@ -1130,6 +1139,25 @@ export default function App() {
         onChange={e => void doCsv(e.target.files?.[0])}
       />
       {modal && <RecordModal type={modal} currency={currency} close={() => setModal(null)} save={save} />}
+      {encryptedMode && (
+        <EncryptedBackupModal
+          mode={encryptedMode}
+          onClose={() => setEncryptedMode(null)}
+          onExport={async password => {
+            await exportEncryptedBackup(state, password)
+            setNotice('Encrypted backup downloaded. Keep the password safe; it cannot be recovered.')
+            setEncryptedMode(null)
+          }}
+          onImport={async (file, password) => {
+            const next = await decryptBackup(file, password)
+            if (confirm('Replace the current Wealth OS dataset with this encrypted backup? Export your current data first.')) {
+              setState(next)
+              setNotice('Encrypted backup imported.')
+              setEncryptedMode(null)
+            }
+          }}
+        />
+      )}
     </div>
   )
 }
@@ -1979,6 +2007,90 @@ function RecordModal({
           </button>
           <button type="submit" className="btn primary">
             Save record
+          </button>
+        </div>
+      </form>
+    </div>
+  )
+}
+
+function EncryptedBackupModal({
+  mode,
+  onClose,
+  onExport,
+  onImport,
+}: {
+  mode: 'export' | 'import'
+  onClose: () => void
+  onExport: (password: string) => Promise<void>
+  onImport: (file: File, password: string) => Promise<void>
+}) {
+  const [password, setPassword] = useState('')
+  const [confirmation, setConfirmation] = useState('')
+  const [file, setFile] = useState<File | null>(null)
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setError('')
+    if (password.length < 12) {
+      setError('Use at least 12 characters for the backup password.')
+      return
+    }
+    if (mode === 'export' && password !== confirmation) {
+      setError('The password confirmation does not match.')
+      return
+    }
+    if (mode === 'import' && !file) {
+      setError('Choose an encrypted backup file.')
+      return
+    }
+    setBusy(true)
+    try {
+      if (mode === 'export') await onExport(password)
+      else if (file) await onImport(file, password)
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Encrypted backup operation failed.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="modal-back" role="presentation" onMouseDown={event => {
+      if (event.target === event.currentTarget && !busy) onClose()
+    }}>
+      <form className="modal" onSubmit={event => void submit(event)}>
+        <div className="modal-head">
+          <h2>{mode === 'export' ? 'Create encrypted backup' : 'Restore encrypted backup'}</h2>
+          <button type="button" className="icon" onClick={onClose} disabled={busy}>
+            <X size={17} />
+          </button>
+        </div>
+        <div className="modal-body">
+          {mode === 'import' && (
+            <Field label="Encrypted backup file">
+              <input type="file" accept=".json,.wos.json,application/json" onChange={event => setFile(event.target.files?.[0] ?? null)} required />
+            </Field>
+          )}
+          <Field label="Backup password">
+            <input type="password" autoComplete="new-password" minLength={12} value={password} onChange={event => setPassword(event.target.value)} required />
+          </Field>
+          {mode === 'export' && (
+            <Field label="Confirm password">
+              <input type="password" autoComplete="new-password" minLength={12} value={confirmation} onChange={event => setConfirmation(event.target.value)} required />
+            </Field>
+          )}
+          <p className="muted small">
+            AES-256-GCM encryption with PBKDF2 key derivation. The password is never stored. If you lose it, this backup cannot be decrypted.
+          </p>
+          {error && <p className="error-text" role="alert">{error}</p>}
+        </div>
+        <div className="modal-foot">
+          <button type="button" className="btn ghost" onClick={onClose} disabled={busy}>Cancel</button>
+          <button type="submit" className="btn primary" disabled={busy}>
+            {busy ? 'Working…' : mode === 'export' ? 'Encrypt & export' : 'Decrypt & restore'}
           </button>
         </div>
       </form>

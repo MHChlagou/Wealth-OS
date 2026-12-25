@@ -261,3 +261,105 @@ export function exportRecoverySnapshot(): void {
   link.click()
   URL.revokeObjectURL(url)
 }
+
+const ENCRYPTED_BACKUP_FORMAT = 'wealth-os-encrypted'
+const ENCRYPTION_ITERATIONS = 310000
+
+function toBase64(bytes: Uint8Array): string {
+  let binary = ''
+  for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000))
+  }
+  return btoa(binary)
+}
+
+function fromBase64(value: string): Uint8Array {
+  const binary = atob(value)
+  return Uint8Array.from(binary, char => char.charCodeAt(0))
+}
+
+async function deriveBackupKey(password: string, salt: Uint8Array): Promise<CryptoKey> {
+  const material = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(password),
+    'PBKDF2',
+    false,
+    ['deriveKey'],
+  )
+  return crypto.subtle.deriveKey(
+    { name: 'PBKDF2', salt, iterations: ENCRYPTION_ITERATIONS, hash: 'SHA-256' },
+    material,
+    { name: 'AES-GCM', length: 256 },
+    false,
+    ['encrypt', 'decrypt'],
+  )
+}
+
+export async function encryptBackup(state: WealthState, password: string): Promise<Blob> {
+  if (password.length < 12) throw new Error('Use a backup password with at least 12 characters')
+  if (!globalThis.crypto?.subtle) throw new Error('Secure Web Crypto is unavailable in this browser context')
+  const salt = crypto.getRandomValues(new Uint8Array(16))
+  const iv = crypto.getRandomValues(new Uint8Array(12))
+  const key = await deriveBackupKey(password, salt)
+  const plaintext = new TextEncoder().encode(JSON.stringify({
+    ...state,
+    product: 'Wealth OS',
+    exportedAt: new Date().toISOString(),
+  }))
+  const ciphertext = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, plaintext)
+  const envelope = {
+    format: ENCRYPTED_BACKUP_FORMAT,
+    version: 1,
+    kdf: 'PBKDF2-SHA256',
+    iterations: ENCRYPTION_ITERATIONS,
+    cipher: 'AES-256-GCM',
+    salt: toBase64(salt),
+    iv: toBase64(iv),
+    ciphertext: toBase64(new Uint8Array(ciphertext)),
+  }
+  const blob = new Blob([JSON.stringify(envelope, null, 2)], { type: 'application/json' })
+  if (blob.size > 10 * 1024 * 1024) throw new Error('Encrypted backup exceeds the 10 MB safety limit')
+  return blob
+}
+
+export async function decryptBackup(file: Blob, password: string): Promise<WealthState> {
+  if (file.size > 10 * 1024 * 1024) throw new Error('Encrypted backup exceeds the 10 MB safety limit')
+  if (!globalThis.crypto?.subtle) throw new Error('Secure Web Crypto is unavailable in this browser context')
+  if (password.length < 12) throw new Error('Backup password must contain at least 12 characters')
+  const envelope = JSON.parse(await file.text()) as Record<string, unknown>
+  if (
+    envelope.format !== ENCRYPTED_BACKUP_FORMAT ||
+    envelope.version !== 1 ||
+    envelope.kdf !== 'PBKDF2-SHA256' ||
+    envelope.iterations !== ENCRYPTION_ITERATIONS ||
+    envelope.cipher !== 'AES-256-GCM' ||
+    typeof envelope.salt !== 'string' ||
+    typeof envelope.iv !== 'string' ||
+    typeof envelope.ciphertext !== 'string'
+  ) {
+    throw new Error('Unsupported or malformed encrypted backup')
+  }
+  const salt = fromBase64(envelope.salt)
+  const iv = fromBase64(envelope.iv)
+  const ciphertext = fromBase64(envelope.ciphertext)
+  if (salt.length !== 16 || iv.length !== 12 || ciphertext.length < 16) {
+    throw new Error('Encrypted backup integrity check failed')
+  }
+  try {
+    const key = await deriveBackupKey(password, salt)
+    const plaintext = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ciphertext)
+    return validateState(JSON.parse(new TextDecoder().decode(plaintext)))
+  } catch {
+    throw new Error('Incorrect password or damaged encrypted backup')
+  }
+}
+
+export async function exportEncryptedBackup(state: WealthState, password: string): Promise<void> {
+  const blob = await encryptBackup(state, password)
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = 'wealth-os-encrypted-' + new Date().toISOString().slice(0, 10) + '.wos.json'
+  link.click()
+  URL.revokeObjectURL(url)
+}

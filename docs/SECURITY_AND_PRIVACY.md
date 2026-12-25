@@ -8,7 +8,8 @@ Wealth OS is a browser-only, local-first application. It has no server, accounts
 
 - Records are stored in browser localStorage. Anyone with access to the unlocked browser profile may access them.
 - Browser storage is not encrypted by this application. Device encryption and OS account security remain important.
-- JSON backups are plaintext unless separately encrypted.
+- Standard JSON backups are plaintext. Password-encrypted backups use AES-256-GCM with PBKDF2 (310,000 iterations); the password is never stored and cannot be recovered.
+- Browser localStorage remains plaintext in this release; encrypted backup files do not encrypt the live browser database.
 - Never store passwords, API tokens, bank credentials or broker credentials.
 - Never commit real financial exports, backups or personal account identifiers.
 - Store backups in an encrypted, access-controlled location.

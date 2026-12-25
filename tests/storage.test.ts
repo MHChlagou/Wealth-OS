@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { parseCsv, importReserveBackup } from '../src/storage'
+import { parseCsv, importReserveBackup, encryptBackup, decryptBackup } from '../src/storage'
 describe('data imports', () => {
   it('parses quoted CSV fields and escaped quotes', () => {
     expect(parseCsv('date,description\n2027-01-01,"Rent, apartment"\n2027-01-02,"He said ""ok"""')).toEqual([
@@ -7,6 +7,12 @@ describe('data imports', () => {
       ['2027-01-01', 'Rent, apartment'],
       ['2027-01-02', 'He said "ok"'],
     ])
+  })
+  it('encrypts and decrypts a backup and rejects a wrong password', async () => {
+    const blob = await encryptBackup(structuredClone(DEFAULT_STATE), 'correct horse battery staple')
+    const restored = await decryptBackup(blob, 'correct horse battery staple')
+    expect(restored.schemaVersion).toBe(1)
+    await expect(decryptBackup(blob, 'incorrect horse battery staple')).rejects.toThrow('Incorrect password')
   })
   it('imports Reserve backup ledger and recurring payments', async () => {
     const payload = {
