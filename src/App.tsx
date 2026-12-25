@@ -467,11 +467,9 @@ export default function App() {
                 <div className="hint warning" role="status">
                   <b>Asset valuations need attention.</b>{' '}
                   {wealth.staleAssetIds.length > 0 &&
-                    wealth.staleAssetIds.length +
-                      ' valuation(s) are older than 30 days. '}
+                    wealth.staleAssetIds.length + ' valuation(s) are older than 30 days. '}
                   {wealth.futureValuationAssetIds.length > 0 &&
-                    wealth.futureValuationAssetIds.length +
-                      ' valuation date(s) are in the future. '}
+                    wealth.futureValuationAssetIds.length + ' valuation date(s) are in the future. '}
                   <button className="link-btn" onClick={() => setPage('wealth')}>
                     Review assets →
                   </button>
