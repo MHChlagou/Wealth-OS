@@ -22,9 +22,9 @@ export const ASSET_CLASSES:AssetClass[]=['cash','savings','equity','etf','bond',
 export const CURRENCIES:Currency[]=['EUR','USD','GBP','TND']
 export function makeId(){return globalThis.crypto?.randomUUID?.()??('wos-'+Date.now()+'-'+Math.random().toString(36).slice(2))}
 export function todayISO(){return new Date().toISOString().slice(0,10)}
-export function toMinor(value:number){if(!Number.isFinite(value))throw new Error('Amount must be finite');return Math.round((value+Number.EPSILON)*100)}
-export function fromMinor(value:number){return value/100}
-export function formatMoney(minor:number,currency:Currency,locale='en'){return new Intl.NumberFormat(locale==='fr'?'fr-FR':'en-GB',{style:'currency',currency,maximumFractionDigits:2}).format(fromMinor(minor))}
+export function minorDigits(currency:Currency){return currency==='TND'?3:2}\nexport function toMinor(value:number,currency:Currency='EUR'){if(!Number.isFinite(value))throw new Error('Amount must be finite');const factor=10**minorDigits(currency);return Math.round((value+Number.EPSILON)*factor)}
+export function fromMinor(value:number,currency:Currency='EUR'){return value/(10**minorDigits(currency))}
+export function formatMoney(minor:number,currency:Currency,locale='en'){return new Intl.NumberFormat(locale==='fr'?'fr-FR':'en-GB',{style:'currency',currency,maximumFractionDigits:minorDigits(currency)}).format(fromMinor(minor,currency))}
 export function sumMinor(values:number[]){return values.reduce((a,b)=>a+b,0)}
 export function netWorth(s:WealthState,c:Currency){return s.assets.filter(a=>a.currency===c).reduce((n,a)=>n+a.marketValueMinor,0)-s.liabilities.filter(l=>l.currency===c).reduce((n,l)=>n+l.balanceMinor,0)}
 export function monthlyCashFlow(s:WealthState,m:string,c:Currency){const rows=s.transactions.filter(t=>t.date.startsWith(m)&&t.currency===c&&t.kind!=='transfer');const income=sumMinor(rows.filter(t=>t.kind==='income').map(t=>t.amountMinor));const expenses=sumMinor(rows.filter(t=>t.kind==='expense').map(t=>t.amountMinor));return{income,expenses,net:income-expenses,savingsRate:income>0?(income-expenses)/income:0}}
