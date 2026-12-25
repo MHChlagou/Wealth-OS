@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import { DEFAULT_STATE } from '../src/domain'
 import { parseCsv, importReserveBackup, encryptBackup, decryptBackup } from '../src/storage'
 describe('data imports', () => {
   it('parses quoted CSV fields and escaped quotes', () => {
