@@ -130,13 +130,12 @@ export function parseReserveBackup(input) {
   return { state, metadata, currency: validation.currency };
 }
 
-const fingerprint = (entry, currency) => [
-  entry.accountId,
-  entry.date,
-  toMinorUnits(entry.amount, currency),
-  entry.type,
-  entry.description.trim().toLocaleLowerCase("en").replace(/\s+/g, " "),
-].join("::");
+const fingerprint = (entry, fallbackCurrency) => {
+  const currency = entry.currency ?? fallbackCurrency;
+  const amountMinor = Number.isSafeInteger(entry.amountMinor) ? entry.amountMinor : toMinorUnits(entry.amount, currency);
+  return [currency, entry.accountId, entry.date, amountMinor, entry.type,
+    entry.description.trim().toLocaleLowerCase("en").replace(/\s+/g, " ")].join("::");
+};
 
 /** Pure preview builder. It never writes to storage or mutates the source object. */
 export function buildImportPreview(input, existing = { transactions: [] }) {
