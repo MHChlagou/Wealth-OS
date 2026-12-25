@@ -1,6 +1,6 @@
 # Wealth OS — Product Requirements (Initial Draft)
 
-**Status:** Discovery draft  
+**Status:** Discovery draft informed by the existing Reserve application  
 **Audience:** Product and engineering  
 **Primary user:** The account owner (single-user, private deployment initially)
 
@@ -8,24 +8,33 @@
 
 Provide one trusted workspace to understand personal cash flow, track savings progress, review assets, and evaluate financial activity without mixing personal money, business money and speculative trading capital.
 
-## 2. Scope priorities
+## 2. Existing capability baseline
 
-### P0 — Personal Finance MVP
+The existing [money-management-app / Reserve](https://github.com/MHChlagou/money-management-app) already provides a substantial local-first finance experience. Its README and source model indicate support for:
 
-- Record income and expenses manually.
-- Support transaction date, amount, currency, description, category and optional notes.
-- Support income sources such as salary, freelance/business income, interest, dividends and realized trading withdrawals.
-- Support expense categories and user-defined categories.
-- Record recurring income, bills and subscriptions.
-- Show monthly income, expenses, net cash flow and savings.
-- Compare budgeted and actual amounts.
-- Track a configurable savings goal, initially €50,000 by 2027-12-31.
-- Show the required average monthly contribution based on current eligible savings and remaining time.
-- Distinguish liquid goal savings from investments and unrealized gains.
-- Export user data in a portable format.
-- Work locally/offline for core personal-finance workflows where feasible.
+- monthly salary and extra income;
+- recurring subscriptions, bills and credit payments;
+- one-off expenses and categories;
+- savings pots and savings-goal tracking;
+- monthly insights and category budgets;
+- accounts and ledger transaction types in the domain model;
+- backup export/import and CSV export;
+- local persistence and offline/PWA deployment.
 
-### P1 — Wealth and investment tracking
+Wealth OS should extend this foundation rather than duplicate it. The exact implemented behavior must be confirmed through code and tests before reusing or changing individual features.
+
+## 3. Scope priorities
+
+### P0 — Integration and wealth overview
+
+- Document the Reserve data model and current capabilities.
+- Define a versioned, validated export/import contract.
+- Define how salary, extra income, expenses, savings pots, accounts and ledger movements map into Wealth OS.
+- Define eligible liquid savings for the €50,000 target.
+- Show a consolidated overview without changing the existing Reserve deployment.
+- Identify gaps between current Reserve features and the wider Wealth OS vision.
+
+### P1 — Investment and net-worth tracking
 
 - Record accounts and asset holdings.
 - Track cost basis, quantity, currency and valuation timestamp.
@@ -33,6 +42,7 @@ Provide one trusted workspace to understand personal cash flow, track savings pr
 - Track liabilities and calculate net worth.
 - Show allocation by asset class and currency.
 - Make market-data source and freshness visible.
+- Keep investment market value separate from liquid goal savings.
 
 ### P1 — Trading analytics (read-only first)
 
@@ -61,7 +71,7 @@ Provide one trusted workspace to understand personal cash flow, track savings pr
 - Never silently invent transactions, prices, returns or user details.
 - Do not frame output as guaranteed investment advice or guaranteed trading signals.
 
-## 3. Out of scope for the first MVP
+## 4. Out of scope for the first MVP
 
 - Automated live trading or broker order placement.
 - Direct bank credential collection.
@@ -69,8 +79,9 @@ Provide one trusted workspace to understand personal cash flow, track savings pr
 - Multi-user SaaS, billing and public onboarding.
 - Complex tax filing or accounting automation.
 - Dependence on opaque or unverifiable OTC price feeds.
+- Replacing or disrupting the existing Reserve GitHub Pages deployment.
 
-## 4. Core domain distinctions
+## 5. Core domain distinctions
 
 The product must distinguish at minimum:
 
@@ -82,7 +93,7 @@ The product must distinguish at minimum:
 - Emergency reserve vs. goal savings vs. experimental trading capital.
 - Historical fact vs. estimate vs. forecast/scenario.
 
-## 5. Key dashboard measures
+## 6. Key dashboard measures
 
 - Net income received by month.
 - Expenses by category.
@@ -94,36 +105,23 @@ The product must distinguish at minimum:
 - Asset allocation and net worth (separate from liquid goal savings).
 - Realized trading P/L and trading risk metrics.
 
-## 6. Non-functional requirements
-
-- Privacy-first and private by default.
-- Secure local storage and safe backup/export.
-- No secrets in browser bundles or source control.
-- Deterministic, tested financial calculations using decimal-safe arithmetic.
-- Explicit currency and timezone handling.
-- Accessible and responsive UI.
-- Offline behavior clearly communicated.
-- Data import must be validated and previewed before committing.
-- Destructive operations require confirmation and preferably undo/backup.
-- All external data must carry source and retrieval timestamp.
-
 ## 7. Initial acceptance criteria for P0
 
-- A user can add, edit and delete a transaction.
-- A user can define categories and recurring entries.
-- Monthly totals reconcile with the underlying transactions.
-- The dashboard clearly distinguishes income, expenses and net cash flow.
+- A versioned export/import contract is documented.
+- Imported data is validated and previewed before it changes the user's data.
+- Duplicate transactions can be detected or safely reconciled.
+- Monthly totals reconcile with the source data.
 - The savings goal calculation uses only eligible liquid balances and verified contributions.
 - Unrealized gains cannot silently increase the liquid savings goal.
-- Data can be exported and restored in a documented format.
-- Core finance screens remain usable without a network connection if offline support is enabled.
-- Tests cover rounding, currencies, month boundaries, recurring transactions and goal calculations.
+- The existing Reserve app continues to build and deploy unchanged.
+- Tests cover rounding, currencies, month boundaries, import validation and goal calculations.
 
 ## 8. Open product questions
 
 - What exact accounts and balances count toward the €50,000 target?
+- Should Wealth OS first consume a user-exported Reserve backup, a dedicated CSV, or both?
 - Is the first release single-device/local-only, or is encrypted synchronization required?
 - Which transaction import formats are needed first (CSV, bank exports)?
 - Should the first version support multiple currencies or start with EUR and add FX later?
-- Which existing money-management-app components can be reused without disrupting GitHub Pages deployment?
+- Which Reserve domain modules are safe to reuse without creating a breaking dependency?
 - What backup and recovery experience is acceptable?
