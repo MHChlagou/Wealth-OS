@@ -1,5 +1,5 @@
 import {DEFAULT_STATE,STORAGE_KEY,validateState,type WealthState} from './domain'
-export function loadState():WealthState{try{const raw=localStorage.getItem(STORAGE_KEY);return raw?validateState(JSON.parse(raw)):structuredClone(DEFAULT_STATE)}catch{return structuredClone(DEFAULT_STATE)}}
+export function loadState():WealthState{try{const raw=localStorage.getItem(STORAGE_KEY);return raw?validateState(JSON.parse(raw)):structuredClone(DEFAULT_STATE)}catch{try{const raw=localStorage.getItem(STORAGE_KEY);if(raw&&!localStorage.getItem(STORAGE_KEY+':recovery'))localStorage.setItem(STORAGE_KEY+':recovery',raw)}catch{}return structuredClone(DEFAULT_STATE)}}
 export function saveState(s:WealthState){localStorage.setItem(STORAGE_KEY,JSON.stringify(s))}
 export function exportBackup(s:WealthState){const blob=new Blob([JSON.stringify({...s,exportedAt:new Date().toISOString(),product:'Wealth OS'},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='wealth-os-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();URL.revokeObjectURL(url)}
 export async function importBackup(file:File){if(file.size>10*1024*1024)throw new Error('Backup exceeds 10 MB');return validateState(JSON.parse(await file.text()))}
