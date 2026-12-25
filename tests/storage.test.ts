@@ -1,6 +1,6 @@
 import {describe,it,expect} from 'vitest'
 import {parseCsv,importReserveBackup} from '../src/storage'
 describe('data imports',()=>{
- it('parses quoted CSV fields and escaped quotes',()=>{expect(parseCsv('date,description\\n2027-01-01,"Rent, apartment"\\n2027-01-02,"He said ""ok"""')).toEqual([['date','description'],['2027-01-01','Rent, apartment'],['2027-01-02','He said "ok"']])})
+ it('parses quoted CSV fields and escaped quotes',()=>{expect(parseCsv('date,description\n2027-01-01,"Rent, apartment"\n2027-01-02,"He said ""ok"""')).toEqual([['date','description'],['2027-01-01','Rent, apartment'],['2027-01-02','He said "ok"']])})
  it('imports Reserve backup ledger and recurring payments',async()=>{const payload={format:'reserve-backup',backupVersion:1,data:{currency:'EUR',recurring:[{id:'r',name:'Internet',amount:30,categoryId:'utilities',startMonth:'2027-01',intervalMonths:1,active:true}],months:{},accounts:[{id:'a',name:'Bank',type:'bank',openingBalance:1000,createdAt:'2027-01-01'}],ledger:[{id:'t1',accountId:'a',date:'2027-01-02',amount:100,type:'income',description:'Salary',createdAt:'2027-01-02'}],pots:[]}};const file=new File([JSON.stringify(payload)],'reserve.json',{type:'application/json'});const state=await importReserveBackup(file,'EUR');expect(state.transactions).toHaveLength(1);expect(state.recurring[0].name).toBe('Internet');expect(state.assets[0].marketValueMinor).toBe(110000)})
 })
