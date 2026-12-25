@@ -503,7 +503,8 @@ export default function App() {
                           <b>{item.date}</b>
                           <small>
                             Assets {formatMoney(item.totalAssets, currency, state.preferences.locale)} ·
-                            Liabilities {formatMoney(item.totalLiabilities, currency, state.preferences.locale)}
+                            Liabilities{' '}
+                            {formatMoney(item.totalLiabilities, currency, state.preferences.locale)}
                           </small>
                         </div>
                         <strong>{formatMoney(item.netWorth, currency, state.preferences.locale)}</strong>
@@ -516,7 +517,8 @@ export default function App() {
                   />
                 )}
                 <p className="safe-note">
-                  Snapshots are point-in-time records of entered values. Capturing again on the same date replaces that date's snapshot.
+                  Snapshots are point-in-time records of entered values. Capturing again on the same date
+                  replaces that date's snapshot.
                 </p>
               </section>
               <div className="two-col">

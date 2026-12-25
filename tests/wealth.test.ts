@@ -106,14 +106,18 @@ describe('wealth snapshot', () => {
   })
 })
 
-
 describe('net worth history', () => {
   it('captures a dated currency-scoped point-in-time record', () => {
     const snapshot = captureWealthHistory(fixture(), 'EUR', '2027-02-20', '2027-02-20T12:00:00.000Z')
     expect(snapshot).toMatchObject({
-      id: 'EUR:2027-02-20', date: '2027-02-20', currency: 'EUR',
-      totalAssets: 140_000, totalLiabilities: 20_000, netWorth: 120_000,
-      liquidGoalTotal: 60_000, source: 'manual',
+      id: 'EUR:2027-02-20',
+      date: '2027-02-20',
+      currency: 'EUR',
+      totalAssets: 140_000,
+      totalLiabilities: 20_000,
+      netWorth: 120_000,
+      liquidGoalTotal: 60_000,
+      source: 'manual',
     })
   })
   it('upserts the same currency/date and keeps other currencies and dates', () => {

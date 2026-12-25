@@ -383,13 +383,18 @@ export function validateState(input: unknown): WealthState {
     if (
       !validDate(r.date) ||
       !validCurrency(r.currency) ||
-      !safeInt(r.totalAssets) || Number(r.totalAssets) < 0 ||
-      !safeInt(r.totalLiabilities) || Number(r.totalLiabilities) < 0 ||
+      !safeInt(r.totalAssets) ||
+      Number(r.totalAssets) < 0 ||
+      !safeInt(r.totalLiabilities) ||
+      Number(r.totalLiabilities) < 0 ||
       !safeInt(r.netWorth) ||
-      !safeInt(r.liquidGoalTotal) || Number(r.liquidGoalTotal) < 0 ||
-      typeof r.capturedAt !== 'string' || Number.isNaN(Date.parse(r.capturedAt)) ||
+      !safeInt(r.liquidGoalTotal) ||
+      Number(r.liquidGoalTotal) < 0 ||
+      typeof r.capturedAt !== 'string' ||
+      Number.isNaN(Date.parse(r.capturedAt)) ||
       r.source !== 'manual'
-    ) throw new Error('Invalid backup: malformed wealth history snapshot')
+    )
+      throw new Error('Invalid backup: malformed wealth history snapshot')
   }
   const goal = record(v.goal, 'goal'),
     prefs = record(v.preferences, 'preferences')
