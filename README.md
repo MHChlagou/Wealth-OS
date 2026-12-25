@@ -6,7 +6,7 @@ Wealth OS is a private, local-first personal wealth workspace. It brings cash fl
 
 ## Implemented modules
 
-- **Overview:** monthly income/expenses, net worth, liquid-goal progress, savings pace, recent activity and asset allocation.
+- **Overview & Financial Insights:** monthly income/expenses, net worth, liquid-goal progress, savings pace, six-month cash-flow history, category analysis and deterministic observations.
 - **Cash flow:** income, expense and transfer ledger; month navigation, search, manual entry and transaction CSV import.
 - **Budgets:** monthly category limits with actual-versus-budget tracking.
 - **Recurring payments:** subscriptions, bills and commitments with billing intervals, next due date, pause/resume and monthly-equivalent cost.
