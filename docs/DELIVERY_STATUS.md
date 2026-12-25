@@ -19,6 +19,8 @@ The Reserve import contract and browser-based import preview are now included in
 - JSON backup export/import and local recovery snapshot preservation.
 - Reserve backup adapter for ledger, recurring templates, monthly records, account balances and savings pots.
 - Transaction and trading CSV import with validation and duplicate detection.
+- Currency-scoped wealth snapshot engine with net worth, asset allocation, unrealized asset P/L and valuation freshness calculations.
+- Overview warnings for stale and future-dated asset valuations.
 - Unit tests and GitHub Actions typecheck/test/build workflow.
 
 ## Latest verified checks

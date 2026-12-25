@@ -463,6 +463,18 @@ export default function App() {
                   tone="blue"
                 />
               </div>
+              {(wealth.staleAssetIds.length > 0 || wealth.futureValuationAssetIds.length > 0) && (
+                <div className="hint warning" role="status">
+                  <b>Asset valuations need attention.</b>{' '}
+                  {wealth.staleAssetIds.length > 0 &&
+                    wealth.staleAssetIds.length + ' valuation(s) are older than 30 days. '}
+                  {wealth.futureValuationAssetIds.length > 0 &&
+                    wealth.futureValuationAssetIds.length + ' valuation date(s) are in the future. '}
+                  <button className="link-btn" onClick={() => setPage('wealth')}>
+                    Review assets →
+                  </button>
+                </div>
+              )}
               <div className="two-col">
                 <section className="panel">
                   <Head title="2027 savings objective" sub="Liquid savings only · no speculative returns" />
