@@ -77,6 +77,11 @@ describe('wealth snapshot', () => {
     expect(snapshot.liquidGoalTotal).toBe(60_000)
   })
 
+  it('does not apply the savings goal starting amount to another currency', () => {
+    const snapshot = buildWealthSnapshot(fixture(), 'USD', new Date('2027-02-20T12:00:00Z'))
+    expect(snapshot.liquidGoalTotal).toBe(100_000)
+  })
+
   it('reports unrealized asset P/L without adding trading journal P/L', () => {
     const snapshot = buildWealthSnapshot(fixture(), 'EUR', new Date('2027-02-20T12:00:00Z'))
     expect(snapshot.unrealizedPnl).toBe(10_000)
