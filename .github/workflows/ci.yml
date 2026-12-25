@@ -1,0 +1,41 @@
+name: CI
+on:
+  push:
+    branches: [main, "feat/**"]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: write
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: npm install
+      - name: Format source and persist lockfile
+        if: github.event_name == 'push' && github.ref == 'refs/heads/feat/wealth-os-hub'
+        run: |
+          npm run format
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add package.json package-lock.json src tests docs README.md index.html vite.config.ts tsconfig.json public apps/web packages/data-contracts/reserve-import .prettierrc.json .prettierignore .editorconfig .nvmrc SECURITY.md CONTRIBUTING.md
+          if ! git diff --cached --quiet; then
+            git commit -m 'style: format source and lock dependencies [skip ci]'
+            git push origin HEAD:feat/wealth-os-hub
+          fi
+      - run: npm run format:check
+      - name: Dependency advisory report
+        run: |
+          npm audit --json > npm-audit.json || true
+          node -e "const fs=require('fs');const a=JSON.parse(fs.readFileSync('npm-audit.json','utf8'));for(const [name,v] of Object.entries(a.vulnerabilities||{})){console.log(name+': '+v.severity+' | direct='+v.isDirect+' | fixAvailable='+JSON.stringify(v.fixAvailable))}"
+      - name: Enforce dependency audit
+        run: npm audit --audit-level=moderate
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build

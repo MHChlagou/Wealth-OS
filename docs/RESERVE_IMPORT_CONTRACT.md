@@ -21,14 +21,14 @@ Legacy raw AppState JSON is accepted only when its state version is 4. For older
 
 ## 2. Canonical mapping
 
-| Reserve source | Wealth OS import representation | Rule |
-|---|---|---|
-| `accounts` | `accounts` | Preserve account type, opening balance, currency and archived status. |
-| `ledger` | `transactions` | Preserve signed amount, date, type, description, category and transfer identity. |
-| `pots` | `savingsPots` | Preserve target and contributions as goal allocations. |
-| `recurring` | `recurringCommitments` | Preserve recurring amount, cadence, category and active state. |
-| `months` | `monthlySnapshots` | Preserve salary, extra income, overrides and one-off expenses as monthly planning data. |
-| `categories` | Source metadata for category references | Category IDs are retained on mapped records. |
+| Reserve source | Wealth OS import representation         | Rule                                                                                    |
+| -------------- | --------------------------------------- | --------------------------------------------------------------------------------------- |
+| `accounts`     | `accounts`                              | Preserve account type, opening balance, currency and archived status.                   |
+| `ledger`       | `transactions`                          | Preserve signed amount, date, type, description, category and transfer identity.        |
+| `pots`         | `savingsPots`                           | Preserve target and contributions as goal allocations.                                  |
+| `recurring`    | `recurringCommitments`                  | Preserve recurring amount, cadence, category and active state.                          |
+| `months`       | `monthlySnapshots`                      | Preserve salary, extra income, overrides and one-off expenses as monthly planning data. |
+| `categories`   | Source metadata for category references | Category IDs are retained on mapped records.                                            |
 
 All mapped monetary amounts become integer minor units and retain their ISO currency code. Currency conversion is deliberately not performed.
 
