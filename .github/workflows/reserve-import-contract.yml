@@ -9,11 +9,11 @@ on:
       - "packages/data-contracts/reserve-import/**"
       - "apps/web/**"
       - "docs/RESERVE_IMPORT_CONTRACT.md"
-      - "apps/web/**"
       - ".github/workflows/reserve-import-contract.yml"
   pull_request:
     paths:
       - "packages/data-contracts/reserve-import/**"
+      - "apps/web/**"
       - "docs/RESERVE_IMPORT_CONTRACT.md"
       - ".github/workflows/reserve-import-contract.yml"
 
