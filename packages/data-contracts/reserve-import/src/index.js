@@ -133,7 +133,8 @@ export function parseReserveBackup(input) {
 const fingerprint = (entry, fallbackCurrency) => {
   const currency = entry.currency ?? fallbackCurrency;
   const amountMinor = Number.isSafeInteger(entry.amountMinor) ? entry.amountMinor : toMinorUnits(entry.amount, currency);
-  return [currency, entry.accountId, entry.date, amountMinor, entry.type,
+  const accountId = entry.accountId.startsWith("reserve:") ? entry.accountId.slice("reserve:".length) : entry.accountId;
+  return [currency, accountId, entry.date, amountMinor, entry.type,
     entry.description.trim().toLocaleLowerCase("en").replace(/\s+/g, " ")].join("::");
 };
 
