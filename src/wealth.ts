@@ -80,7 +80,11 @@ export function captureWealthHistory(
   date: string,
   capturedAt = new Date().toISOString(),
 ): WealthHistorySnapshot {
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || new Date(date + 'T00:00:00.000Z').toISOString().slice(0, 10) !== date) {
+  if (
+    !/^\\d{4}-\\d{2}-\\d{2}$/.test(date) ||
+    Number.isNaN(Date.parse(date + 'T00:00:00.000Z')) ||
+    new Date(date + 'T00:00:00.000Z').toISOString().slice(0, 10) !== date
+  ) {
     throw new Error('Snapshot date must be a valid YYYY-MM-DD date')
   }
   if (Number.isNaN(Date.parse(capturedAt))) throw new Error('Capture timestamp must be valid')
