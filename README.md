@@ -107,3 +107,5 @@ Direct bank aggregation, broker/MT5 APIs, live market feeds, news providers, eco
 - [Integration Status](docs/INTEGRATION_STATUS.md)
 - [Security & Privacy](docs/SECURITY_AND_PRIVACY.md)
 - [Delivery Status](docs/DELIVERY_STATUS.md)
+- [Reserve → Wealth OS Import Contract](docs/RESERVE_IMPORT_CONTRACT.md)
+- [Validated Reserve Import Preview App](apps/web/README.md) — run with `python -m http.server 4173`, then open `/apps/web/`.
