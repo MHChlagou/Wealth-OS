@@ -78,7 +78,7 @@ Reserve's source code and GitHub Pages deployment are not modified.
 - The service worker caches the application shell for offline reopening after the first successful load.
 - Browser storage is not encrypted by Wealth OS. Device/profile security remains important.
 - JSON backups contain sensitive personal financial information. Store them securely, preferably encrypted.
-- Browser storage can be cleared or lost. Export backups regularly.
+- Browser storage can be cleared or lost. Export backups regularly. If startup detects a corrupt local snapshot, it preserves a recovery copy that can be downloaded from Settings.
 - Asset valuations are manual. No live market price or FX rate is fetched.
 - Amounts use integer minor units: EUR/USD/GBP have two decimals; TND has three.
 - Different currencies are not silently converted or combined.

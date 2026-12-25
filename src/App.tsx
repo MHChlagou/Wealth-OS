@@ -47,9 +47,10 @@ import {
   type RecurringPayment,
   type WealthState,
 } from './domain'
-import { exportBackup, importBackup, importReserveBackup, parseCsv, loadState, saveState } from './storage'
+import { exportBackup, exportRecoverySnapshot, hasRecoverySnapshot, importBackup, importReserveBackup, parseCsv, loadState, saveState } from './storage'
 import { equityCurve, groupByStrategy } from './analytics'
 import { buildFinancialInsights } from './insights'
+import { calculatePositionSize } from './risk'
 
 type Page =
   | 'overview'
@@ -82,6 +83,7 @@ const money = (n: number, s: WealthState) => formatMoney(n, s.preferences.curren
 
 export default function App() {
   const [state, setState] = useState<WealthState>(() => loadState()),
+    [recoveryAvailable] = useState(() => hasRecoverySnapshot()),
     [page, setPage] = useState<Page>('overview'),
     [month, setMonth] = useState(currentMonth),
     [mobile, setMobile] = useState(false),
@@ -811,6 +813,7 @@ export default function App() {
                   tone="orange"
                 />
               </div>
+              <RiskCalculator currency={currency} />
               <div className="two-col">
                 <section className="panel">
                   <Head title="Cumulative P/L" sub="Imported trade results, not account balance" />
@@ -1035,6 +1038,11 @@ export default function App() {
                   <button className="btn ghost" onClick={() => reserveRef.current?.click()}>
                     <FileUp size={15} /> Import Reserve backup
                   </button>
+                  {recoveryAvailable && (
+                    <button className="btn ghost" onClick={() => exportRecoverySnapshot()}>
+                      <Download size={15} /> Download preserved recovery data
+                    </button>
+                  )}
                 </div>
                 <small className="muted">
                   Backups contain sensitive data. Store them encrypted. Import replaces the current dataset
@@ -1114,6 +1122,45 @@ export default function App() {
       />
       {modal && <RecordModal type={modal} currency={currency} close={() => setModal(null)} save={save} />}
     </div>
+  )
+}
+function RiskCalculator({ currency }: { currency: Currency }) {
+  const [balance, setBalance] = useState('')
+  const [riskPercent, setRiskPercent] = useState('1')
+  const [stopDistance, setStopDistance] = useState('')
+  const [valuePerUnit, setValuePerUnit] = useState('')
+  const values = [Number(balance), Number(riskPercent), Number(stopDistance), Number(valuePerUnit)]
+  const valid = [balance, riskPercent, stopDistance, valuePerUnit].every(x => x.trim() !== '') &&
+    values.every(x => Number.isFinite(x) && x > 0) && Number(riskPercent) <= 100
+  const result = valid ? calculatePositionSize(values[0], values[1], values[2], values[3]) : null
+  return (
+    <section className="panel">
+      <Head title="Position sizing calculator" sub="Manual risk estimate · no order execution" />
+      <div className="form-grid">
+        <Field label={"Account equity (" + currency + ")"}>
+          <input type="number" min="0.01" step="any" value={balance} onChange={e => setBalance(e.target.value)} placeholder="Account equity" />
+        </Field>
+        <Field label="Risk per trade (%)">
+          <input type="number" min="0.01" max="100" step="0.01" value={riskPercent} onChange={e => setRiskPercent(e.target.value)} />
+        </Field>
+        <Field label="Stop distance (price units)">
+          <input type="number" min="0.00000001" step="any" value={stopDistance} onChange={e => setStopDistance(e.target.value)} placeholder="e.g. 0.0020" />
+        </Field>
+        <Field label={"Value per 1 price unit / 1 position unit (" + currency + ")"}>
+          <input type="number" min="0.00000001" step="any" value={valuePerUnit} onChange={e => setValuePerUnit(e.target.value)} placeholder="Enter contract-specific value" />
+        </Field>
+      </div>
+      {result ? (
+        <div className="risk-results">
+          <div><small>Planned loss at stop</small><b>{formatMoney(toMinor(result.riskAmount, currency), currency)}</b></div>
+          <div><small>Loss per position unit</small><b>{formatMoney(toMinor(result.lossPerUnit, currency), currency)}</b></div>
+          <div><small>Estimated position size</small><b>{result.positionSize.toFixed(4)} units</b></div>
+        </div>
+      ) : (
+        <p className="muted small">Enter positive values for all fields. The calculator does not fetch contract specifications or pip values.</p>
+      )}
+      <p className="hint warning">Estimates exclude spread, commissions, slippage, gaps and execution differences. Actual losses can exceed the planned amount. Verify contract specifications with your broker.</p>
+    </section>
   )
 }
 function InsightsPage({ state }: { state: WealthState }) {

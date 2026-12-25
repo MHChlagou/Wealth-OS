@@ -242,3 +242,22 @@ export function parseCsv(text: string): string[][] {
   if (quoted) throw new Error('Unclosed quoted CSV field')
   return rows
 }
+
+export function hasRecoverySnapshot(): boolean {
+  try {
+    return localStorage.getItem(STORAGE_KEY + ':recovery') !== null
+  } catch {
+    return false
+  }
+}
+export function exportRecoverySnapshot(): void {
+  const raw = localStorage.getItem(STORAGE_KEY + ':recovery')
+  if (!raw) throw new Error('No preserved recovery snapshot is available')
+  const blob = new Blob([raw], { type: 'application/json' })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = 'wealth-os-recovery-' + new Date().toISOString().slice(0, 10) + '.json'
+  link.click()
+  URL.revokeObjectURL(url)
+}
