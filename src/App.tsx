@@ -31,7 +31,6 @@ import {
   fromMinor,
   makeId,
   monthlyCashFlow,
-  netWorth,
   requiredMonthlySaving,
   todayISO,
   toMinor,
@@ -47,6 +46,7 @@ import {
   type RecurringPayment,
   type WealthState,
 } from './domain'
+import { buildWealthSnapshot } from './wealth'
 import {
   exportBackup,
   exportEncryptedBackup,
@@ -123,15 +123,11 @@ export default function App() {
   const currency = state.preferences.currency,
     summary = useMemo(() => monthlyCashFlow(state, month, currency), [state, month, currency]),
     trading = tradingMetrics(state.trades, currency)
-  const assets = state.assets
-      .filter(a => a.currency === currency)
-      .reduce((n, a) => n + a.marketValueMinor, 0),
-    debts = state.liabilities.filter(l => l.currency === currency).reduce((n, a) => n + a.balanceMinor, 0)
-  const eligible =
-    state.goal.startingMinor +
-    state.assets
-      .filter(a => a.currency === state.goal.currency && a.includeInLiquidGoal)
-      .reduce((n, a) => n + a.marketValueMinor, 0)
+  const wealth = buildWealthSnapshot(state, currency),
+    assets = wealth.totalAssets,
+    debts = wealth.totalLiabilities
+  const goalWealth = buildWealthSnapshot(state, state.goal.currency),
+    eligible = goalWealth.liquidGoalTotal
   const required = requiredMonthlySaving(eligible, state.goal.targetMinor, state.goal.deadline)
   const update = (patch: Partial<WealthState>) => setState(s => ({ ...s, ...patch }))
   const activeTitle = nav.find(n => n.id === page)?.label ?? 'Overview'
@@ -456,7 +452,7 @@ export default function App() {
                 />
                 <Stat
                   label="Net worth"
-                  value={money(netWorth(state, currency), state)}
+                  value={money(wealth.netWorth, state)}
                   icon={BriefcaseBusiness}
                   tone="violet"
                 />
