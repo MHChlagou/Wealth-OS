@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_STATE, type WealthState } from '../src/domain'
-import { buildWealthSnapshot } from '../src/wealth'
+import { buildWealthSnapshot, captureWealthHistory, upsertWealthHistory } from '../src/wealth'
 
 function fixture(): WealthState {
   const state = structuredClone(DEFAULT_STATE)
@@ -103,5 +103,31 @@ describe('wealth snapshot', () => {
     state.assets[0].marketValueMinor = Number.MAX_SAFE_INTEGER
     state.assets[1].marketValueMinor = 1
     expect(() => buildWealthSnapshot(state, 'EUR')).toThrow('safe integer precision')
+  })
+})
+
+
+describe('net worth history', () => {
+  it('captures a dated currency-scoped point-in-time record', () => {
+    const snapshot = captureWealthHistory(fixture(), 'EUR', '2027-02-20', '2027-02-20T12:00:00.000Z')
+    expect(snapshot).toMatchObject({
+      id: 'EUR:2027-02-20', date: '2027-02-20', currency: 'EUR',
+      totalAssets: 140_000, totalLiabilities: 20_000, netWorth: 120_000,
+      liquidGoalTotal: 60_000, source: 'manual',
+    })
+  })
+  it('upserts the same currency/date and keeps other currencies and dates', () => {
+    const first = captureWealthHistory(fixture(), 'EUR', '2027-02-20', '2027-02-20T12:00:00Z')
+    const updated = { ...first, netWorth: 125_000, capturedAt: '2027-02-20T13:00:00Z' }
+    const usd = captureWealthHistory(fixture(), 'USD', '2027-02-20', '2027-02-20T12:00:00Z')
+    const older = captureWealthHistory(fixture(), 'EUR', '2027-01-31', '2027-01-31T12:00:00Z')
+    const result = upsertWealthHistory([first, usd, older], updated)
+    expect(result).toHaveLength(3)
+    expect(result.find(item => item.id === first.id)?.netWorth).toBe(125_000)
+    expect(result.map(item => item.id)).toEqual(['EUR:2027-01-31', 'EUR:2027-02-20', 'USD:2027-02-20'])
+  })
+  it('rejects invalid dates and timestamps', () => {
+    expect(() => captureWealthHistory(fixture(), 'EUR', '2027-02-30')).toThrow('valid YYYY-MM-DD')
+    expect(() => captureWealthHistory(fixture(), 'EUR', '2027-02-20', 'not-a-date')).toThrow('timestamp')
   })
 })
