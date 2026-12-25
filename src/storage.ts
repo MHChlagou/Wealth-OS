@@ -345,13 +345,14 @@ export async function decryptBackup(file: Blob, password: string): Promise<Wealt
   if (salt.length !== 16 || iv.length !== 12 || ciphertext.length < 16) {
     throw new Error('Encrypted backup integrity check failed')
   }
+  let plaintext: ArrayBuffer
   try {
     const key = await deriveBackupKey(password, salt)
-    const plaintext = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ciphertext)
-    return validateState(JSON.parse(new TextDecoder().decode(plaintext)))
+    plaintext = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ciphertext)
   } catch {
     throw new Error('Incorrect password or damaged encrypted backup')
   }
+  return validateState(JSON.parse(new TextDecoder().decode(plaintext)))
 }
 
 export async function exportEncryptedBackup(state: WealthState, password: string): Promise<void> {
