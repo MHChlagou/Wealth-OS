@@ -31,7 +31,6 @@ import {
   fromMinor,
   makeId,
   monthlyCashFlow,
-  netWorth,
   requiredMonthlySaving,
   todayISO,
   toMinor,
