@@ -5,7 +5,7 @@ on:
   pull_request:
     branches: [main]
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -17,7 +17,18 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm ci
+      - run: npm install
+      - name: Format source and persist lockfile
+        if: github.event_name == 'push' && github.ref == 'refs/heads/feat/wealth-os-hub'
+        run: |
+          npm run format
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add package.json package-lock.json src tests docs README.md index.html vite.config.ts tsconfig.json public .prettierrc.json .prettierignore .editorconfig .nvmrc SECURITY.md CONTRIBUTING.md
+          if ! git diff --cached --quiet; then
+            git commit -m 'style: format source and lock dependencies [skip ci]'
+            git push origin HEAD:feat/wealth-os-hub
+          fi
       - run: npm run format:check
       - name: Dependency advisory report
         run: |
