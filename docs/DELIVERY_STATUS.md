@@ -3,6 +3,8 @@
 **Last updated:** 25 December 2026  
 **Implementation branch:** `feat/wealth-os-hub`
 
+The Reserve import contract and browser-based import preview are now included in this branch. The Reserve import contract PR has been merged into `main`.
+
 ## Delivered in the current branch
 
 - Responsive React/TypeScript/Vite application shell and installable offline shell.
@@ -21,7 +23,7 @@
 
 ## Latest verified checks
 
-The initial implementation commit passed TypeScript, unit tests and production build. The current recurring/import batch is under continuous integration; see the [Actions page](https://github.com/MHChlagou/Wealth-OS/actions) for the latest run.
+The latest push workflow passed formatting, dependency audit, TypeScript checks, unit tests and production build. The Reserve import contract workflow also passed. Pull-request checks are being refreshed after the formatting-only commit; see the [Actions page](https://github.com/MHChlagou/Wealth-OS/actions) for current status.
 
 ## Intentionally not delivered
 
@@ -40,6 +42,8 @@ These are not safe to fake. They need external provider choices, API access, leg
 - Review npm audit advisories and upgrade affected dependency ranges.
 - Commit a deterministic lockfile.
 - Add browser-level end-to-end tests for backup recovery and imports.
+- Reconcile account and savings-pot identities across multiple Reserve exports in the standalone IndexedDB import preview before treating it as the primary import path.
+- Add export/restore and deletion controls for the standalone IndexedDB import history.
 - Add editable records, recurring date advancement and richer transaction reconciliation.
 - Review accessibility with keyboard and screen-reader testing.
 - Add encrypted backup support before considering cloud synchronization.
