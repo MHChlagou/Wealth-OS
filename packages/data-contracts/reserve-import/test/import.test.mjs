@@ -110,3 +110,19 @@ test("rejects prototype-pollution keys and malformed month keys", () => {
 test("rejects imports above the configured size limit", () => {
   assert.throws(() => parseReserveBackup(" ".repeat(10 * 1024 * 1024 + 1)), /10 MB limit/);
 });
+
+test("recognizes already-imported canonical transactions across a repeated export", () => {
+  const first = buildImportPreview(envelope());
+  const second = buildImportPreview(envelope(), { transactions: first.transactions });
+  assert.equal(second.summary.duplicateTransactions, 3);
+  assert.equal(second.summary.transactionsToImport, 0);
+});
+
+test("does not compare amounts across different currencies as duplicates", () => {
+  const preview = buildImportPreview(envelope(), {
+    transactions: [
+      { accountId: "reserve:bank", date: "2026-12-01", amountMinor: 300000, currency: "USD", type: "income", description: "Salary" },
+    ],
+  });
+  assert.equal(preview.summary.duplicateTransactions, 0);
+});
