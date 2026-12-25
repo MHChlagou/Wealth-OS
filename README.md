@@ -32,6 +32,7 @@ This is a planning target, not a forecast. The plan must not depend on speculati
 - [2027 Financial Independence Plan](docs/ROADMAP_2027_FINANCIAL_INDEPENDENCE.md)
 - [Product Requirements](docs/PRODUCT_REQUIREMENTS.md)
 - [Architecture](docs/ARCHITECTURE.md)
+- [Existing App Assessment](docs/EXISTING_APP_ASSESSMENT.md)
 
 ## Initial delivery sequence
 
