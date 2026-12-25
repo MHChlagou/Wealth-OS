@@ -476,10 +476,10 @@ export default function App() {
                 </div>
               )}
               <section className="panel history-panel">
-                <div className="panel-head">
+                <div className="head">
                   <div>
                     <h2>Net worth history</h2>
-                    <p>Manual snapshots · {currency} only</p>
+                    <small>Manual snapshots · {currency} only</small>
                   </div>
                   <button
                     className="btn ghost"
