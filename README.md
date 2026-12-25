@@ -33,13 +33,15 @@ This is a planning target, not a forecast. The plan must not depend on speculati
 - [Product Requirements](docs/PRODUCT_REQUIREMENTS.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Existing App Assessment](docs/EXISTING_APP_ASSESSMENT.md)
+- [Reserve → Wealth OS Import Contract](docs/RESERVE_IMPORT_CONTRACT.md)
+- [Local Reserve Import App](apps/web/README.md) — run with `python -m http.server 4173`, then open `/apps/web/`.
 
 ## Initial delivery sequence
 
-1. Confirm the personal financial baseline and exact definition of the €50,000 target.
-2. Build the Personal Finance MVP: manual income/expense entry, categories, recurring items, monthly summaries and goal tracking.
-3. Add import/export and reliable backup.
-4. Add assets and investment tracking.
+1. Define and test the Reserve → Wealth OS data contract.
+2. Build the import preview and explicit confirmation flow.
+3. Establish the Wealth OS personal-finance and net-worth domain.
+4. Add investment tracking and portfolio valuation.
 5. Add read-only market intelligence and trading analytics.
 6. Consider AI assistance only after the underlying data model and calculations are reliable.
 
@@ -53,5 +55,7 @@ This is a planning target, not a forecast. The plan must not depend on speculati
 
 ## Status
 
-**Phase:** Discovery and foundation  
-**Current repository baseline:** documentation-first; implementation architecture and technology choices are not yet finalized.
+**Phase:** Foundation and first integration implementation.  
+**In progress:** [Reserve import contract PR](https://github.com/MHChlagou/Wealth-OS/pull/3).  
+**Validated:** GitHub Actions contract test workflow passed for the implementation branch.  
+**Not yet implemented:** import UI/persistence, investment tracking, market intelligence, trading analytics and AI assistant.

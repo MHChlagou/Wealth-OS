@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101827">
+  <meta name="description" content="Private, local-first wealth workspace.">
+  <title>Wealth OS · Personal Finance</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="topbar"><a class="brand" href="./"><span class="brand-mark">W</span><span>WEALTH<span class="muted">OS</span></span></a><span class="local-pill"><i></i> LOCAL WORKSPACE</span></header>
+  <main class="shell">
+    <section class="intro">
+      <p class="eyebrow">PERSONAL FINANCE / DATA INTEGRATION</p>
+      <h1>Bring your finances<br><span>into one place.</span></h1>
+      <p class="lead">Import a Reserve backup securely. Your file is processed in this browser; nothing is uploaded to a server.</p>
+    </section>
+    <section class="panel" aria-labelledby="import-title">
+      <div class="panel-head"><div><p class="eyebrow">STEP 01 · SOURCE</p><h2 id="import-title">Import from Reserve</h2></div><span class="step">01 / 03</span></div>
+      <label class="dropzone" id="dropzone" for="backup-file">
+        <span class="upload-icon">↑</span><strong>Choose your Reserve backup</strong><span>or drag and drop a .json file here</span><small>JSON · Maximum 10 MB · Reserve state v4</small>
+        <input id="backup-file" type="file" accept=".json,application/json">
+      </label>
+      <div id="file-status" class="file-status" aria-live="polite">No file selected</div>
+      <div id="error" class="notice error" role="alert" hidden></div>
+    </section>
+    <section class="panel" id="preview-panel" hidden aria-labelledby="preview-title">
+      <div class="panel-head"><div><p class="eyebrow">STEP 02 · REVIEW</p><h2 id="preview-title">Import preview</h2></div><span class="step">02 / 03</span></div>
+      <div id="source-meta" class="source-meta"></div>
+      <div id="summary" class="summary-grid"></div>
+      <div class="table-wrap"><table><thead><tr><th>Account</th><th>Type</th><th>Opening balance</th></tr></thead><tbody id="accounts"></tbody></table></div>
+      <div class="warnings"><strong>Before you continue</strong><ul id="warnings"></ul></div>
+      <label class="confirm"><input id="confirm-import" type="checkbox"><span>I reviewed this preview and understand that this data will be stored locally in this browser.</span></label>
+      <div class="actions"><button id="save-import" disabled>Confirm and import <span>→</span></button><button id="cancel-import" class="secondary">Cancel</button></div>
+    </section>
+    <section class="panel" id="complete-panel" hidden aria-live="polite">
+      <p class="eyebrow">STEP 03 · COMPLETE</p><h2>Import saved locally.</h2><p class="lead">Your Reserve data is stored in this browser's IndexedDB. No source file was uploaded.</p>
+      <div id="complete-meta" class="source-meta"></div><button id="new-import" class="secondary">Import another backup</button>
+    </section>
+    <section class="panel history-panel">
+      <div class="panel-head"><div><p class="eyebrow">YOUR DEVICE</p><h2>Import history</h2></div><span class="local-pill"><i></i> ON-DEVICE</span></div>
+      <div id="history" class="history-list"><p class="muted">Checking local storage…</p></div>
+    </section>
+    <footer><span>WEALTH OS · PRIVATE BY DESIGN</span><span>Nothing leaves this device.</span></footer>
+  </main>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
