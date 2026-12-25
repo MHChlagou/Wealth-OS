@@ -34,9 +34,7 @@ export function buildWealthSnapshot(
   const liquidGoalAssets = safeSum(
     assets.filter(asset => asset.includeInLiquidGoal).map(asset => asset.marketValueMinor),
   )
-  const unrealizedPnl = safeSum(
-    assets.map(asset => asset.marketValueMinor - asset.costBasisMinor),
-  )
+  const unrealizedPnl = safeSum(assets.map(asset => asset.marketValueMinor - asset.costBasisMinor))
   const asOfDay = Date.UTC(asOf.getUTCFullYear(), asOf.getUTCMonth(), asOf.getUTCDate())
   const staleAssetIds: string[] = []
   const futureValuationAssetIds: string[] = []
