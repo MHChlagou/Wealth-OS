@@ -1,0 +1,38 @@
+name: Reserve import contract
+
+on:
+  push:
+    branches:
+      - main
+      - feature/reserve-import-contract
+    paths:
+      - "packages/data-contracts/reserve-import/**"
+      - "apps/web/**"
+      - "docs/RESERVE_IMPORT_CONTRACT.md"
+      - ".github/workflows/reserve-import-contract.yml"
+  pull_request:
+    paths:
+      - "packages/data-contracts/reserve-import/**"
+      - "apps/web/**"
+      - "docs/RESERVE_IMPORT_CONTRACT.md"
+      - ".github/workflows/reserve-import-contract.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run contract tests
+        working-directory: packages/data-contracts/reserve-import
+        run: npm test
+      - name: Check web application syntax
+        working-directory: apps/web
+        run: npm run check
