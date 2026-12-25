@@ -18,6 +18,10 @@ jobs:
         with:
           node-version: 22
       - run: npm install
+      - name: Dependency advisory report
+        run: |
+          npm audit --json > npm-audit.json || true
+          node -e "const fs=require('fs');const a=JSON.parse(fs.readFileSync('npm-audit.json','utf8'));for(const [name,v] of Object.entries(a.vulnerabilities||{})){console.log(name+': '+v.severity+' | direct='+v.isDirect+' | fixAvailable='+JSON.stringify(v.fixAvailable))}"
       - run: npm run lint
       - run: npm test
       - run: npm run build
