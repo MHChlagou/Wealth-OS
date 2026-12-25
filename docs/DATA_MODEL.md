@@ -27,6 +27,14 @@ Amounts are integer minor units. EUR, USD and GBP use two decimals; TND uses thr
 
 `src/wealth.ts` builds a currency-scoped wealth snapshot with total assets, liabilities, net worth, asset-class allocation, unrealized asset P/L, and valuation freshness warnings. It does not convert currencies or add trading journal P/L to balances. Only assets explicitly marked `includeInLiquidGoal` contribute to the savings-goal total, alongside the configured starting amount.
 
+## Historical net worth snapshots
+
+- `wealthHistory` stores manually captured point-in-time snapshots, one per currency and calendar date.
+- Each record stores total assets, total liabilities, net worth and the liquid-goal total as integer minor units, plus capture timestamp and source.
+- Capturing again on the same date and currency replaces that date's record; other dates and currencies remain separate.
+- Snapshots use the values recorded at capture time. The app does not infer or fabricate earlier balances from today's data, transactions or market prices.
+- History is included in local persistence and JSON backups. Older schema-v1 backups without `wealthHistory` load with an empty history.
+
 ## Reconciliation rules
 
 - Net worth = recorded assets minus recorded liabilities, within the selected currency.
