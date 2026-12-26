@@ -129,6 +129,19 @@ export default function App() {
   const goalWealth = buildWealthSnapshot(state, state.goal.currency),
     eligible = goalWealth.liquidGoalTotal
   const required = requiredMonthlySaving(eligible, state.goal.targetMinor, state.goal.deadline)
+  const historyPoints = state.wealthHistory
+    .filter(item => item.currency === currency)
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .slice(-12)
+  const historyMin = Math.min(...historyPoints.map(item => item.netWorth), 0)
+  const historyMax = Math.max(...historyPoints.map(item => item.netWorth), 0)
+  const historyRange = Math.max(1, historyMax - historyMin)
+  const chartPoints = historyPoints.map((item, index) => ({
+    ...item,
+    x: historyPoints.length === 1 ? 340 : 28 + (index * 624) / (historyPoints.length - 1),
+    y: 138 - ((item.netWorth - historyMin) / historyRange) * 112,
+  }))
+  const historyPath = chartPoints.map((point, index) => (index ? 'L' : 'M') + point.x + ',' + point.y).join(' ')
   const update = (patch: Partial<WealthState>) => setState(s => ({ ...s, ...patch }))
   const activeTitle = nav.find(n => n.id === page)?.label ?? 'Overview'
   const save = (
@@ -492,6 +505,30 @@ export default function App() {
                     <Plus size={14} /> Capture today
                   </button>
                 </div>
+                {chartPoints.length > 0 && (
+                  <div className="history-chart-wrap">
+                    <svg
+                      className="history-chart"
+                      viewBox="0 0 680 170"
+                      role="img"
+                      aria-label={'Net worth history in ' + currency + ', ' + chartPoints.length + ' captured snapshots'}
+                    >
+                      <line x1="28" y1="138" x2="652" y2="138" stroke="#30445f" strokeWidth="1" />
+                      <line x1="28" y1="82" x2="652" y2="82" stroke="#26364d" strokeDasharray="4 5" />
+                      <line x1="28" y1="26" x2="652" y2="26" stroke="#26364d" strokeDasharray="4 5" />
+                      {chartPoints.length > 1 && <path d={historyPath} fill="none" stroke="#85b2ff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />}
+                      {chartPoints.map(point => (
+                        <circle key={point.id} cx={point.x} cy={point.y} r="4.5" fill="#85b2ff" stroke="#111c2c" strokeWidth="2">
+                          <title>{point.date}: {formatMoney(point.netWorth, currency, state.preferences.locale)}</title>
+                        </circle>
+                      ))}
+                    </svg>
+                    <div className="history-chart-labels">
+                      <small>{chartPoints[0].date}</small>
+                      <small>{chartPoints.length > 1 ? chartPoints[chartPoints.length - 1].date : 'One snapshot'}</small>
+                    </div>
+                  </div>
+                )}
                 {state.wealthHistory.filter(item => item.currency === currency).length ? (
                   [...state.wealthHistory]
                     .filter(item => item.currency === currency)
