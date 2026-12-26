@@ -26,7 +26,7 @@ The Reserve import contract and browser-based import preview are now included in
 
 ## Latest verified checks
 
-The latest push workflow passed formatting, dependency audit, TypeScript checks, unit tests and production build. The Reserve import contract workflow also passed. Pull-request checks are being refreshed after the formatting-only commit; see the [Actions page](https://github.com/MHChlagou/Wealth-OS/actions) for current status.
+The net worth history feature and chart are included. CI validation covers formatting, dependency audit, lint, unit tests and the production build.
 
 ## Intentionally not delivered
 

@@ -141,7 +141,9 @@ export default function App() {
     x: historyPoints.length === 1 ? 340 : 28 + (index * 624) / (historyPoints.length - 1),
     y: 138 - ((item.netWorth - historyMin) / historyRange) * 112,
   }))
-  const historyPath = chartPoints.map((point, index) => (index ? 'L' : 'M') + point.x + ',' + point.y).join(' ')
+  const historyPath = chartPoints
+    .map((point, index) => (index ? 'L' : 'M') + point.x + ',' + point.y)
+    .join(' ')
   const update = (patch: Partial<WealthState>) => setState(s => ({ ...s, ...patch }))
   const activeTitle = nav.find(n => n.id === page)?.label ?? 'Overview'
   const save = (
@@ -511,21 +513,44 @@ export default function App() {
                       className="history-chart"
                       viewBox="0 0 680 170"
                       role="img"
-                      aria-label={'Net worth history in ' + currency + ', ' + chartPoints.length + ' captured snapshots'}
+                      aria-label={
+                        'Net worth history in ' + currency + ', ' + chartPoints.length + ' captured snapshots'
+                      }
                     >
                       <line x1="28" y1="138" x2="652" y2="138" stroke="#30445f" strokeWidth="1" />
                       <line x1="28" y1="82" x2="652" y2="82" stroke="#26364d" strokeDasharray="4 5" />
                       <line x1="28" y1="26" x2="652" y2="26" stroke="#26364d" strokeDasharray="4 5" />
-                      {chartPoints.length > 1 && <path d={historyPath} fill="none" stroke="#85b2ff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />}
+                      {chartPoints.length > 1 && (
+                        <path
+                          d={historyPath}
+                          fill="none"
+                          stroke="#85b2ff"
+                          strokeWidth="3"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      )}
                       {chartPoints.map(point => (
-                        <circle key={point.id} cx={point.x} cy={point.y} r="4.5" fill="#85b2ff" stroke="#111c2c" strokeWidth="2">
-                          <title>{point.date}: {formatMoney(point.netWorth, currency, state.preferences.locale)}</title>
+                        <circle
+                          key={point.id}
+                          cx={point.x}
+                          cy={point.y}
+                          r="4.5"
+                          fill="#85b2ff"
+                          stroke="#111c2c"
+                          strokeWidth="2"
+                        >
+                          <title>
+                            {point.date}: {formatMoney(point.netWorth, currency, state.preferences.locale)}
+                          </title>
                         </circle>
                       ))}
                     </svg>
                     <div className="history-chart-labels">
                       <small>{chartPoints[0].date}</small>
-                      <small>{chartPoints.length > 1 ? chartPoints[chartPoints.length - 1].date : 'One snapshot'}</small>
+                      <small>
+                        {chartPoints.length > 1 ? chartPoints[chartPoints.length - 1].date : 'One snapshot'}
+                      </small>
                     </div>
                   </div>
                 )}
