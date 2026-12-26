@@ -1,4 +1,4 @@
-import type { AssetClass, Currency, WealthState } from './domain'
+import type { AssetClass, Currency, WealthHistorySnapshot, WealthState } from './domain'
 
 export interface WealthSnapshot {
   currency: Currency
@@ -57,7 +57,10 @@ export function buildWealthSnapshot(
     totalLiabilities,
     netWorth: totalAssets - totalLiabilities,
     liquidGoalAssets,
-    liquidGoalTotal: safeSum([state.goal.startingMinor, liquidGoalAssets]),
+    liquidGoalTotal: safeSum([
+      ...(state.goal.currency === currency ? [state.goal.startingMinor] : []),
+      liquidGoalAssets,
+    ]),
     unrealizedPnl,
     staleAssetIds,
     futureValuationAssetIds,
@@ -71,4 +74,43 @@ function safeSum(values: number[]): number {
   const total = values.reduce((sum, value) => sum + value, 0)
   if (!Number.isSafeInteger(total)) throw new Error('Wealth total exceeds safe integer precision')
   return total
+}
+
+/** Capture the current recorded balances as a dated, currency-scoped point-in-time record. */
+export function captureWealthHistory(
+  state: WealthState,
+  currency: Currency,
+  date: string,
+  capturedAt = new Date().toISOString(),
+): WealthHistorySnapshot {
+  if (
+    !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+    Number.isNaN(Date.parse(date + 'T00:00:00.000Z')) ||
+    new Date(date + 'T00:00:00.000Z').toISOString().slice(0, 10) !== date
+  ) {
+    throw new Error('Snapshot date must be a valid YYYY-MM-DD date')
+  }
+  if (Number.isNaN(Date.parse(capturedAt))) throw new Error('Capture timestamp must be valid')
+  const snapshot = buildWealthSnapshot(state, currency, new Date(date + 'T12:00:00.000Z'))
+  return {
+    id: currency + ':' + date,
+    date,
+    currency,
+    totalAssets: snapshot.totalAssets,
+    totalLiabilities: snapshot.totalLiabilities,
+    netWorth: snapshot.netWorth,
+    liquidGoalTotal: snapshot.liquidGoalTotal,
+    capturedAt,
+    source: 'manual',
+  }
+}
+
+/** Upsert one snapshot per currency and calendar date; never mixes currencies. */
+export function upsertWealthHistory(
+  history: WealthHistorySnapshot[],
+  snapshot: WealthHistorySnapshot,
+): WealthHistorySnapshot[] {
+  return [...history.filter(item => item.id !== snapshot.id), snapshot].sort(
+    (a, b) => a.date.localeCompare(b.date) || a.currency.localeCompare(b.currency),
+  )
 }

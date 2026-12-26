@@ -70,6 +70,17 @@ export interface MarketNote {
   horizon: string
   updatedAt: string
 }
+export interface WealthHistorySnapshot {
+  id: string
+  date: string
+  currency: Currency
+  totalAssets: number
+  totalLiabilities: number
+  netWorth: number
+  liquidGoalTotal: number
+  capturedAt: string
+  source: 'manual'
+}
 export interface WealthState {
   schemaVersion: 1
   transactions: Transaction[]
@@ -79,6 +90,7 @@ export interface WealthState {
   liabilities: Liability[]
   trades: Trade[]
   marketNotes: MarketNote[]
+  wealthHistory: WealthHistorySnapshot[]
   goal: { targetMinor: number; currency: Currency; deadline: string; startingMinor: number }
   preferences: { currency: Currency; locale: 'en' | 'fr'; displayName: string }
 }
@@ -92,6 +104,7 @@ export const DEFAULT_STATE: WealthState = {
   liabilities: [],
   trades: [],
   marketNotes: [],
+  wealthHistory: [],
   goal: { targetMinor: 5000000, currency: 'EUR', deadline: '2027-12-31', startingMinor: 0 },
   preferences: { currency: 'EUR', locale: 'en', displayName: '' },
 }
@@ -264,6 +277,9 @@ export function validateState(input: unknown): WealthState {
     })
   }
   for (const key of arrays) unique(v[key] as unknown[], key)
+  const history = v.wealthHistory ?? []
+  if (!Array.isArray(history)) throw new Error('Invalid backup: wealthHistory must be an array')
+  unique(history, 'wealthHistory')
   for (const [i, x] of (v.transactions as unknown[]).entries()) {
     const r = record(x, 'transactions[' + i + ']')
     if (
@@ -362,6 +378,24 @@ export function validateState(input: unknown): WealthState {
     )
       throw new Error('Invalid backup: malformed market note')
   }
+  for (const [i, x] of history.entries()) {
+    const r = record(x, 'wealthHistory[' + i + ']')
+    if (
+      !validDate(r.date) ||
+      !validCurrency(r.currency) ||
+      !safeInt(r.totalAssets) ||
+      Number(r.totalAssets) < 0 ||
+      !safeInt(r.totalLiabilities) ||
+      Number(r.totalLiabilities) < 0 ||
+      !safeInt(r.netWorth) ||
+      !safeInt(r.liquidGoalTotal) ||
+      Number(r.liquidGoalTotal) < 0 ||
+      typeof r.capturedAt !== 'string' ||
+      Number.isNaN(Date.parse(r.capturedAt)) ||
+      r.source !== 'manual'
+    )
+      throw new Error('Invalid backup: malformed wealth history snapshot')
+  }
   const goal = record(v.goal, 'goal'),
     prefs = record(v.preferences, 'preferences')
   if (
@@ -379,5 +413,5 @@ export function validateState(input: unknown): WealthState {
     typeof prefs.displayName !== 'string'
   )
     throw new Error('Invalid backup: malformed preferences')
-  return v as WealthState
+  return { ...v, wealthHistory: history } as WealthState
 }
