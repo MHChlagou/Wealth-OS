@@ -21,7 +21,7 @@ The Reserve import contract and browser-based import preview are now included in
 - Transaction and trading CSV import with validation and duplicate detection.
 - Currency-scoped wealth snapshot engine with net worth, asset allocation, unrealized asset P/L and valuation freshness calculations.
 - Overview warnings for stale and future-dated asset valuations.
-- Manual, currency-scoped net worth history snapshots with same-day upsert and backup compatibility.
+- Manual, currency-scoped net worth history snapshots with same-day upsert, backup compatibility and a responsive trend chart (up to 12 captures).
 - Unit tests and GitHub Actions typecheck/test/build workflow.
 
 ## Latest verified checks
