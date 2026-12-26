@@ -26,7 +26,7 @@ The Reserve import contract and browser-based import preview are now included in
 
 ## Latest verified checks
 
-The net worth history feature and chart are included. The latest main-branch CI run is being refreshed after the chart formatting correction.
+The net worth history feature and chart are included. CI validation covers formatting, dependency audit, lint, unit tests and the production build.
 
 ## Intentionally not delivered
 
