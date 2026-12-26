@@ -1072,7 +1072,12 @@ export default function App() {
             <>
               <section className="panel">
                 <Head title="Preferences" sub="Local workspace settings" />
-                <div className="hint"><UserRound size={15} /> Your personal profile is managed in <button className="link-btn inline-link" onClick={() => setPage('account')}>My account →</button></div>
+                <div className="hint">
+                  <UserRound size={15} /> Your personal profile is managed in{' '}
+                  <button className="link-btn inline-link" onClick={() => setPage('account')}>
+                    My account →
+                  </button>
+                </div>
                 <div className="form-grid">
                   <Field label="Display name">
                     <input
@@ -1373,7 +1378,13 @@ function RiskCalculator({ currency }: { currency: Currency }) {
   )
 }
 
-function AccountPage({ state, onUpdate }: { state: WealthState; onUpdate: (patch: Partial<WealthState>) => void }) {
+function AccountPage({
+  state,
+  onUpdate,
+}: {
+  state: WealthState
+  onUpdate: (patch: Partial<WealthState>) => void
+}) {
   const profile = state.preferences
   const change = (patch: Partial<typeof profile>) => onUpdate({ preferences: { ...profile, ...patch } })
   return (
@@ -1381,24 +1392,73 @@ function AccountPage({ state, onUpdate }: { state: WealthState; onUpdate: (patch
       <section className="panel">
         <div className="account-hero">
           <div className="account-avatar">{profile.displayName.trim().slice(0, 1).toUpperCase() || 'W'}</div>
-          <div><h2>{profile.displayName.trim() || 'Your local profile'}</h2><small>Personal workspace · stored on this device</small></div>
+          <div>
+            <h2>{profile.displayName.trim() || 'Your local profile'}</h2>
+            <small>Personal workspace · stored on this device</small>
+          </div>
         </div>
-        <Head title="Personal profile" sub="These details identify your local Wealth OS workspace. No online account is created." />
+        <Head
+          title="Personal profile"
+          sub="These details identify your local Wealth OS workspace. No online account is created."
+        />
         <div className="form-grid">
-          <Field label="Display name"><input maxLength={60} value={profile.displayName} onChange={e => change({ displayName: e.target.value })} placeholder="Your name" /></Field>
-          <Field label="Email (optional)"><input type="email" maxLength={120} value={profile.email ?? ''} onChange={e => change({ email: e.target.value })} placeholder="you@example.com" /></Field>
-          <Field label="Country / region"><input maxLength={80} value={profile.country ?? ''} onChange={e => change({ country: e.target.value })} placeholder="e.g. France" /></Field>
-          <Field label="Timezone"><input maxLength={80} value={profile.timezone ?? 'UTC'} onChange={e => change({ timezone: e.target.value })} placeholder="Europe/Paris" /></Field>
+          <Field label="Display name">
+            <input
+              maxLength={60}
+              value={profile.displayName}
+              onChange={e => change({ displayName: e.target.value })}
+              placeholder="Your name"
+            />
+          </Field>
+          <Field label="Email (optional)">
+            <input
+              type="email"
+              maxLength={120}
+              value={profile.email ?? ''}
+              onChange={e => change({ email: e.target.value })}
+              placeholder="you@example.com"
+            />
+          </Field>
+          <Field label="Country / region">
+            <input
+              maxLength={80}
+              value={profile.country ?? ''}
+              onChange={e => change({ country: e.target.value })}
+              placeholder="e.g. France"
+            />
+          </Field>
+          <Field label="Timezone">
+            <input
+              maxLength={80}
+              value={profile.timezone ?? 'UTC'}
+              onChange={e => change({ timezone: e.target.value })}
+              placeholder="Europe/Paris"
+            />
+          </Field>
         </div>
       </section>
       <section className="panel">
         <Head title="Workspace identity" sub="Preferences used across your financial workspace" />
         <div className="form-grid">
-          <Field label="Primary currency"><select value={profile.currency} onChange={e => change({ currency: e.target.value as Currency })}>{CURRENCIES.map(c => <option key={c}>{c}</option>)}</select></Field>
-          <Field label="Interface language"><select value={profile.locale} onChange={e => change({ locale: e.target.value as 'en' | 'fr' })}><option value="en">English</option><option value="fr">Français (partial UI)</option></select></Field>
+          <Field label="Primary currency">
+            <select value={profile.currency} onChange={e => change({ currency: e.target.value as Currency })}>
+              {CURRENCIES.map(c => (
+                <option key={c}>{c}</option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Interface language">
+            <select value={profile.locale} onChange={e => change({ locale: e.target.value as 'en' | 'fr' })}>
+              <option value="en">English</option>
+              <option value="fr">Français (partial UI)</option>
+            </select>
+          </Field>
         </div>
       </section>
-      <p className="hint"><LockKeyhole size={15} /> This is a local profile, not an authentication system. It does not create a password, remote identity or cloud account.</p>
+      <p className="hint">
+        <LockKeyhole size={15} /> This is a local profile, not an authentication system. It does not create a
+        password, remote identity or cloud account.
+      </p>
     </div>
   )
 }
@@ -1412,29 +1472,106 @@ function FinancialAssistant({ state }: { state: WealthState }) {
     if (!q) return
     const cash = monthlyCashFlow(state, todayISO().slice(0, 7), currency)
     const snapshot = buildWealthSnapshot(state, currency)
-    const recurring = state.recurring.filter(x => x.active && x.currency === currency).reduce((n, x) => n + Math.round(x.amountMinor * 12 / x.intervalMonths), 0)
+    const recurring = state.recurring
+      .filter(x => x.active && x.currency === currency)
+      .reduce((n, x) => n + Math.round((x.amountMinor * 12) / x.intervalMonths), 0)
     if (/net worth|patrimoine|wealth|actif|liabilit/.test(q)) {
-      setAnswer('Your recorded net worth in ' + currency + ' is ' + formatMoney(snapshot.netWorth, currency, state.preferences.locale) + ' (' + formatMoney(snapshot.totalAssets, currency, state.preferences.locale) + ' in assets and ' + formatMoney(snapshot.totalLiabilities, currency, state.preferences.locale) + ' in liabilities). This excludes other currencies and uses your manual valuations.')
+      setAnswer(
+        'Your recorded net worth in ' +
+          currency +
+          ' is ' +
+          formatMoney(snapshot.netWorth, currency, state.preferences.locale) +
+          ' (' +
+          formatMoney(snapshot.totalAssets, currency, state.preferences.locale) +
+          ' in assets and ' +
+          formatMoney(snapshot.totalLiabilities, currency, state.preferences.locale) +
+          ' in liabilities). This excludes other currencies and uses your manual valuations.',
+      )
     } else if (/saving|épargne|savings|goal|objectif/.test(q)) {
       const remaining = Math.max(0, state.goal.targetMinor - snapshot.liquidGoalTotal)
-      setAnswer('Your eligible liquid savings recorded for the goal are ' + formatMoney(snapshot.liquidGoalTotal, state.goal.currency, state.preferences.locale) + '. The remaining gap is ' + formatMoney(remaining, state.goal.currency, state.preferences.locale) + ' by ' + state.goal.deadline + '. Unrealized gains and trading P/L are not counted as eligible liquid savings.')
+      setAnswer(
+        'Your eligible liquid savings recorded for the goal are ' +
+          formatMoney(snapshot.liquidGoalTotal, state.goal.currency, state.preferences.locale) +
+          '. The remaining gap is ' +
+          formatMoney(remaining, state.goal.currency, state.preferences.locale) +
+          ' by ' +
+          state.goal.deadline +
+          '. Unrealized gains and trading P/L are not counted as eligible liquid savings.',
+      )
     } else if (/recurr|subscription|abonnement|bill|facture/.test(q)) {
-      setAnswer('Your active recurring commitments have a monthly-equivalent run-rate of ' + formatMoney(recurring, currency, state.preferences.locale) + '. These are planning records and are not automatically posted as expenses.')
+      setAnswer(
+        'Your active recurring commitments have a monthly-equivalent run-rate of ' +
+          formatMoney(recurring, currency, state.preferences.locale) +
+          '. These are planning records and are not automatically posted as expenses.',
+      )
     } else if (/expense|spend|dépense|charge|income|revenu|cash.?flow/.test(q)) {
-      setAnswer('For the current month (' + todayISO().slice(0, 7) + '), recorded income is ' + formatMoney(cash.income, currency, state.preferences.locale) + ', expenses are ' + formatMoney(cash.expenses, currency, state.preferences.locale) + ', and net cash flow is ' + formatMoney(cash.net, currency, state.preferences.locale) + '. ' + (report.observations[0] ?? 'Add more records to support a deeper analysis.'))
+      setAnswer(
+        'For the current month (' +
+          todayISO().slice(0, 7) +
+          '), recorded income is ' +
+          formatMoney(cash.income, currency, state.preferences.locale) +
+          ', expenses are ' +
+          formatMoney(cash.expenses, currency, state.preferences.locale) +
+          ', and net cash flow is ' +
+          formatMoney(cash.net, currency, state.preferences.locale) +
+          '. ' +
+          (report.observations[0] ?? 'Add more records to support a deeper analysis.'),
+      )
     } else {
-      setAnswer('I can currently explain recorded cash flow, spending, recurring commitments, net worth and your savings objective. Try asking about one of these topics. The language model connection is not configured yet.')
+      setAnswer(
+        'I can currently explain recorded cash flow, spending, recurring commitments, net worth and your savings objective. Try asking about one of these topics. The language model connection is not configured yet.',
+      )
     }
     setQuestion('')
   }
   return (
     <section className="panel assistant-panel">
-      <div className="head"><div><h2><BrainCircuit size={17} /> Financial intelligence</h2><small>Private, local analysis · grounded in your recorded data</small></div><span className="status-pill">LOCAL ENGINE</span></div>
-      <div className="assistant-intro"><b>Your financial copilot foundation is ready.</b><p>The current assistant answers a small set of financial questions using deterministic calculations. A language-model provider can be connected later; no API key or financial data is sent anywhere now.</p></div>
-      <div className="assistant-prompts"><button onClick={() => setQuestion('Explain my net worth')}>Explain my net worth</button><button onClick={() => setQuestion('How am I doing on my savings goal?')}>Savings goal</button><button onClick={() => setQuestion('Analyse my monthly expenses')}>Monthly cash flow</button><button onClick={() => setQuestion('Summarise my recurring payments')}>Recurring costs</button></div>
-      <div className="assistant-input"><input aria-label="Ask a financial question" value={question} onChange={e => setQuestion(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') ask() }} placeholder="Ask about your finances…" /><button className="btn primary" onClick={ask}><Send size={14} /> Ask</button></div>
-      {answer && <div className="assistant-answer"><b>Local analysis</b><p>{answer}</p></div>}
-      <small className="muted">Not investment advice. No predictions, trading signals, external market data or AI-generated recommendations.</small>
+      <div className="head">
+        <div>
+          <h2>
+            <BrainCircuit size={17} /> Financial intelligence
+          </h2>
+          <small>Private, local analysis · grounded in your recorded data</small>
+        </div>
+        <span className="status-pill">LOCAL ENGINE</span>
+      </div>
+      <div className="assistant-intro">
+        <b>Your financial copilot foundation is ready.</b>
+        <p>
+          The current assistant answers a small set of financial questions using deterministic calculations. A
+          language-model provider can be connected later; no API key or financial data is sent anywhere now.
+        </p>
+      </div>
+      <div className="assistant-prompts">
+        <button onClick={() => setQuestion('Explain my net worth')}>Explain my net worth</button>
+        <button onClick={() => setQuestion('How am I doing on my savings goal?')}>Savings goal</button>
+        <button onClick={() => setQuestion('Analyse my monthly expenses')}>Monthly cash flow</button>
+        <button onClick={() => setQuestion('Summarise my recurring payments')}>Recurring costs</button>
+      </div>
+      <div className="assistant-input">
+        <input
+          aria-label="Ask a financial question"
+          value={question}
+          onChange={e => setQuestion(e.target.value)}
+          onKeyDown={e => {
+            if (e.key === 'Enter') ask()
+          }}
+          placeholder="Ask about your finances…"
+        />
+        <button className="btn primary" onClick={ask}>
+          <Send size={14} /> Ask
+        </button>
+      </div>
+      {answer && (
+        <div className="assistant-answer">
+          <b>Local analysis</b>
+          <p>{answer}</p>
+        </div>
+      )}
+      <small className="muted">
+        Not investment advice. No predictions, trading signals, external market data or AI-generated
+        recommendations.
+      </small>
     </section>
   )
 }

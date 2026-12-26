@@ -92,7 +92,14 @@ export interface WealthState {
   marketNotes: MarketNote[]
   wealthHistory: WealthHistorySnapshot[]
   goal: { targetMinor: number; currency: Currency; deadline: string; startingMinor: number }
-  preferences: { currency: Currency; locale: 'en' | 'fr'; displayName: string; email?: string; country?: string; timezone?: string }
+  preferences: {
+    currency: Currency
+    locale: 'en' | 'fr'
+    displayName: string
+    email?: string
+    country?: string
+    timezone?: string
+  }
 }
 export const STORAGE_KEY = 'wealth-os:v1'
 export const DEFAULT_STATE: WealthState = {
@@ -106,7 +113,14 @@ export const DEFAULT_STATE: WealthState = {
   marketNotes: [],
   wealthHistory: [],
   goal: { targetMinor: 5000000, currency: 'EUR', deadline: '2027-12-31', startingMinor: 0 },
-  preferences: { currency: 'EUR', locale: 'en', displayName: '', email: '', country: '', timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC' },
+  preferences: {
+    currency: 'EUR',
+    locale: 'en',
+    displayName: '',
+    email: '',
+    country: '',
+    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+  },
 }
 export const CATEGORIES = [
   'Housing',
@@ -416,5 +430,9 @@ export function validateState(input: unknown): WealthState {
     (prefs.timezone !== undefined && typeof prefs.timezone !== 'string')
   )
     throw new Error('Invalid backup: malformed preferences')
-  return { ...v, wealthHistory: history, preferences: { ...DEFAULT_STATE.preferences, ...prefs } } as WealthState
+  return {
+    ...v,
+    wealthHistory: history,
+    preferences: { ...DEFAULT_STATE.preferences, ...prefs },
+  } as WealthState
 }
