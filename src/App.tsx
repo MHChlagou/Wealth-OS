@@ -76,6 +76,7 @@ type Page =
   | 'trading'
   | 'markets'
   | 'settings'
+  | 'account'
 const nav: { id: Page; label: string; icon: typeof Wallet; group: string }[] = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard, group: 'Workspace' },
   { id: 'insights', label: 'Financial insights', icon: Sparkles, group: 'Workspace' },
