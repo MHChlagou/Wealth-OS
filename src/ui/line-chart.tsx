@@ -60,6 +60,8 @@ export function LineChart({
           {ticks.map(tick => (
             <path key={tick} className={tick === 0 ? 'baseline' : 'gridline'} d={`M0,${y(tick)}H100`} />
           ))}
+        </svg>
+        <svg className="line-chart-data" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
           {points.length > 1 && <path className="area" d={`${line}V${y(0)}H0Z`} />}
           {points.length > 1 && <path className="line" d={line} />}
         </svg>

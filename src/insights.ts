@@ -8,7 +8,6 @@ export interface FinancialInsightReport {
   averageSavingsRate: number
   recurringMonthly: number
   maxCashFlow: number
-  maxCategory: number
   observations: string[]
 }
 function monthKeys(now: Date, count: number) {
@@ -44,7 +43,6 @@ export function buildFinancialInsights(
     .filter(x => x.active && x.currency === currency)
     .reduce((n, x) => n + monthlyEquivalentMinor(x), 0)
   const maxCashFlow = Math.max(1, ...history.flatMap(x => [x.income, x.expenses]))
-  const maxCategory = Math.max(1, ...categories.map(x => x.amount))
   const observations: string[] = []
   const { tr, label, fmt } = createI18n(state.preferences.locale)
   const current = history[history.length - 1]
@@ -94,7 +92,6 @@ export function buildFinancialInsights(
     averageSavingsRate,
     recurringMonthly,
     maxCashFlow,
-    maxCategory,
     observations,
   }
 }

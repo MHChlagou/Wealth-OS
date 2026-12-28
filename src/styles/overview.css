@@ -150,8 +150,7 @@
 .allocation .card-head .button {
   margin-inline-end: calc(-1 * var(--space-4));
 }
-.activity,
-.allocation-list {
+.activity {
   margin: 0;
   padding: 0;
   list-style: none;
@@ -187,44 +186,6 @@
 }
 .activity strong[data-kind='transfer'] {
   color: var(--ink-3);
-}
-
-.allocation-bar {
-  display: flex;
-  gap: 2px;
-  block-size: 0.75rem;
-  margin-block: var(--space-5) var(--space-3);
-  border-radius: var(--radius-s);
-  overflow: hidden;
-}
-.allocation-bar span,
-.allocation-list i {
-  background: color-mix(in oklch, var(--control-border) calc(var(--tone) * 115%), var(--accent));
-}
-.allocation-bar span {
-  min-inline-size: 3px;
-  flex-basis: 0;
-}
-.allocation-list li {
-  display: grid;
-  grid-template-columns: auto 1fr auto minmax(6.5rem, auto);
-  align-items: center;
-  gap: var(--space-3);
-  padding-block: var(--space-2);
-  font-size: var(--text-sm);
-}
-.allocation-list i {
-  inline-size: 0.625rem;
-  block-size: 0.625rem;
-  border-radius: 0.125rem;
-}
-.allocation-list small {
-  font-size: inherit;
-  color: var(--ink-3);
-}
-.allocation-list strong {
-  font-weight: 600;
-  text-align: end;
 }
 
 .shortcuts {
