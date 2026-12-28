@@ -1,4 +1,4 @@
-import { buildImportPreview } from '../../packages/data-contracts/reserve-import/src/index.js'
+import { buildImportPreview, currencyDigits } from '../../packages/data-contracts/reserve-import/src/index.js'
 
 const DB_NAME = 'wealth-os-local'
 const DB_VERSION = 1
@@ -63,9 +63,13 @@ async function digest(text) {
   return [...new Uint8Array(bytes)].map(byte => byte.toString(16).padStart(2, '0')).join('')
 }
 function formatMoney(minor, currency) {
-  const digits = new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions()
-    .maximumFractionDigits
-  return new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(minor / 10 ** digits)
+  const digits = currencyDigits(currency)
+  return new Intl.NumberFormat(undefined, {
+    style: 'currency',
+    currency,
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  }).format(minor / 10 ** digits)
 }
 function showError(message) {
   $('error').textContent = message

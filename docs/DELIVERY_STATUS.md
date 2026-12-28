@@ -1,6 +1,6 @@
 # Delivery Status
 
-**Last updated:** 26 December 2026  
+**Last updated:** 28 December 2026  
 **Implementation branch:** `feat/wealth-os-hub`
 
 The Reserve import contract and browser-based import preview are now included in this branch. The Reserve import contract PR has been merged into `main`.
@@ -22,6 +22,10 @@ The Reserve import contract and browser-based import preview are now included in
 - Currency-scoped wealth snapshot engine with net worth, asset allocation, unrealized asset P/L and valuation freshness calculations.
 - Overview warnings for stale and future-dated asset valuations.
 - Manual, currency-scoped net worth history snapshots with same-day upsert, backup compatibility and a responsive trend chart (up to 12 captures).
+- Password-encrypted backup export and import.
+- All active ISO 4217 currencies with their own decimals.
+- English and French interface.
+- Light, dark and system appearance.
 - Unit tests and GitHub Actions typecheck/test/build workflow.
 
 ## Latest verified checks
@@ -43,11 +47,9 @@ These are not safe to fake. They need external provider choices, API access, leg
 ## Remaining engineering hardening
 
 - Review npm audit advisories and upgrade affected dependency ranges.
-- Commit a deterministic lockfile.
 - Add browser-level end-to-end tests for backup recovery and imports.
 - Reconcile account and savings-pot identities across multiple Reserve exports in the standalone IndexedDB import preview before treating it as the primary import path.
 - Add export/restore and deletion controls for the standalone IndexedDB import history.
 - Add editable records, recurring date advancement and richer transaction reconciliation.
 - Add scheduled or month-end snapshot reminders only after a reliable capture workflow is agreed; current history is manual and does not backfill missing periods.
 - Review accessibility with keyboard and screen-reader testing.
-- Add encrypted backup support before considering cloud synchronization.

@@ -8,7 +8,7 @@
 - CSV import for closed trade history.
 - CSV import for income, expense and transfer transactions with duplicate-row skipping.
 - Reserve backup import for ledger rows, monthly summaries, recurring templates, account balances, liabilities and savings pots.
-- Currency-aware minor units (including 3-decimal TND).
+- Currency-aware minor units for all active ISO 4217 currencies (including 0-decimal JPY and 3-decimal TND).
 
 ## Not connected
 
@@ -29,7 +29,7 @@ Optional: `category,account,currency`
 - Date: YYYY-MM-DD
 - Kind: income, expense or transfer
 - Amount: positive decimal in the row currency
-- Currency: EUR, USD, GBP or TND
+- Currency: any active ISO 4217 code, such as EUR, USD, CHF or TND
 - Duplicate rows (same date, kind, amount, currency, description and account) are skipped.
 
 ## Trading CSV

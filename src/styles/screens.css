@@ -1,0 +1,244 @@
+.screen {
+  display: grid;
+  gap: var(--space-4);
+}
+.screen > * {
+  min-inline-size: 0;
+}
+.screen-narrow {
+  max-inline-size: 52rem;
+}
+.screen .field-grid-container,
+.screen .card > .stack {
+  margin-block-start: var(--space-5);
+}
+.screen .stack .field-grid-container {
+  margin-block-start: 0;
+}
+.screen .line-chart {
+  margin-block-start: var(--space-5);
+}
+.split {
+  display: grid;
+  gap: var(--space-4);
+}
+@media (min-width: 64rem) {
+  .screen,
+  .split {
+    gap: var(--space-5);
+  }
+  .split {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.toolbar .month-picker {
+  margin-inline: calc(-1 * var(--space-3));
+}
+.search {
+  position: relative;
+  flex: 0 1 20rem;
+}
+.search .lucide {
+  position: absolute;
+  inset-block-start: calc((var(--target) - 18px) / 2);
+  inset-inline-start: var(--space-3);
+  color: var(--ink-3);
+  pointer-events: none;
+}
+.search .input {
+  padding-inline-start: var(--space-10);
+}
+@media (max-width: 47.99rem) {
+  .toolbar .actions,
+  .search {
+    flex: 1 1 100%;
+  }
+  .toolbar .actions .button {
+    flex: 1 1 auto;
+  }
+}
+
+/* Insights */
+.legend {
+  display: flex;
+  gap: var(--space-4);
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-xs);
+  color: var(--ink-3);
+}
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.legend li::before {
+  content: '';
+  inline-size: 0.625rem;
+  block-size: 0.625rem;
+  border-radius: 0.125rem;
+  background: var(--accent);
+}
+.legend [data-tone='neutral']::before {
+  background: var(--ink-3);
+}
+.bar-list {
+  display: grid;
+  gap: var(--space-4);
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+}
+.bar-list li {
+  position: relative;
+  display: grid;
+  gap: var(--space-1);
+}
+.bar-list li > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+.bar-list b,
+.bar-list strong {
+  font-weight: 600;
+}
+.bar-list li > div > span {
+  color: var(--ink-3);
+}
+.observations {
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.observations li {
+  padding-block: var(--space-3);
+  border-block-start: 1px solid var(--border);
+}
+
+/* Budgets */
+.budget-list,
+.note-list,
+.promises {
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.budget-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  padding-block: var(--space-4);
+  border-block-start: 1px solid var(--border);
+}
+.budget-list h3 {
+  font-size: var(--text-md);
+}
+.budget-list small,
+.budget-list span {
+  font-size: var(--text-sm);
+}
+.budget-list small,
+.budget-use p > span:not(.badge) {
+  color: var(--ink-3);
+}
+.budget-use {
+  display: grid;
+  gap: var(--space-2);
+  grid-column: 1 / -1;
+  grid-row: 2;
+}
+.budget-use p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--space-3);
+}
+.budget-list .button,
+.note-list .button {
+  margin-inline-end: calc(-1 * var(--space-3));
+}
+@container (min-width: 42rem) {
+  .budget-list li {
+    grid-template-columns: 12rem minmax(0, 1fr) auto;
+    column-gap: var(--space-6);
+  }
+  .budget-use {
+    grid-column: 2;
+    grid-row: 1;
+  }
+}
+
+/* Trading */
+.result p {
+  font-size: var(--text-sm);
+  color: var(--ink-2);
+}
+
+/* Market journal */
+.note-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-2) var(--space-4);
+  padding-block: var(--space-4);
+  border-block-start: 1px solid var(--border);
+}
+.note-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+}
+.note-head h3 {
+  font-size: var(--text-md);
+}
+.note-head small {
+  font-size: var(--text-xs);
+  color: var(--ink-3);
+}
+.note-list p {
+  grid-row: 2;
+  max-inline-size: 75ch;
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.note-list .button {
+  grid-column: 2;
+  grid-row: 1 / 3;
+}
+
+/* Settings */
+.promises {
+  display: grid;
+  gap: var(--space-4) var(--space-6);
+}
+@container (min-width: 34rem) {
+  .promises {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.promises li {
+  display: flex;
+  gap: var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--ink-3);
+}
+.promises .lucide {
+  color: var(--accent-ink);
+}
+.promises b {
+  display: block;
+  color: var(--ink);
+}

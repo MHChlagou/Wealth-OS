@@ -2,12 +2,10 @@
   "name": "Wealth OS",
   "short_name": "Wealth OS",
   "description": "Private local-first personal finance and wealth workspace",
-  "start_url": "/Wealth-OS/",
-  "scope": "/Wealth-OS/",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
-  "background_color": "#080e1a",
-  "theme_color": "#0b1321",
-  "icons": [
-    { "src": "/Wealth-OS/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
-  ]
+  "background_color": "#0a0f0d",
+  "theme_color": "#0a0f0d",
+  "icons": [{ "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
 }

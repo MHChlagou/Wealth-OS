@@ -1,4 +1,4 @@
-export type Currency = 'EUR' | 'USD' | 'GBP' | 'TND'
+export type Currency = (typeof CURRENCIES)[number]
 export type TransactionKind = 'income' | 'expense' | 'transfer'
 export type AssetClass =
   'cash' | 'savings' | 'equity' | 'etf' | 'bond' | 'crypto' | 'commodity' | 'real-estate' | 'other'
@@ -81,6 +81,7 @@ export interface WealthHistorySnapshot {
   capturedAt: string
   source: 'manual'
 }
+export type ThemePreference = 'system' | 'light' | 'dark'
 export interface WealthState {
   schemaVersion: 1
   transactions: Transaction[]
@@ -92,7 +93,7 @@ export interface WealthState {
   marketNotes: MarketNote[]
   wealthHistory: WealthHistorySnapshot[]
   goal: { targetMinor: number; currency: Currency; deadline: string; startingMinor: number }
-  preferences: { currency: Currency; locale: 'en' | 'fr'; displayName: string }
+  preferences: { currency: Currency; locale: 'en' | 'fr'; displayName: string; theme: ThemePreference }
 }
 export const STORAGE_KEY = 'wealth-os:v1'
 export const DEFAULT_STATE: WealthState = {
@@ -106,7 +107,7 @@ export const DEFAULT_STATE: WealthState = {
   marketNotes: [],
   wealthHistory: [],
   goal: { targetMinor: 5000000, currency: 'EUR', deadline: '2027-12-31', startingMinor: 0 },
-  preferences: { currency: 'EUR', locale: 'en', displayName: '' },
+  preferences: { currency: 'EUR', locale: 'en', displayName: '', theme: 'system' },
 }
 export const CATEGORIES = [
   'Housing',
@@ -137,7 +138,193 @@ export const ASSET_CLASSES: AssetClass[] = [
   'real-estate',
   'other',
 ]
-export const CURRENCIES: Currency[] = ['EUR', 'USD', 'GBP', 'TND']
+/** Active ISO 4217 currencies: the most used here first, then alphabetical. */
+export const CURRENCIES = [
+  'EUR',
+  'USD',
+  'GBP',
+  'CHF',
+  'TND',
+  'AED',
+  'AFN',
+  'ALL',
+  'AMD',
+  'AOA',
+  'ARS',
+  'AUD',
+  'AWG',
+  'AZN',
+  'BAM',
+  'BBD',
+  'BDT',
+  'BHD',
+  'BIF',
+  'BMD',
+  'BND',
+  'BOB',
+  'BRL',
+  'BSD',
+  'BTN',
+  'BWP',
+  'BYN',
+  'BZD',
+  'CAD',
+  'CDF',
+  'CLP',
+  'CNY',
+  'COP',
+  'CRC',
+  'CUP',
+  'CVE',
+  'CZK',
+  'DJF',
+  'DKK',
+  'DOP',
+  'DZD',
+  'EGP',
+  'ERN',
+  'ETB',
+  'FJD',
+  'FKP',
+  'GEL',
+  'GHS',
+  'GIP',
+  'GMD',
+  'GNF',
+  'GTQ',
+  'GYD',
+  'HKD',
+  'HNL',
+  'HTG',
+  'HUF',
+  'IDR',
+  'ILS',
+  'INR',
+  'IQD',
+  'IRR',
+  'ISK',
+  'JMD',
+  'JOD',
+  'JPY',
+  'KES',
+  'KGS',
+  'KHR',
+  'KMF',
+  'KPW',
+  'KRW',
+  'KWD',
+  'KYD',
+  'KZT',
+  'LAK',
+  'LBP',
+  'LKR',
+  'LRD',
+  'LSL',
+  'LYD',
+  'MAD',
+  'MDL',
+  'MGA',
+  'MKD',
+  'MMK',
+  'MNT',
+  'MOP',
+  'MRU',
+  'MUR',
+  'MVR',
+  'MWK',
+  'MXN',
+  'MYR',
+  'MZN',
+  'NAD',
+  'NGN',
+  'NIO',
+  'NOK',
+  'NPR',
+  'NZD',
+  'OMR',
+  'PAB',
+  'PEN',
+  'PGK',
+  'PHP',
+  'PKR',
+  'PLN',
+  'PYG',
+  'QAR',
+  'RON',
+  'RSD',
+  'RUB',
+  'RWF',
+  'SAR',
+  'SBD',
+  'SCR',
+  'SDG',
+  'SEK',
+  'SGD',
+  'SHP',
+  'SLE',
+  'SOS',
+  'SRD',
+  'SSP',
+  'STN',
+  'SVC',
+  'SYP',
+  'SZL',
+  'THB',
+  'TJS',
+  'TMT',
+  'TOP',
+  'TRY',
+  'TTD',
+  'TWD',
+  'TZS',
+  'UAH',
+  'UGX',
+  'UYU',
+  'UZS',
+  'VED',
+  'VES',
+  'VND',
+  'VUV',
+  'WST',
+  'XAF',
+  'XCD',
+  'XCG',
+  'XOF',
+  'XPF',
+  'YER',
+  'ZAR',
+  'ZMW',
+  'ZWG',
+] as const
+/**
+ * ISO 4217 minor-unit exponents that differ from two. Stored amounts depend on these values, so they are
+ * fixed here and not read from Intl, whose digits differ from ISO for some currencies and vary by browser.
+ */
+const MINOR_DIGITS: Partial<Record<Currency, number>> = {
+  BIF: 0,
+  CLP: 0,
+  DJF: 0,
+  GNF: 0,
+  ISK: 0,
+  JPY: 0,
+  KMF: 0,
+  KRW: 0,
+  PYG: 0,
+  RWF: 0,
+  UGX: 0,
+  VND: 0,
+  VUV: 0,
+  XAF: 0,
+  XOF: 0,
+  XPF: 0,
+  BHD: 3,
+  IQD: 3,
+  JOD: 3,
+  KWD: 3,
+  LYD: 3,
+  OMR: 3,
+  TND: 3,
+}
 export function makeId() {
   return globalThis.crypto?.randomUUID?.() ?? 'wos-' + Date.now() + '-' + Math.random().toString(36).slice(2)
 }
@@ -145,7 +332,11 @@ export function todayISO() {
   return new Date().toISOString().slice(0, 10)
 }
 export function minorDigits(currency: Currency) {
-  return currency === 'TND' ? 3 : 2
+  return MINOR_DIGITS[currency] ?? 2
+}
+/** Smallest representable amount in major units, for number input `min` and `step`. */
+export function minorStep(currency: Currency) {
+  return fromMinor(1, currency)
 }
 export function toMinor(value: number, currency: Currency = 'EUR') {
   if (!Number.isFinite(value)) throw new Error('Amount must be finite')
@@ -155,12 +346,21 @@ export function toMinor(value: number, currency: Currency = 'EUR') {
 export function fromMinor(value: number, currency: Currency = 'EUR') {
   return value / 10 ** minorDigits(currency)
 }
+/** Creating a formatter is slow enough to delay a long table, so each one is kept. */
+const moneyFormats = new Map<string, Intl.NumberFormat>()
 export function formatMoney(minor: number, currency: Currency, locale = 'en') {
-  return new Intl.NumberFormat(locale === 'fr' ? 'fr-FR' : 'en-GB', {
-    style: 'currency',
-    currency,
-    maximumFractionDigits: minorDigits(currency),
-  }).format(fromMinor(minor, currency))
+  const key = locale + currency
+  let format = moneyFormats.get(key)
+  if (!format) {
+    format = new Intl.NumberFormat(locale === 'fr' ? 'fr-FR' : 'en-GB', {
+      style: 'currency',
+      currency,
+      minimumFractionDigits: minorDigits(currency),
+      maximumFractionDigits: minorDigits(currency),
+    })
+    moneyFormats.set(key, format)
+  }
+  return format.format(fromMinor(minor, currency))
 }
 export function sumMinor(values: number[]) {
   return values.reduce((a, b) => a + b, 0)
@@ -203,7 +403,7 @@ export function budgetProgress(s: WealthState, m: string, c: Currency) {
     })
 }
 export function monthlyEquivalentMinor(item: RecurringPayment) {
-  return Math.round((item.amountMinor * 12) / item.intervalMonths)
+  return Math.round(item.amountMinor / item.intervalMonths)
 }
 export function tradingMetrics(trades: Trade[], c: Currency) {
   const rows = trades.filter(t => t.currency === c)
@@ -236,6 +436,15 @@ export function requiredMonthlySaving(current: number, target: number, deadline:
   )
   return Math.ceil(remaining / months)
 }
+/** A real calendar date as YYYY-MM-DD. Anything else in stored data makes the whole state fail to load. */
+export function validDate(x: unknown): x is string {
+  return (
+    typeof x === 'string' &&
+    /^\d{4}-\d{2}-\d{2}$/.test(x) &&
+    !Number.isNaN(new Date(x + 'T00:00:00.000Z').getTime()) &&
+    new Date(x + 'T00:00:00.000Z').toISOString().slice(0, 10) === x
+  )
+}
 export function validateState(input: unknown): WealthState {
   if (!input || typeof input !== 'object' || Array.isArray(input)) throw new Error('Invalid backup object')
   const v = input as Partial<WealthState>
@@ -248,11 +457,6 @@ export function validateState(input: unknown): WealthState {
       throw new Error('Invalid backup: unsafe property in ' + path)
     return obj
   }
-  const validDate = (x: unknown) =>
-    typeof x === 'string' &&
-    /^\d{4}-\d{2}-\d{2}$/.test(x) &&
-    !Number.isNaN(new Date(x + 'T00:00:00.000Z').getTime()) &&
-    new Date(x + 'T00:00:00.000Z').toISOString().slice(0, 10) === x
   const validCurrency = (x: unknown): x is Currency =>
     typeof x === 'string' && (CURRENCIES as readonly string[]).includes(x)
   const safeInt = (x: unknown) => typeof x === 'number' && Number.isSafeInteger(x)
@@ -397,7 +601,8 @@ export function validateState(input: unknown): WealthState {
       throw new Error('Invalid backup: malformed wealth history snapshot')
   }
   const goal = record(v.goal, 'goal'),
-    prefs = record(v.preferences, 'preferences')
+    prefs = record(v.preferences, 'preferences'),
+    theme = prefs.theme ?? 'system'
   if (
     !safeInt(goal.targetMinor) ||
     Number(goal.targetMinor) < 0 ||
@@ -410,8 +615,9 @@ export function validateState(input: unknown): WealthState {
   if (
     !validCurrency(prefs.currency) ||
     !['en', 'fr'].includes(String(prefs.locale)) ||
-    typeof prefs.displayName !== 'string'
+    typeof prefs.displayName !== 'string' ||
+    !['system', 'light', 'dark'].includes(String(theme))
   )
     throw new Error('Invalid backup: malformed preferences')
-  return { ...v, wealthHistory: history } as WealthState
+  return { ...v, wealthHistory: history, preferences: { ...prefs, theme } } as WealthState
 }
