@@ -1,4 +1,5 @@
 import {
+  CURRENCIES,
   DEFAULT_STATE,
   STORAGE_KEY,
   validateState,
@@ -57,7 +58,7 @@ export async function importReserveBackup(file: File, defaultCurrency: Currency)
   )
     throw new Error('This does not look like a supported Reserve backup')
   const c = (
-    typeof raw.currency === 'string' && ['EUR', 'USD', 'GBP', 'TND'].includes(raw.currency)
+    typeof raw.currency === 'string' && (CURRENCIES as readonly string[]).includes(raw.currency)
       ? raw.currency
       : defaultCurrency
   ) as Currency
@@ -73,7 +74,7 @@ export async function importReserveBackup(file: File, defaultCurrency: Currency)
     description: string,
     account = 'Reserve',
   ) => {
-    if (!Number.isFinite(amount) || amount <= 0) return
+    if (!Number.isFinite(amount) || toMinor(amount, c) <= 0) return
     tx.push({
       id: makeId(),
       date,
@@ -137,7 +138,8 @@ export async function importReserveBackup(file: File, defaultCurrency: Currency)
     const amount = Number(item.amount),
       start = String(item.startMonth ?? todayISO().slice(0, 7)),
       interval = Number(item.intervalMonths ?? 1)
-    if (!Number.isFinite(amount) || amount <= 0 || !/^\d{4}-(0[1-9]|1[0-2])$/.test(start)) return []
+    if (!Number.isFinite(amount) || toMinor(amount, c) <= 0 || !/^\d{4}-(0[1-9]|1[0-2])$/.test(start))
+      return []
     const year = Number(start.slice(0, 4)),
       month = Number(start.slice(5, 7)),
       lastDay = new Date(year, month, 0).getDate(),

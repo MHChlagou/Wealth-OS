@@ -6,14 +6,15 @@ Wealth OS is a private, local-first personal wealth workspace. It brings cash fl
 
 ## Implemented modules
 
-- **Overview & Financial Insights:** monthly income/expenses, net worth, liquid-goal progress, savings pace, six-month cash-flow history, category analysis and deterministic observations.
+- **Overview & Financial Insights:** monthly income/expenses, net worth, liquid-goal progress, savings pace, six-month cash-flow history, category analysis, deterministic observations and a local assistant that answers set questions from recorded data.
 - **Cash flow:** income, expense and transfer ledger; month navigation, search, manual entry and transaction CSV import.
 - **Budgets:** monthly category limits with actual-versus-budget tracking.
 - **Recurring payments:** subscriptions, bills and commitments with billing intervals, next due date, pause/resume and monthly-equivalent cost.
 - **Assets & liabilities:** manual holdings, quantity, cost basis, market value, unrealized P/L and debt balances. Currency totals are kept separate.
 - **Trading lab:** closed-trade journal, CSV import, strategy grouping, win rate, expectancy, average win/loss, profit factor, cumulative P/L and observed drawdown.
 - **Market journal:** manual hypotheses with instrument, directional bias, horizon and evidence notes.
-- **Settings & data:** preferences, savings objective, JSON backup export/import and Reserve backup migration.
+- **My account:** local profile with display name, email, country and timezone. No online account is created.
+- **Settings & data:** preferences, English or French interface, light, dark or system appearance, savings objective, JSON backup export/import and Reserve backup migration.
 
 The application starts with an empty dataset. No sample transactions, balances, quotes, market data or trading results are fabricated.
 
@@ -34,7 +35,10 @@ Open the local URL printed by Vite.
 npm run lint
 npm test
 npm run build
+(cd packages/data-contracts/reserve-import && npm test)
 ```
+
+The last command tests the Reserve import package, which `npm test` does not cover.
 
 GitHub Actions runs TypeScript checks, unit tests, dependency advisory reporting and a production build.
 
@@ -49,7 +53,7 @@ Optional: `category,account,currency`
 - Date: YYYY-MM-DD
 - Kind: income, expense or transfer
 - Amount: positive decimal in row currency
-- Currency: EUR, USD, GBP or TND
+- Currency: any active ISO 4217 code, such as EUR, USD, CHF or TND
 - Exact duplicate rows are skipped.
 
 ### Closed trades
@@ -75,12 +79,12 @@ Reserve's source code and GitHub Pages deployment are not modified.
 
 - Records are stored in this browser's localStorage under `wealth-os:v1`.
 - There is no backend, telemetry, bank connection, broker API or cloud sync.
-- The service worker caches the application shell for offline reopening after the first successful load.
+- The service worker loads new versions from the network and keeps the latest one for offline use after the first successful load.
 - Browser storage is not encrypted by Wealth OS. Device/profile security remains important. Password-encrypted backups use AES-256-GCM with PBKDF2; the password is never stored and cannot be recovered.
 - JSON backups contain sensitive personal financial information. Store them securely, preferably encrypted.
 - Browser storage can be cleared or lost. Export backups regularly. If startup detects a corrupt local snapshot, it preserves a recovery copy that can be downloaded from Settings.
 - Asset valuations are manual. No live market price or FX rate is fetched.
-- Amounts use integer minor units: EUR/USD/GBP have two decimals; TND has three.
+- Amounts use integer minor units: most currencies have two decimals, JPY and similar have none, TND and similar have three.
 - Different currencies are not silently converted or combined.
 - Recurring payments are planning records and do not automatically post expenses.
 - Liquid-goal eligibility is explicit; trading profits and unrealized gains are excluded by default.

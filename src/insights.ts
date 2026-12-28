@@ -1,4 +1,5 @@
 import { monthlyCashFlow, monthlyEquivalentMinor, type Currency, type WealthState } from './domain'
+import { createI18n } from './i18n'
 
 export interface FinancialInsightReport {
   history: { month: string; income: number; expenses: number; net: number }[]
@@ -45,37 +46,45 @@ export function buildFinancialInsights(
   const maxCashFlow = Math.max(1, ...history.flatMap(x => [x.income, x.expenses]))
   const maxCategory = Math.max(1, ...categories.map(x => x.amount))
   const observations: string[] = []
+  const { tr, label, fmt } = createI18n(state.preferences.locale)
   const current = history[history.length - 1]
   if (!state.transactions.length)
     observations.push(
-      'No transactions are recorded yet. Add verified income and expenses before relying on any summary.',
+      tr('No transactions are recorded yet. Add verified income and expenses before relying on any summary.'),
     )
   else {
     if (current.net < 0)
       observations.push(
-        'Recorded expenses exceed recorded income for ' +
-          current.month +
-          '. Review the largest categories and upcoming recurring commitments.',
+        tr(
+          'Recorded expenses exceed recorded income for {month}. Review the largest categories and upcoming recurring commitments.',
+          { month: current.month },
+        ),
       )
     if (current.income === 0 && current.expenses > 0)
       observations.push(
-        'Expenses are recorded but no income is recorded for ' +
-          current.month +
-          '. The savings-rate figure is therefore not meaningful.',
+        tr(
+          'Expenses are recorded but no income is recorded for {month}. The savings-rate figure is therefore not meaningful.',
+          { month: current.month },
+        ),
       )
     if (categories[0])
-      observations.push('The largest recorded expense category this month is ' + categories[0].category + '.')
+      observations.push(
+        tr('The largest recorded expense category this month is {category}.', {
+          category: label(categories[0].category),
+        }),
+      )
     if (recurringMonthly > 0)
       observations.push(
-        'Active recurring commitments represent about ' +
-          (recurringMonthly / 100).toFixed(2) +
-          ' ' +
-          currency +
-          ' per month, based on their configured billing intervals.',
+        tr(
+          'Active recurring commitments represent about {amount} per month, based on their configured billing intervals.',
+          { amount: fmt(recurringMonthly, currency) },
+        ),
       )
     if (recent.every(x => x.income === 0 && x.expenses === 0))
       observations.push(
-        'The last three months contain no cash-flow activity. The averages may not reflect your current situation.',
+        tr(
+          'The last three months contain no cash-flow activity. The averages may not reflect your current situation.',
+        ),
       )
   }
   return {

@@ -108,6 +108,8 @@ test('converts supported currencies into integer minor units', () => {
   assert.equal(toMinorUnits(12.34, 'EUR'), 1234)
   assert.equal(toMinorUnits(12.345, 'KWD'), 12345)
   assert.equal(toMinorUnits(1200, 'JPY'), 1200)
+  assert.equal(toMinorUnits(12.34, 'HUF'), 1234)
+  assert.equal(toMinorUnits(1.234, 'IQD'), 1234)
 })
 
 test('maps ledger records without converting monthly snapshots into transactions', () => {
