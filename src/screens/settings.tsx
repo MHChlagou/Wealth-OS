@@ -60,6 +60,12 @@ function PlanCard({ state, onUpdate, onNavigate }: SectionProps & { onNavigate: 
   const { tr } = use(I18nContext)
   const { plan } = state
   const change = (patch: Partial<WealthState['plan']>) => onUpdate({ plan: { ...plan, ...patch } })
+  const changeCurrency = (currency: Currency) =>
+    change({
+      currency,
+      incomeMinor: toMinor(fromMinor(plan.incomeMinor, plan.currency), currency),
+      savingMinor: toMinor(fromMinor(plan.savingMinor, plan.currency), currency),
+    })
   if (!plan.startedOn || !plan.incomeMinor)
     return (
       <Card>
@@ -97,6 +103,13 @@ function PlanCard({ state, onUpdate, onNavigate }: SectionProps & { onNavigate: 
           currency={plan.currency}
           minor={plan.savingMinor}
           onChange={savingMinor => change({ savingMinor })}
+        />
+        <CurrencyField
+          label={tr('Currency of the weekly amount (amounts are not converted)')}
+          hint={tr('Only spending and recurring payments in this currency count.')}
+          value={plan.currency}
+          locale={state.preferences.locale}
+          onChange={changeCurrency}
         />
       </FieldGrid>
     </Card>

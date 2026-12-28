@@ -75,6 +75,9 @@ export function Account({
         <FieldGrid>
           <CurrencyField
             label={tr('Primary currency')}
+            hint={
+              state.plan.startedOn ? tr('The weekly amount has its own currency, in Settings.') : undefined
+            }
             value={preferences.currency}
             locale={preferences.locale}
             onChange={currency => change({ currency })}

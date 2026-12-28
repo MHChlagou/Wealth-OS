@@ -94,6 +94,17 @@ export function Review({
         <Button variant="primary" onClick={forward}>
           {tr(isLast ? 'Finish' : step === 2 ? 'These amounts are right' : 'Continue')}
         </Button>
+        {step === 2 && state.assets.length + state.liabilities.length > 0 && (
+          <Button
+            onClick={() => {
+              setValues(new Map())
+              setStep(step + 1)
+              window.scrollTo(0, 0)
+            }}
+          >
+            {tr('Not now')}
+          </Button>
+        )}
         <Button variant="ghost" onClick={() => (step ? setStep(step - 1) : onLeave())}>
           {tr(step ? 'Back' : 'Later')}
         </Button>

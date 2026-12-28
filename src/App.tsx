@@ -45,6 +45,7 @@ import { withViewTransition } from './transitions'
 import { ChartReveal } from './ui/chart-reveal'
 import { useConfirm } from './ui/confirm'
 import { Toast, type Notice } from './ui/overlay'
+import { hasPlan } from './weekly'
 import { buildWealthSnapshot, captureWealthHistory, upsertWealthHistory } from './wealth'
 
 const NOTICE_MS = 4500
@@ -106,12 +107,18 @@ export default function App() {
     // The back button of a phone returns to the page before, not out of the app.
     const onPop = (event: PopStateEvent) => {
       const previous = (event.state as { page?: Page } | null)?.page
+      if (previous === 'start') endExample()
       setPage(previous ?? 'overview')
     }
     window.addEventListener('popstate', onPop)
     return () => window.removeEventListener('popstate', onPop)
   }, [])
 
+  /** The questions are always about the user's own data. An undo from the example would bring it back. */
+  const endExample = () => {
+    setExample(null)
+    setNotice(null)
+  }
   const setState = (next: WealthState) => (example ? setExample(next) : setSaved(next))
   /** Refuses data that would fail validation at the next start, because the app would then open empty. */
   const commit = (next: WealthState) => {
@@ -135,6 +142,7 @@ export default function App() {
 
   const navigate = (next: Page) => {
     if (next === page) return
+    if (next === 'start' && example) endExample()
     history.pushState({ page: next }, '')
     withViewTransition('page', () => {
       setPage(next)
@@ -178,7 +186,8 @@ export default function App() {
       recurring: state.recurring.map(item => (item.id === id ? { ...item, active: !item.active } : item)),
     })
   const quickAdd = (text: string) => {
-    const entry = parseQuickEntry(text, currency)
+    // The entry sits under the weekly amount, so it uses the same currency unless another one is typed.
+    const entry = parseQuickEntry(text, hasPlan(state) ? state.plan.currency : currency)
     if (!entry) return false
     const category = guessCategory(entry.description, 'expense', state.transactions)
     const added: Transaction = {
@@ -186,14 +195,17 @@ export default function App() {
       date: today,
       kind: 'expense',
       ...entry,
-      currency,
       category,
       account: state.transactions[0]?.account ?? tr('Main account'),
       createdAt: new Date().toISOString(),
     }
     return change(
       { transactions: [added, ...state.transactions] },
-      tr('{name} noted in {category}.', { name: entry.description, category: i18n.label(category) }),
+      tr('{name}, {amount}, noted in {category}.', {
+        name: entry.description,
+        amount: i18n.fmt(entry.amountMinor, entry.currency),
+        category: i18n.label(category),
+      }),
     )
   }
 
@@ -240,13 +252,12 @@ export default function App() {
     setPage('overview')
     setNotice({ text })
   }
-  const markBackup = () => {
-    if (!example) setSaved(current => ({ ...current, backup: { lastOn: today } }))
-  }
+  const markBackup = () => setSaved(current => ({ ...current, backup: { lastOn: today } }))
   const backup: BackupActions = {
     onExport: () => {
-      exportBackup(state)
+      exportBackup(saved)
       markBackup()
+      if (example) setNotice({ text: tr('This copy holds your own data, not the example.') })
     },
     onImport: file =>
       report(async () => {
@@ -277,7 +288,7 @@ export default function App() {
     onDownloadRecovery: hasRecovery ? () => exportRecoverySnapshot() : undefined,
   }
   const exportEncrypted = async (password: string) => {
-    await exportEncryptedBackup(state, password)
+    await exportEncryptedBackup(saved, password)
     markBackup()
     setNotice({ text: tr('Encrypted backup downloaded. Keep the password safe; it cannot be recovered.') })
     encryptedDialog.hide()
@@ -309,14 +320,12 @@ export default function App() {
   }
 
   const showExample = () => {
+    setNotice(null)
     setExample(sampleState(saved, today))
     setMonth(today.slice(0, 7))
     navigate('overview')
   }
-  const leaveExample = () => {
-    setExample(null)
-    navigate('start')
-  }
+  const leaveExample = () => navigate('start')
   const finishStart = (answers: PlanAnswers) => {
     if (!commit(applyPlan(state, answers, today))) return
     void keepStorage(navigator.storage)

@@ -114,18 +114,20 @@ export function SelectField<Value extends string | number>({
 
 export function CurrencyField({
   label,
+  hint,
   value,
   locale,
   onChange,
 }: {
   label: string
+  hint?: string
   value: Currency
   locale: string
   onChange: (currency: Currency) => void
 }) {
   const names = new Intl.DisplayNames(locale, { type: 'currency' })
   const options = CURRENCIES.map(code => ({ value: code, label: code + ' · ' + names.of(code) }))
-  return <SelectField label={label} value={value} options={options} onChange={onChange} />
+  return <SelectField label={label} hint={hint} value={value} options={options} onChange={onChange} />
 }
 
 export function FieldGrid({ children }: { children: ReactNode }) {

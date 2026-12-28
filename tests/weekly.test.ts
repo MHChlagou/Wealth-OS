@@ -164,6 +164,27 @@ describe('payments of recurring bills', () => {
     ]
     expect(paidBy(rows)).toEqual([undefined, 'rent'])
   })
+  it('recognises a payment just before or after the month of its due date', () => {
+    const rent = (date: string, patch: Partial<Transaction> = {}) =>
+      expense(date, 80000, { description: 'Loyer', ...patch })
+    const covered = (nextDue: string, month: string, rows: Transaction[]) => {
+      const state = planned({ recurring: [bill({ nextDue })], transactions: rows })
+      const matches = billPayments(state, month)
+      return rows.filter(item => matches.has(item.id)).map(item => item.date)
+    }
+    // Newest first, as the app stores them.
+    const early = [rent('2027-04-30'), rent('2027-04-01')]
+    expect(covered('2027-04-01', '2027-04', early)).toEqual(['2027-04-30', '2027-04-01'])
+    // The payment of June, made at the end of May, does not take the place of the one of May.
+    const drifting = [rent('2027-05-31'), ...early]
+    expect(covered('2027-04-01', '2027-04', drifting)).toEqual(['2027-04-30', '2027-04-01'])
+    const late = [rent('2027-05-31'), rent('2027-05-02')]
+    expect(covered('2027-04-30', '2027-05', late)).toEqual(['2027-05-31', '2027-05-02'])
+    // May has its own payment, so the one of 30 April is a real extra expense.
+    expect(covered('2027-04-01', '2027-04', [rent('2027-05-01'), ...early])).toEqual(['2027-04-01'])
+    const chosen = [rent('2027-04-30', { recurringId: 'rent' }), rent('2027-04-01')]
+    expect(covered('2027-04-01', '2027-04', chosen)).toEqual(['2027-04-30', '2027-04-01'])
+  })
   it('follows the choice of the user', () => {
     expect(paidBy([expense('2027-04-02', 80000, { description: 'Loyer', recurringId: '' })])).toEqual([
       undefined,
@@ -262,6 +283,11 @@ describe('monthly limits', () => {
       'old',
       'fun',
     ])
+  })
+  it('leaves no limit behind when its category changes', () => {
+    const row = (id: string, month: string, category: string) => ({ ...limit(id, month, 100), category })
+    const rows = [row('b', '2027-03', 'Groceries'), row('a', '2027-01', 'Groceries')]
+    expect(withBudget(rows, row('b', '2027-04', 'Travel')).map(item => item.category)).toEqual(['Travel'])
   })
 })
 

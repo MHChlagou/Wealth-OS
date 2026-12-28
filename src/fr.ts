@@ -459,7 +459,8 @@ export const FR = {
   'Write a name and a price, such as Coffee 3.20.': 'Écris un nom et un prix, par exemple Café 3,20.',
   'Write the name and the price. The category is found for you.':
     'Écris le nom et le prix. La catégorie se devine.',
-  '{name} noted in {category}.': '{name} noté dans {category}.',
+  '{name}, {amount}, noted in {category}.': '{name}, {amount}, noté dans {category}.',
+  'This copy holds your own data, not the example.': 'Cette copie contient tes données, pas l’exemple.',
   'Note your first expense above, or bring in the file your bank gives you.':
     'Note ta première dépense au-dessus, ou apporte le fichier de ta banque.',
   'Upcoming payments': 'Prélèvements à venir',
@@ -593,6 +594,7 @@ export const FR = {
     'Ce fichier n’a pas de colonnes date, libellé et montant.',
   'This file has no transactions.': 'Ce fichier ne contient aucune opération.',
   'Date not recognised': 'Date non reconnue',
+  'Currency not recognised': 'Devise non reconnue',
   'Label missing': 'Libellé manquant',
   'Amount missing or zero': 'Montant manquant ou nul',
 
@@ -656,6 +658,12 @@ export const FR = {
   'Income, minus your recurring payments and what you put aside, spread over the days of the month.':
     'Ton revenu, moins tes paiements récurrents et ce que tu mets de côté, réparti sur les jours du mois.',
   'Net income per month': 'Revenu net par mois',
+  'Currency of the weekly amount (amounts are not converted)':
+    'Devise du montant de la semaine (montants non convertis)',
+  'Only spending and recurring payments in this currency count.':
+    'Seuls les dépenses et les paiements récurrents dans cette devise comptent.',
+  'The weekly amount has its own currency, in Settings.':
+    'Le montant de la semaine a sa propre devise, dans Réglages.',
   'Put aside per month': 'Mis de côté par mois',
   'Hide amounts on every screen': 'Masquer les montants sur tous les écrans',
   'A space of its own. Its results never touch your budget or your wealth.':

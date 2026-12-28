@@ -37,12 +37,15 @@ export function budgetsInForce(budgets: Budget[], month: string): Budget[] {
 }
 /**
  * Saves a limit for a month. A limit carried over from an earlier month keeps its own row, so past months
- * still show what applied then.
+ * still show what applied then. Changing the category of a limit moves it: the old category has none left.
  */
 export function withBudget(budgets: Budget[], saved: Budget): Budget[] {
+  const before = budgets.find(item => item.id === saved.id)
+  const isMoved = before !== undefined && before.category !== saved.category
   const others = budgets.filter(
     item =>
       item.id !== saved.id &&
+      !(isMoved && item.category === before.category && item.currency === before.currency) &&
       !(item.month === saved.month && item.category === saved.category && item.currency === saved.currency),
   )
   return [saved, ...others]

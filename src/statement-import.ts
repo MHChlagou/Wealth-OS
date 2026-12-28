@@ -1,8 +1,8 @@
-import { parseAmount } from './amounts'
+import { parseAmount, readCurrency } from './amounts'
 import { daysBetween } from './calendar'
 import { guessCategory } from './categorize'
 import { readTransactionCsv } from './csv-import'
-import { CURRENCIES, makeId, toMinor, validDate, type Currency, type Transaction } from './domain'
+import { makeId, toMinor, validDate, type Currency, type Transaction } from './domain'
 import type { createI18n, Text } from './i18n'
 import { parseCsv } from './storage'
 import { plainText } from './text-match'
@@ -150,8 +150,9 @@ export async function readStatement(
   const createdAt = new Date().toISOString()
   for (const { cells, line } of rows) {
     const cell = (column: keyof Columns) => (columns[column] < 0 ? '' : (cells[columns[column]] ?? ''))
-    const code = cell('currency').toUpperCase()
-    const currency = (CURRENCIES as readonly string[]).includes(code) ? (code as Currency) : defaultCurrency
+    const code = cell('currency')
+    const known = code ? readCurrency(code, defaultCurrency) : defaultCurrency
+    const currency = known ?? defaultCurrency
     const date = parseStatementDate(cell('date'))
     const description = cell('description').replace(/\s+/g, ' ').trim()
     let amount = parseAmount(cell('amount'), currency)
@@ -163,6 +164,7 @@ export async function readStatement(
     }
     const amountMinor = Number.isFinite(amount) ? toMinor(Math.abs(amount), currency) : 0
     if (!date) unread.push({ line, reason: 'Date not recognised' })
+    else if (!known) unread.push({ line, reason: 'Currency not recognised' })
     else if (!description) unread.push({ line, reason: 'Label missing' })
     else if (!amountMinor) unread.push({ line, reason: 'Amount missing or zero' })
     else {

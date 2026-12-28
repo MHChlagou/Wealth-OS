@@ -1,5 +1,11 @@
 import { addDays, addMonths, dayOfMonth, daysBetween, daysInMonth, weekStart } from './calendar'
-import { monthlyEquivalentMinor, sumMinor, type Transaction, type WealthState } from './domain'
+import {
+  monthlyEquivalentMinor,
+  sumMinor,
+  type RecurringPayment,
+  type Transaction,
+  type WealthState,
+} from './domain'
 import { dueDateIn } from './schedule'
 import { plainText } from './text-match'
 
@@ -22,43 +28,98 @@ export function hasPlan(state: WealthState) {
   return state.plan.startedOn !== '' && state.plan.incomeMinor > 0
 }
 
-/**
- * Expenses of a month that pay a recurring bill, by transaction id. The bill is already taken off the
- * weekly amount, so counting its payment too would take it off twice. A choice made by the user wins.
- */
-export function billPayments(state: WealthState, month: string): Map<string, string> {
-  const { currency } = state.plan
-  const bills = state.recurring.filter(item => item.active && item.currency === currency)
+const dueIn = (bill: RecurringPayment, month: string) =>
+  dueDateIn(bill, month) ?? dayOfMonth(month, Number(bill.nextDue.slice(8)))
+const isNear = (due: string, date: string) => Math.abs(daysBetween(due, date)) <= DUE_WINDOW_DAYS
+
+/** How well an expense fits a bill due on a day. Zero when it is something else. */
+function billScore(bill: RecurringPayment, item: Transaction, due: string) {
+  const difference = Math.abs(item.amountMinor - bill.amountMinor) / bill.amountMinor
+  const description = plainText(item.description).split(' ')
+  const isNamed = plainText(bill.name)
+    .split(' ')
+    .some(word => word.length > 3 && description.includes(word))
+  const near = isNear(due, item.date)
+  // Of two payments with the right name, the one close to the due date is this month's.
+  if (isNamed && difference <= NAME_TOLERANCE) return 2 - difference + (near ? 1 : 0)
+  return difference === 0 && (near || item.category === bill.category) ? 1 : 0
+}
+/** The due date of the month before or after that a payment is close to, when it is not close to its own. */
+function neighbourDue(bill: RecurringPayment, date: string) {
+  const month = date.slice(0, 7)
+  const own = dueDateIn(bill, month)
+  if (own && isNear(own, date)) return null
+  for (const offset of [-1, 1]) {
+    const due = dueDateIn(bill, addMonths(month, offset))
+    if (due && isNear(due, date)) return due
+  }
+  return null
+}
+const billsOf = (state: WealthState) =>
+  state.recurring
+    .filter(item => item.active && item.currency === state.plan.currency)
+    .sort((a, b) => b.amountMinor - a.amountMinor)
+const expensesOf = (state: WealthState, month: string) =>
+  state.transactions.filter(
+    item => item.kind === 'expense' && item.currency === state.plan.currency && item.date.startsWith(month),
+  )
+
+/** One payment per bill for the bills of a month, among the expenses dated in that month. */
+function paymentsWithin(state: WealthState, month: string): Map<string, string> {
+  const bills = billsOf(state)
   const matches = new Map<string, string>()
   const candidates: Transaction[] = []
-  for (const item of state.transactions) {
-    if (item.kind !== 'expense' || item.currency !== currency || !item.date.startsWith(month)) continue
-    if (item.recurringId === undefined) candidates.push(item)
-    else if (bills.some(bill => bill.id === item.recurringId)) matches.set(item.id, item.recurringId)
+  const paid = new Set<string>()
+  for (const item of expensesOf(state, month)) {
+    if (item.recurringId === undefined) {
+      candidates.push(item)
+      continue
+    }
+    const bill = bills.find(({ id }) => id === item.recurringId)
+    if (!bill) continue
+    matches.set(item.id, bill.id)
+    if (!neighbourDue(bill, item.date)) paid.add(bill.id)
   }
-  const paid = new Set(matches.values())
-  for (const bill of [...bills].sort((a, b) => b.amountMinor - a.amountMinor)) {
+  for (const bill of bills) {
     if (paid.has(bill.id)) continue
-    const words = plainText(bill.name)
-      .split(' ')
-      .filter(word => word.length > 3)
-    const due = dueDateIn(bill, month) ?? dayOfMonth(month, Number(bill.nextDue.slice(8)))
+    const due = dueIn(bill, month)
     let best: { id: string; score: number } | undefined
     for (const item of candidates) {
       if (matches.has(item.id)) continue
-      const difference = Math.abs(item.amountMinor - bill.amountMinor) / bill.amountMinor
-      const description = plainText(item.description).split(' ')
-      const isNamed = words.some(word => description.includes(word))
-      const isNear = Math.abs(daysBetween(due, item.date)) <= DUE_WINDOW_DAYS
-      const score =
-        isNamed && difference <= NAME_TOLERANCE
-          ? 2 - difference
-          : difference === 0 && (isNear || item.category === bill.category)
-            ? 1
-            : 0
+      const score = billScore(bill, item, due)
       if (score > (best?.score ?? 0)) best = { id: item.id, score }
     }
     if (best) matches.set(best.id, bill.id)
+  }
+  return matches
+}
+
+/**
+ * Expenses of a month that pay a recurring bill, by transaction id. The bill is already taken off the
+ * weekly amount, so counting its payment too would take it off twice. A choice made by the user wins.
+ *
+ * A bill due on the 1st can leave the account on the 31st, and one due on the 31st can leave it on the 2nd.
+ * Such a payment belongs to the month of its due date, unless that month has its own.
+ */
+export function billPayments(state: WealthState, month: string): Map<string, string> {
+  const matches = paymentsWithin(state, month)
+  const bills = billsOf(state)
+  const settled = new Set<string>()
+  for (const item of expensesOf(state, month)) {
+    if (item.recurringId !== undefined || matches.has(item.id)) continue
+    for (const bill of bills) {
+      const due = neighbourDue(bill, item.date)
+      if (!due || settled.has(bill.id + due) || !billScore(bill, item, due)) continue
+      const dueMonth = due.slice(0, 7)
+      const others = paymentsWithin(state, dueMonth)
+      const hasOwn = expensesOf(state, dueMonth).some(
+        other => others.get(other.id) === bill.id && isNear(due, other.date),
+      )
+      if (hasOwn) continue
+      settled.add(bill.id + due)
+      matches.set(item.id, bill.id)
+      break
+    }
   }
   return matches
 }

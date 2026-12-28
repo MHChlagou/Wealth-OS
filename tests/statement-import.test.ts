@@ -72,8 +72,8 @@ describe('bank statements', () => {
     )
     expect(english.rows.map(({ transaction: t }) => [t.amountMinor, t.currency, t.kind])).toEqual([
       [12345, 'TND', 'expense'],
-      [800, 'EUR', 'income'],
     ])
+    expect(english.unread).toEqual([{ line: 3, reason: 'Currency not recognised' }])
     const tabs = await readStatement(file('Date\tLabel\tAmount', '03.01.27\tBus\t-2.10'), options)
     expect(summary(tabs)).toEqual([['2027-01-03', 'expense', 210, 'Bus', 'new']])
   })
@@ -155,10 +155,35 @@ describe('quick entry', () => {
     ['Pizza 2 pers 24 €', 'Pizza 2 pers', 2400],
     ['Taxi €12.50', 'Taxi', 1250],
   ])('reads %s', (text, description, amountMinor) => {
-    expect(parseQuickEntry(text, 'EUR')).toEqual({ description, amountMinor })
+    expect(parseQuickEntry(text, 'EUR')).toEqual({ description, amountMinor, currency: 'EUR' })
+  })
+  it.each([
+    ['Coffee 4.50 CHF', 'EUR', 'Coffee', 450, 'CHF'],
+    ['café 4,50 chf', 'EUR', 'café', 450, 'CHF'],
+    ['Taxi TND 3,500', 'EUR', 'Taxi', 3500, 'TND'],
+    ['Lunch £8', 'EUR', 'Lunch', 800, 'GBP'],
+    ['Lunch $8', 'EUR', 'Lunch', 800, 'USD'],
+    ['Lunch $8', 'CAD', 'Lunch', 800, 'CAD'],
+    ['Lunch 3 €', 'TND', 'Lunch', 300, 'EUR'],
+    ['2 top 12', 'EUR', '2 top', 1200, 'EUR'],
+  ] as const)('reads the currency of %s in %s', (text, own, description, amountMinor, currency) => {
+    expect(parseQuickEntry(text, own)).toEqual({ description, amountMinor, currency })
   })
   it.each(['', 'Coffee', '3,20', 'Coffee 0', '0.001 x'])('refuses %j', text => {
     expect(parseQuickEntry(text, 'EUR')).toBeNull()
+  })
+})
+
+describe('currency column', () => {
+  it('leaves out rows in a currency it does not know', async () => {
+    const csv =
+      'Date,Description,Amount,Currency\n2027-01-02,Coins,-1000,XBT\n2027-01-02,Tea,-3,€\n2027-01-02,Bus,-2,'
+    const { rows, unread } = await readStatement(new File([csv], 'a.csv'), options)
+    expect(rows.map(row => [row.transaction.description, row.transaction.currency])).toEqual([
+      ['Tea', 'EUR'],
+      ['Bus', 'EUR'],
+    ])
+    expect(unread).toEqual([{ line: 2, reason: 'Currency not recognised' }])
   })
 })
 

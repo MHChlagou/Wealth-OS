@@ -389,7 +389,8 @@ function BudgetForm({ formId, currency, today, record, onSave }: FormProps<Recor
     const limitMinor = minorFrom(limit, currency)
     if (!(limitMinor > 0)) return false
     // A change from a later month is a new row: past months keep the limit they had.
-    const id = record?.month === month ? record.id : makeId()
+    const isSameRow = record && (record.month === month || record.category !== category)
+    const id = isSameRow ? record.id : makeId()
     return onSave('budgets', { id, month, category, limitMinor, currency })
   }
   return (

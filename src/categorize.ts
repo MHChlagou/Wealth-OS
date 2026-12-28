@@ -1,5 +1,5 @@
-import { toMinor, type Currency, type Transaction, type TransactionKind } from './domain'
-import { parseAmount } from './amounts'
+import { CURRENCIES, toMinor, type Currency, type Transaction, type TransactionKind } from './domain'
+import { parseAmount, readCurrency } from './amounts'
 import { plainText } from './text-match'
 
 /** Words found in bank labels and typed entries, in French and English. The first match wins. */
@@ -59,15 +59,20 @@ export function guessCategory(description: string, kind: TransactionKind, histor
   return EXPENSE_WORDS.find(([words]) => words.test(text))?.[1] ?? 'Other'
 }
 
+/** Codes people type in lower case. Others, such as TOP or ALL, are also words and need capitals. */
+const COMMON_CODES: readonly string[] = CURRENCIES.slice(0, 5)
+const isCurrencyWord = (word: string) =>
+  /^(?:[€$£]|euros?)$/i.test(word) ||
+  COMMON_CODES.includes(word.toUpperCase()) ||
+  (CURRENCIES as readonly string[]).includes(word)
+
 const AMOUNT = /^[€$£]?\d[\d.,]*[€$£]?$/
 /**
  * Reads "Coffee 4.50", "4,50 café" or "Rent 1 200". The last run of numbers is the amount, the rest is the
- * name. Null when either one is missing.
+ * name. A currency next to the amount applies to it. Null when the name or the amount is missing.
  */
-export function parseQuickEntry(text: string, currency: Currency) {
-  const words = text.trim().split(/\s+/).filter(Boolean)
-  // A currency typed on its own adds nothing.
-  const tokens = words.filter(word => !/^(?:[€$£]|eur|euros?)$/i.test(word))
+export function parseQuickEntry(text: string, own: Currency) {
+  const tokens = text.trim().split(/\s+/).filter(Boolean)
   let end = tokens.length - 1
   while (end >= 0 && !AMOUNT.test(tokens[end])) end--
   if (end < 0) return null
@@ -79,9 +84,16 @@ export function parseQuickEntry(text: string, currency: Currency) {
     /^[€$£]?\d{1,3}$/.test(tokens[start - 1])
   )
     start--
-  const amount = parseAmount(tokens.slice(start, end + 1).join(''), currency)
-  const description = [...tokens.slice(0, start), ...tokens.slice(end + 1)].join(' ')
+  const typed = tokens.slice(start, end + 1).join('')
+  const before = tokens.slice(0, start)
+  const after = tokens.slice(end + 1)
+  let sign = /[€$£]/.exec(typed)?.[0]
+  if (after.length && isCurrencyWord(after[0])) sign = after.shift()
+  else if (before.length && isCurrencyWord(before[before.length - 1])) sign = before.pop()
+  const currency = (sign && readCurrency(sign, own)) || own
+  const amount = parseAmount(typed, currency)
+  const description = [...before, ...after].join(' ')
   if (!description || !Number.isFinite(amount)) return null
   const amountMinor = toMinor(amount, currency)
-  return amountMinor > 0 ? { description: description.slice(0, 120), amountMinor } : null
+  return amountMinor > 0 ? { description: description.slice(0, 120), amountMinor, currency } : null
 }
