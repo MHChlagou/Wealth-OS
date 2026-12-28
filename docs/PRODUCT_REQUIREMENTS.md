@@ -30,7 +30,7 @@ Wealth OS should extend this foundation rather than duplicate it. The exact impl
 - Document the Reserve data model and current capabilities.
 - Define a versioned, validated export/import contract.
 - Define how salary, extra income, expenses, savings pots, accounts and ledger movements map into Wealth OS.
-- Define eligible liquid savings for the €50,000 target.
+- Define eligible liquid savings for the savings target.
 - Show a consolidated overview without changing the existing Reserve deployment.
 - Identify gaps between current Reserve features and the wider Wealth OS vision.
 
@@ -118,7 +118,7 @@ The product must distinguish at minimum:
 
 ## 8. Open product questions
 
-- What exact accounts and balances count toward the €50,000 target?
+- What exact accounts and balances count toward the savings target?
 - Should Wealth OS first consume a user-exported Reserve backup, a dedicated CSV, or both?
 - Is the first release single-device/local-only, or is encrypted synchronization required?
 - Which transaction import formats are needed first (CSV, bank exports)?

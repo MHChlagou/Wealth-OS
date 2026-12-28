@@ -1,14 +1,18 @@
 # Delivery Status
 
 **Last updated:** 28 December 2026  
-**Implementation branch:** `feat/wealth-os-hub`
-
-The Reserve import contract and browser-based import preview are now included in this branch. The Reserve import contract PR has been merged into `main`.
+**Implementation branch:** `redesign/weekly-money`
 
 ## Delivered in the current branch
 
 - Responsive React/TypeScript/Vite application shell and installable offline shell.
-- Overview dashboard.
+- Weekly amount with three first questions, an example that is never saved, and a month strip.
+- Weekly check: statement, sorting, amounts, changes, one step.
+- Bank statement import (French and English layouts) with preview, duplicate detection and learned categories.
+- One-line entry, editable records and undo.
+- Limits that carry over and due dates that move on by themselves.
+- Four-entry menu; trading lab as an optional module with live, paper and backtest results apart.
+- Hidden amounts, share picture without amounts, storage protection request and copy reminder.
 - Income/expense/transfer transaction ledger.
 - Monthly category budgets.
 - Recurring payments and subscription planner.
@@ -30,7 +34,7 @@ The Reserve import contract and browser-based import preview are now included in
 
 ## Latest verified checks
 
-The net worth history feature and chart are included. CI validation covers formatting, dependency audit, lint, unit tests and the production build.
+CI validation covers formatting, dependency audit, lint, unit tests and the production build. Tests render every screen, empty and filled, in both languages.
 
 ## Intentionally not delivered
 
@@ -50,6 +54,5 @@ These are not safe to fake. They need external provider choices, API access, leg
 - Add browser-level end-to-end tests for backup recovery and imports.
 - Reconcile account and savings-pot identities across multiple Reserve exports in the standalone IndexedDB import preview before treating it as the primary import path.
 - Add export/restore and deletion controls for the standalone IndexedDB import history.
-- Add editable records, recurring date advancement and richer transaction reconciliation.
-- Add scheduled or month-end snapshot reminders only after a reliable capture workflow is agreed; current history is manual and does not backfill missing periods.
+- Reconcile account balances with imported transactions; balances are confirmed by hand in the weekly check.
 - Review accessibility with keyboard and screen-reader testing.

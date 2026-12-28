@@ -1,5 +1,7 @@
 # Redesign
 
+> The second redesign (December 2026) made the weekly amount the center of the app. `PRODUCT.md` and `DESIGN.md` describe the current state. The notes below record the first redesign and are kept for its decisions on storage, themes and accessibility, which still hold.
+
 ## Assumptions
 
 - App: a local-first personal finance app for tracking cash flow, budgets, net worth and trading results.
