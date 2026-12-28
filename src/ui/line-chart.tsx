@@ -1,5 +1,8 @@
 import { useState, type PointerEvent } from 'react'
 
+/** Above this, dots merge into the line, so only the active one is drawn. */
+const MAX_DOTS = 40
+
 export type ChartPoint = { id: string; label: string; value: number }
 
 /** Three to five round axis values that cover the range and always include zero. */
@@ -60,13 +63,17 @@ export function LineChart({
           {points.length > 1 && <path className="area" d={`${line}V${y(0)}H0Z`} />}
           {points.length > 1 && <path className="line" d={line} />}
         </svg>
-        {points.map((point, index) => (
-          <i
-            key={point.id}
-            data-active={index === (active ?? points.length - 1) || undefined}
-            style={{ left: x(index) + '%', top: y(point.value) + '%' }}
-          />
-        ))}
+        {points.map((point, index) => {
+          const isActive = index === (active ?? points.length - 1)
+          if (!isActive && points.length > MAX_DOTS) return null
+          return (
+            <i
+              key={point.id}
+              data-active={isActive || undefined}
+              style={{ left: x(index) + '%', top: y(point.value) + '%' }}
+            />
+          )
+        })}
         {shown && active !== null && (
           <div
             className="line-chart-tip numeric"

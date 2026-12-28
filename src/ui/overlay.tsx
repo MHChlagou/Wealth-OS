@@ -25,9 +25,17 @@ export function Dialog({
   useEffect(() => {
     const dialog = ref.current
     if (!dialog || dialog.open === open) return
-    if (open) dialog.showModal()
-    else dialog.close()
-  }, [open])
+    if (!open) {
+      dialog.close()
+      return
+    }
+    dialog.showModal()
+    // Start in the first field. A question has none, so it starts on Cancel.
+    if (!drawer)
+      dialog
+        .querySelector<HTMLElement>('.dialog-body :is(input, select, textarea), .dialog-foot button')
+        ?.focus()
+  }, [open, drawer])
   return (
     <dialog
       ref={ref}

@@ -55,6 +55,9 @@
   --dur-2: 200ms;
   --dur-3: 320ms;
   --dur-4: 450ms;
+  --dur-spin: 800ms;
+  --dur-pulse: 1400ms;
+  --tooltip-delay: 350ms;
   --stagger: 40ms;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
@@ -81,6 +84,7 @@
   --on-accent: oklch(0.2 0.045 160);
   --accent-soft: oklch(0.295 0.05 160);
   --accent-ink: oklch(0.84 0.14 158);
+  --warning: oklch(0.8 0.13 80);
   --warning-soft: oklch(0.29 0.045 80);
   --warning-ink: oklch(0.86 0.1 85);
   --danger: oklch(0.68 0.17 24);
@@ -108,6 +112,7 @@
   --on-accent: oklch(1 0 0);
   --accent-soft: oklch(0.945 0.035 160);
   --accent-ink: oklch(0.44 0.11 158);
+  --warning: oklch(0.7 0.15 68);
   --warning-soft: oklch(0.955 0.045 88);
   --warning-ink: oklch(0.43 0.085 70);
   --danger: oklch(0.52 0.19 26);
