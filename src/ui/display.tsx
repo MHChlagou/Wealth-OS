@@ -37,7 +37,7 @@ export function Meter({
   tone = 'accent',
 }: {
   ratio: number
-  tone?: 'accent' | 'neutral' | 'warning'
+  tone?: 'accent' | 'neutral' | 'warning' | 'field'
 }) {
   const share = Math.max(0, Math.min(1, ratio))
   return (

@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { X } from 'lucide-react'
-import { IconButton } from './controls'
+import { Button, IconButton } from './controls'
 
 /** Modal dialog, or a drawer from the inline start edge. Escape and a press on the backdrop close it. */
 export function Dialog({
@@ -63,23 +63,39 @@ export function Dialog({
   )
 }
 
+export type Notice = { text: string; undo?: () => void }
 /** One message at a time. The text stays in place while it fades out. */
 export function Toast({
-  message,
+  notice,
+  undoLabel,
   closeLabel,
   onClose,
 }: {
-  message: string
+  notice: Notice | null
+  undoLabel: string
   closeLabel: string
   onClose: () => void
 }) {
-  const last = useRef(message)
+  const last = useRef<Notice | null>(notice)
   useEffect(() => {
-    if (message) last.current = message
-  }, [message])
+    if (notice) last.current = notice
+  }, [notice])
+  const undo = notice?.undo
   return (
-    <div className="toast" data-open={message ? '' : undefined}>
-      <p role="status">{message || last.current}</p>
+    <div className="toast" data-open={notice ? '' : undefined}>
+      <p role="status">{(notice ?? last.current)?.text}</p>
+      {undo && (
+        <Button
+          variant="ghost"
+          className="toast-undo"
+          onClick={() => {
+            undo()
+            onClose()
+          }}
+        >
+          {undoLabel}
+        </Button>
+      )}
       <IconButton label={closeLabel} onClick={onClose}>
         <X size={18} />
       </IconButton>

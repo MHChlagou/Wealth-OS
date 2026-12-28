@@ -11,10 +11,9 @@ import {
   type WealthState,
 } from '../domain'
 import { I18nContext } from '../i18n-context'
-import type { RemoveRecord } from '../records'
+import type { OpenRecord } from '../records'
 import { calculatePositionSize } from '../risk'
 import { Button, Tabs } from '../ui/controls'
-import { DeleteButton } from '../ui/delete-button'
 import { Badge, Callout, Card, CardHead, EmptyState, Figures } from '../ui/display'
 import { FieldGrid, MoneyField, TextField } from '../ui/fields'
 import { FileButton } from '../ui/file-button'
@@ -26,14 +25,12 @@ type EnvironmentTrades = CurrencyTrades & { environment: TradeEnvironment }
 
 export function Trading({
   state,
-  onAdd,
+  onOpen,
   onImport,
-  onRemove,
 }: {
   state: WealthState
-  onAdd: () => void
+  onOpen: OpenRecord
   onImport: (file: File) => void
-  onRemove: RemoveRecord
 }) {
   const { tr, title, fmt, percent, num } = use(I18nContext)
   const currency = state.preferences.currency
@@ -78,7 +75,7 @@ export function Trading({
       </div>
       <PositionSizeCard currency={currency} />
       <StrategyCard trades={trades} currency={currency} />
-      <JournalCard trades={state.trades} onAdd={onAdd} onImport={onImport} onRemove={onRemove} />
+      <JournalCard trades={state.trades} onOpen={onOpen} onImport={onImport} />
       <p className="alert">
         <TriangleAlert size={18} />
         <span>
@@ -261,14 +258,12 @@ function StrategyCard({ trades, currency }: CurrencyTrades) {
 
 function JournalCard({
   trades,
-  onAdd,
+  onOpen,
   onImport,
-  onRemove,
 }: {
   trades: Trade[]
-  onAdd: () => void
+  onOpen: OpenRecord
   onImport: (file: File) => void
-  onRemove: RemoveRecord
 }) {
   const { tr, label, title, fmt, date } = use(I18nContext)
   const columns: Column<Trade>[] = [
@@ -295,17 +290,6 @@ function JournalCard({
       role: 'figure',
       cell: item => fmt(item.pnlMinor - item.feesMinor, item.currency),
     },
-    {
-      id: 'delete',
-      header: tr('Delete'),
-      role: 'action',
-      cell: item => (
-        <DeleteButton
-          name={item.symbol + ', ' + date(item.date)}
-          onClick={() => onRemove('trades', item.id)}
-        />
-      ),
-    },
   ]
   return (
     <Card>
@@ -317,7 +301,7 @@ function JournalCard({
           <FileButton accept=".csv,text/csv" onFile={onImport}>
             {tr('Import CSV')}
           </FileButton>
-          <Button variant="primary" onClick={onAdd}>
+          <Button variant="primary" onClick={() => onOpen('trade')}>
             <Plus size={18} /> {tr('Add trade')}
           </Button>
         </div>
@@ -328,6 +312,7 @@ function JournalCard({
           columns={columns}
           rows={[...trades].sort((a, b) => b.date.localeCompare(a.date))}
           rowKey={item => item.id}
+          edit={{ name: item => item.symbol, onOpen: item => onOpen('trade', item) }}
         />
       ) : (
         <EmptyState title={tr('No trade history')} text={tr('Import a CSV or add a closed trade.')} />

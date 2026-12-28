@@ -1,67 +1,59 @@
 import { use } from 'react'
-import { Plus } from 'lucide-react'
-import type { Budget, Transaction, WealthState } from '../domain'
+import { Pencil, Plus } from 'lucide-react'
+import type { WealthState } from '../domain'
 import { I18nContext } from '../i18n-context'
-import type { RemoveRecord } from '../records'
-import { Button } from '../ui/controls'
-import { DeleteButton } from '../ui/delete-button'
+import type { OpenRecord } from '../records'
+import { budgetUse } from '../schedule'
+import { Button, IconButton } from '../ui/controls'
 import { Badge, Card, CardHead, EmptyState, Meter } from '../ui/display'
-
-const spentOn = (budget: Budget, transactions: Transaction[]) =>
-  transactions
-    .filter(
-      item =>
-        item.kind === 'expense' &&
-        item.currency === budget.currency &&
-        item.category === budget.category &&
-        item.date.startsWith(budget.month),
-    )
-    .reduce((total, item) => total + item.amountMinor, 0)
+import { MonthPicker } from '../ui/month-picker'
 
 export function Budgets({
   state,
-  onAdd,
-  onRemove,
+  month,
+  onShiftMonth,
+  onOpen,
 }: {
   state: WealthState
-  onAdd: () => void
-  onRemove: RemoveRecord
+  /** YYYY-MM */
+  month: string
+  onShiftMonth: (months: number) => void
+  onOpen: OpenRecord
 }) {
-  const { tr } = use(I18nContext)
-  const hasBudgets = state.budgets.length > 0
+  const { tr, monthName } = use(I18nContext)
+  const currencies = [...new Set(state.budgets.map(budget => budget.currency))]
+  const uses = currencies.flatMap(currency => budgetUse(state, month, currency))
+  const add = (
+    <Button variant="primary" onClick={() => onOpen('budget')}>
+      <Plus size={18} /> {tr('Set a monthly limit')}
+    </Button>
+  )
   return (
     <div className="screen">
+      <div className="toolbar">
+        <MonthPicker month={month} onShift={onShiftMonth} />
+        {uses.length > 0 && add}
+      </div>
       <Card>
         <CardHead
-          title={tr('Monthly spending limits')}
-          description={tr('Compare actual expenses with category budgets.')}
-        >
-          {hasBudgets && (
-            <Button variant="primary" onClick={onAdd}>
-              <Plus size={18} /> {tr('Create budget')}
-            </Button>
-          )}
-        </CardHead>
-        {hasBudgets ? (
+          title={tr('Monthly limits')}
+          description={tr('A limit carries over each month until you change it.')}
+        />
+        {uses.length ? (
           <ul className="budget-list numeric">
-            {state.budgets.map(budget => (
-              <BudgetRow
-                key={budget.id}
-                budget={budget}
-                spent={spentOn(budget, state.transactions)}
-                onRemove={() => onRemove('budgets', budget.id)}
-              />
+            {uses.map(item => (
+              <BudgetRow key={item.budget.id} {...item} onOpen={() => onOpen('budget', item.budget)} />
             ))}
           </ul>
         ) : (
           <EmptyState
-            title={tr('No budgets yet')}
-            text={tr('Create a monthly category limit to monitor spending.')}
-            action={
-              <Button variant="primary" onClick={onAdd}>
-                <Plus size={18} /> {tr('Create first budget')}
-              </Button>
+            title={
+              state.budgets.length
+                ? tr('No limits in {month}', { month: monthName(month) })
+                : tr('No budgets yet')
             }
+            text={tr('Two or three limits are enough, on what tends to run away.')}
+            action={add}
           />
         )}
       </Card>
@@ -69,18 +61,19 @@ export function Budgets({
   )
 }
 
-function BudgetRow({ budget, spent, onRemove }: { budget: Budget; spent: number; onRemove: () => void }) {
-  const { tr, label, fmt, percent, monthName } = use(I18nContext)
-  const ratio = spent / Math.max(1, budget.limitMinor)
-  const isOver = spent > budget.limitMinor
-  const difference = fmt(Math.abs(budget.limitMinor - spent), budget.currency)
+function BudgetRow({
+  budget,
+  spent,
+  remaining,
+  ratio,
+  onOpen,
+}: ReturnType<typeof budgetUse>[number] & { onOpen: () => void }) {
+  const { tr, label, fmt, percent } = use(I18nContext)
+  const isOver = remaining < 0
   const category = label(budget.category)
   return (
     <li>
-      <div className="budget-name">
-        <h3>{category}</h3>
-        <small>{monthName(budget.month)}</small>
-      </div>
+      <h3>{category}</h3>
       <div className="budget-use">
         <p>
           <strong>{fmt(spent, budget.currency)}</strong>{' '}
@@ -90,11 +83,15 @@ function BudgetRow({ budget, spent, onRemove }: { budget: Budget; spent: number;
         <p>
           <span>{tr('{percent} used', { percent: percent(ratio) })}</span>
           <Badge tone={isOver ? 'warning' : 'neutral'}>
-            {tr(isOver ? '{amount} over' : '{amount} remaining', { amount: difference })}
+            {tr(isOver ? '{amount} over' : '{amount} remaining', {
+              amount: fmt(Math.abs(remaining), budget.currency),
+            })}
           </Badge>
         </p>
       </div>
-      <DeleteButton name={category + ', ' + monthName(budget.month)} onClick={onRemove} />
+      <IconButton label={tr('Edit {name}', { name: category })} onClick={onOpen}>
+        <Pencil size={18} />
+      </IconButton>
     </li>
   )
 }

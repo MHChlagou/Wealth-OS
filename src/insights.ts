@@ -64,7 +64,7 @@ export function buildFinancialInsights(
     .reduce((n, x) => n + monthlyEquivalentMinor(x), 0)
   const maxCashFlow = Math.max(1, ...history.flatMap(x => [x.income, x.expenses]))
   const observations: string[] = []
-  const { tr, label, fmt, monthName } = createI18n(state.preferences.locale)
+  const { tr, label, fmt, monthName } = createI18n(state.preferences.locale, state.preferences.hideAmounts)
   const current = history[history.length - 1]
   if (!state.transactions.length)
     observations.push(

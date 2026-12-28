@@ -1,23 +1,34 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { readTradeCsv, readTransactionCsv } from './csv-import'
+import { addMonths } from './calendar'
+import { guessCategory, parseQuickEntry } from './categorize'
+import { readTradeCsv } from './csv-import'
 import { EncryptedBackupDialog } from './dialogs/encrypted-backup'
-import { RecordDialog, type RecordType } from './dialogs/record'
-import { STORAGE_KEY, todayISO, validateState, type WealthState } from './domain'
+import { RecordDialog, type RecordRequest } from './dialogs/record'
+import { StatementDialog } from './dialogs/statement'
+import { makeId, STORAGE_KEY, todayISO, validateState, type Transaction, type WealthState } from './domain'
 import { createI18n, type Text } from './i18n'
 import { I18nContext } from './i18n-context'
 import type { Page } from './navigation'
-import type { RemoveRecord, SaveRecord } from './records'
+import { hasRecords, keepStorage, needsBackup } from './persistence'
+import { applyPlan, type PlanAnswers } from './plan'
+import type { OpenRecord, RemoveRecord, SaveRecord } from './records'
+import { sampleState } from './sample'
+import { withBudget } from './schedule'
 import { Account } from './screens/account'
 import { Budgets } from './screens/budgets'
 import { CashFlow } from './screens/cash-flow'
 import { Insights } from './screens/insights'
 import { Markets } from './screens/markets'
-import { Overview } from './screens/overview'
 import { Recurring } from './screens/recurring'
+import { Review } from './screens/review'
 import { SettingsScreen, type BackupActions } from './screens/settings'
+import { Start } from './screens/start'
+import { Today } from './screens/today'
 import { Trading } from './screens/trading'
 import { Wealth } from './screens/wealth'
+import { drawShareCard, sharePicture } from './share-card'
 import { Shell } from './shell'
+import { readStatement, type Statement } from './statement-import'
 import {
   decryptBackup,
   exportBackup,
@@ -29,19 +40,16 @@ import {
   loadState,
   saveState,
 } from './storage'
-import { followTheme, resolveTheme, usePrefersLight } from './theme'
+import { followTheme } from './theme'
 import { withViewTransition } from './transitions'
 import { ChartReveal } from './ui/chart-reveal'
 import { useConfirm } from './ui/confirm'
-import { Toast } from './ui/overlay'
-import { captureWealthHistory, upsertWealthHistory } from './wealth'
+import { Toast, type Notice } from './ui/overlay'
+import { buildWealthSnapshot, captureWealthHistory, upsertWealthHistory } from './wealth'
 
 const NOTICE_MS = 4500
-const shiftMonth = (month: string, offset: number) => {
-  const [year, index] = month.split('-').map(Number)
-  const shifted = new Date(year, index - 1 + offset, 1)
-  return shifted.getFullYear() + '-' + String(shifted.getMonth() + 1).padStart(2, '0')
-}
+/** Long enough to read the message and change one's mind. */
+const UNDO_MS = 9000
 /** The content stays while the dialog closes. A new key gives every opening an empty form. */
 type Opened<Kind> = { kind: Kind; key: number; open: boolean }
 function useOpened<Kind>(initial: Kind) {
@@ -54,20 +62,25 @@ function useOpened<Kind>(initial: Kind) {
 }
 
 export default function App() {
-  const [state, setState] = useState<WealthState>(() => loadState())
+  const [saved, setSaved] = useState<WealthState>(() => loadState())
+  /** Invented data shown instead of the saved data. It is never written to storage. */
+  const [example, setExample] = useState<WealthState | null>(null)
+  const state = example ?? saved
   const [hasRecovery] = useState(() => hasRecoverySnapshot())
-  const [page, setPage] = useState<Page>('overview')
+  const [page, setPage] = useState<Page>(() =>
+    !hasRecords(saved) && !saved.plan.startedOn ? 'start' : 'overview',
+  )
   const [month, setMonth] = useState(() => todayISO(state.preferences.timezone).slice(0, 7))
-  const [notice, setNotice] = useState('')
-  const recordDialog = useOpened<RecordType>('transaction')
+  const [notice, setNotice] = useState<Notice | null>(null)
+  const recordDialog = useOpened<RecordRequest>({ type: 'transaction' })
+  const statementDialog = useOpened<Statement>({ rows: [], unread: [] })
   const encryptedDialog = useOpened<'export' | 'import'>('export')
   const { confirm, confirmDialog } = useConfirm()
-  const { locale, currency, displayName, timezone } = state.preferences
+  const { locale, currency, displayName, timezone, hideAmounts, tradingLab } = state.preferences
   const today = todayISO(timezone)
-  const i18n = useMemo(() => createI18n(locale), [locale])
+  const i18n = useMemo(() => createI18n(locale, hideAmounts), [locale, hideAmounts])
   const { tr, errorText } = i18n
   const initial = displayName.trim().slice(0, 1).toUpperCase() || 'W'
-  const theme = resolveTheme(state.preferences.theme, usePrefersLight())
 
   useEffect(() => {
     document.documentElement.lang = locale
@@ -75,127 +88,186 @@ export default function App() {
   useEffect(() => followTheme(state.preferences.theme), [state.preferences.theme])
   useEffect(() => {
     try {
-      saveState(state)
+      saveState(saved)
     } catch {
-      setNotice(tr('Storage unavailable or full. Export a backup immediately.'))
+      setNotice({ text: tr('Storage unavailable or full. Export a backup immediately.') })
     }
-  }, [state])
+  }, [saved])
+  useEffect(() => {
+    if (needsBackup(saved, today))
+      setNotice({ text: tr('No copy of your data for a month. Save one in Settings.') })
+  }, [])
   useEffect(() => {
     if (!notice) return
-    const timer = setTimeout(() => setNotice(''), NOTICE_MS)
+    const timer = setTimeout(() => setNotice(null), notice.undo ? UNDO_MS : NOTICE_MS)
     return () => clearTimeout(timer)
   }, [notice])
+  useEffect(() => {
+    // The back button of a phone returns to the page before, not out of the app.
+    const onPop = (event: PopStateEvent) => {
+      const previous = (event.state as { page?: Page } | null)?.page
+      setPage(previous ?? 'overview')
+    }
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [])
 
+  const setState = (next: WealthState) => (example ? setExample(next) : setSaved(next))
   /** Refuses data that would fail validation at the next start, because the app would then open empty. */
   const commit = (next: WealthState) => {
     try {
       setState(validateState(next))
+      // An undo only knows the data as it was before its own change.
+      setNotice(null)
       return true
     } catch {
-      setNotice(tr('That value cannot be saved. Check the amounts and dates.'))
+      setNotice({ text: tr('That value cannot be saved. Check the amounts and dates.') })
       return false
     }
   }
   const update = (patch: Partial<WealthState>) => commit({ ...state, ...patch })
+  /** Saves a change that a press on Undo takes back. */
+  const change = (patch: Partial<WealthState>, text: string) => {
+    if (!update(patch)) return false
+    setNotice({ text, undo: () => setState(state) })
+    return true
+  }
 
   const navigate = (next: Page) => {
     if (next === page) return
+    history.pushState({ page: next }, '')
     withViewTransition('page', () => {
       setPage(next)
       window.scrollTo(0, 0)
     })
   }
-  const toggleTheme = () =>
-    withViewTransition('theme', () =>
-      update({ preferences: { ...state.preferences, theme: theme === 'dark' ? 'light' : 'dark' } }),
-    )
-  const captureNetWorth = () => {
-    const snapshot = captureWealthHistory(state, currency, today)
-    if (update({ wealthHistory: upsertWealthHistory(state.wealthHistory, snapshot) }))
-      setNotice(tr('Net worth snapshot saved for {date}.', { date: i18n.date(snapshot.date) }))
-  }
+  const withSnapshot = (next: WealthState) =>
+    next.assets.length || next.liabilities.length
+      ? upsertWealthHistory(next.wealthHistory, captureWealthHistory(next, next.preferences.currency, today))
+      : next.wealthHistory
+  const captureNetWorth = () =>
+    change({ wealthHistory: withSnapshot(state) }, tr('Amount kept for {date}.', { date: i18n.date(today) }))
 
+  const openRecord: OpenRecord = (type, record) => recordDialog.show({ type, record })
   const saveRecord: SaveRecord = (key, record) => {
-    if (!update({ [key]: [record, ...state[key]] })) return false
+    const rows = state[key] as { id: string }[]
+    const isEdit = rows.some(item => item.id === record.id)
+    const next =
+      key === 'budgets'
+        ? withBudget(state.budgets, record as WealthState['budgets'][number])
+        : isEdit
+          ? rows.map(item => (item.id === record.id ? record : item))
+          : [record, ...rows]
+    if (!change({ [key]: next }, tr(isEdit ? 'Change saved.' : 'Record saved.'))) return false
     recordDialog.hide()
-    setNotice(tr('Record saved.'))
     return true
   }
-  const removeRecord: RemoveRecord = async (key, id) => {
-    const accepted = await confirm({
-      title: tr('Delete this record?'),
-      text: tr('This action cannot be undone') + '.',
-      action: tr('Delete'),
-      danger: true,
-    })
-    if (accepted) update({ [key]: state[key].filter(record => record.id !== id) })
+  const removeRecord: RemoveRecord = (key, id, name) => {
+    const removed = state.budgets.find(item => item.id === id)
+    const next =
+      key === 'budgets' && removed
+        ? // Deleting only the latest row would bring an older limit back.
+          state.budgets.filter(
+            item => item.category !== removed.category || item.currency !== removed.currency,
+          )
+        : (state[key] as { id: string }[]).filter(item => item.id !== id)
+    change({ [key]: next }, tr('{name} deleted.', { name }))
   }
   const toggleRecurring = (id: string) =>
     update({
       recurring: state.recurring.map(item => (item.id === id ? { ...item, active: !item.active } : item)),
     })
+  const quickAdd = (text: string) => {
+    const entry = parseQuickEntry(text, currency)
+    if (!entry) return false
+    const category = guessCategory(entry.description, 'expense', state.transactions)
+    const added: Transaction = {
+      id: makeId(),
+      date: today,
+      kind: 'expense',
+      ...entry,
+      currency,
+      category,
+      account: state.transactions[0]?.account ?? tr('Main account'),
+      createdAt: new Date().toISOString(),
+    }
+    return change(
+      { transactions: [added, ...state.transactions] },
+      tr('{name} noted in {category}.', { name: entry.description, category: i18n.label(category) }),
+    )
+  }
 
   /** Shows why an import failed. Used for every import outside the encrypted dialog. */
   const report = async (task: () => Promise<void>, fallback: Text) => {
     try {
       await task()
     } catch (error) {
-      setNotice(errorText(error, fallback))
+      setNotice({ text: errorText(error, fallback) })
     }
   }
   const confirmReplace = (text: string) =>
     confirm({ title: tr('Replace data?'), text, action: tr('Replace all data'), danger: true })
-  const confirmImport = (text: string) =>
-    confirm({ title: tr('Import records?'), text, action: tr('Import') })
 
-  const importTransactions = (file: File) =>
+  const readStatementFile = (file: File) =>
     report(async () => {
-      const added = await readTransactionCsv(file, { existing: state.transactions, currency, tr })
-      const count = added.length
-      if (
-        !(await confirmImport(tr('Import {count} new transactions? Duplicate rows were skipped.', { count })))
-      )
-        return
-      if (update({ transactions: [...added, ...state.transactions] }))
-        setNotice(tr('{count} transactions imported.', { count }))
+      const statement = await readStatement(file, { existing: state.transactions, currency, tr })
+      if (!statement.unread.length && statement.rows.every(row => row.status === 'duplicate'))
+        setNotice({ text: tr('No new transactions to import (all rows were duplicates).') })
+      else statementDialog.show(statement)
     }, 'Transaction CSV import failed.')
+  const addStatement = (added: Transaction[]) => {
+    if (
+      change(
+        { transactions: [...added, ...state.transactions] },
+        tr('{count} transactions imported.', { count: added.length }),
+      )
+    )
+      statementDialog.hide()
+  }
   const importTrades = (file: File) =>
     report(async () => {
       const added = await readTradeCsv(file, { existing: state.trades, currency, tr })
-      const count = added.length
-      if (!(await confirmImport(tr('Import {count} new trades? Duplicate rows were skipped.', { count }))))
-        return
-      if (update({ trades: [...added, ...state.trades] }))
-        setNotice(tr('{count} trades imported.', { count }))
+      change({ trades: [...added, ...state.trades] }, tr('{count} trades imported.', { count: added.length }))
     }, 'CSV import failed.')
 
+  /** Replaces everything, and shows the result. Backups always go to the saved data, never to the example. */
+  const restore = (next: WealthState, text: string) => {
+    setExample(null)
+    setSaved(validateState(next))
+    setPage('overview')
+    setNotice({ text })
+  }
+  const markBackup = () => {
+    if (!example) setSaved(current => ({ ...current, backup: { lastOn: today } }))
+  }
   const backup: BackupActions = {
-    onExport: () => exportBackup(state),
+    onExport: () => {
+      exportBackup(state)
+      markBackup()
+    },
     onImport: file =>
       report(async () => {
         const next = await importBackup(file)
         if (
-          await confirmReplace(
+          !hasRecords(saved) ||
+          (await confirmReplace(
             tr('Replace all current Wealth OS records with this backup? Export first if needed.'),
-          )
-        ) {
-          setState(next)
-          setNotice(tr('Backup imported.'))
-        }
+          ))
+        )
+          restore(next, tr('Backup imported.'))
       }, 'Import failed.'),
     onImportReserve: file =>
       report(async () => {
         const next = await importReserveBackup(file, currency)
         if (
-          await confirmReplace(
+          !hasRecords(saved) ||
+          (await confirmReplace(
             tr(
               'Import Reserve data and replace the current Wealth OS dataset? Export your current data first.',
             ),
-          )
-        ) {
-          setState(next)
-          setNotice(tr('Reserve backup imported. Review the imported records and totals.'))
-        }
+          ))
+        )
+          restore(next, tr('Reserve backup imported. Review the imported records and totals.'))
       }, 'Reserve import failed.'),
     onExportEncrypted: () => encryptedDialog.show('export'),
     onImportEncrypted: () => encryptedDialog.show('import'),
@@ -203,20 +275,25 @@ export default function App() {
   }
   const exportEncrypted = async (password: string) => {
     await exportEncryptedBackup(state, password)
-    setNotice(tr('Encrypted backup downloaded. Keep the password safe; it cannot be recovered.'))
+    markBackup()
+    setNotice({ text: tr('Encrypted backup downloaded. Keep the password safe; it cannot be recovered.') })
     encryptedDialog.hide()
   }
   const importEncrypted = async (file: File, password: string) => {
     const next = await decryptBackup(file, password)
-    const accepted = await confirmReplace(
-      tr('Replace the current Wealth OS dataset with this encrypted backup? Export your current data first.'),
-    )
+    const accepted =
+      !hasRecords(saved) ||
+      (await confirmReplace(
+        tr(
+          'Replace the current Wealth OS dataset with this encrypted backup? Export your current data first.',
+        ),
+      ))
     if (!accepted) return
-    setState(next)
-    setNotice(tr('Encrypted backup imported.'))
+    restore(next, tr('Encrypted backup imported.'))
     encryptedDialog.hide()
   }
   const reset = async () => {
+    if (example) return leaveExample()
     const accepted = await confirm({
       title: tr('Delete everything?'),
       text: tr('Permanently delete all local Wealth OS data? Export a backup first.'),
@@ -228,15 +305,100 @@ export default function App() {
     location.reload()
   }
 
-  const moveMonth = (offset: number) => setMonth(current => shiftMonth(current, offset))
+  const showExample = () => {
+    setExample(sampleState(saved, today))
+    setMonth(today.slice(0, 7))
+    navigate('overview')
+  }
+  const leaveExample = () => {
+    setExample(null)
+    navigate('start')
+  }
+  const finishStart = (answers: PlanAnswers) => {
+    if (!commit(applyPlan(state, answers, today))) return
+    void keepStorage(navigator.storage)
+    navigate('overview')
+  }
+  const leaveStart = () => {
+    // Remembers that the questions were seen, so the next start opens on the home page.
+    if (!state.plan.startedOn && !hasRecords(state)) update({ plan: { ...state.plan, startedOn: today } })
+    navigate('overview')
+  }
+  const confirmValues = (values: Map<string, number>) =>
+    update({
+      assets: state.assets.map(item => {
+        const value = values.get(item.id) ?? item.marketValueMinor
+        const isCash = item.assetClass === 'cash' || item.assetClass === 'savings'
+        return {
+          ...item,
+          marketValueMinor: value,
+          costBasisMinor: isCash && values.has(item.id) ? value : item.costBasisMinor,
+          valuationDate: today,
+        }
+      }),
+      liabilities: state.liabilities.map(item => ({
+        ...item,
+        balanceMinor: values.get(item.id) ?? item.balanceMinor,
+        updatedAt: today,
+      })),
+    })
+  const finishReview = (action: string) => {
+    if (!example) void keepStorage(navigator.storage)
+    update({ wealthHistory: withSnapshot(state), review: { lastDoneOn: today, action } })
+  }
+  const shareGoal = () =>
+    report(async () => {
+      const { goal } = state
+      const ratio = buildWealthSnapshot(state, goal.currency).liquidGoalTotal / Math.max(1, goal.targetMinor)
+      const picture = await drawShareCard({
+        heading: tr('My goal'),
+        name: goal.name || tr('Savings goal'),
+        progress: i18n.percent(Math.min(1, Math.max(0, ratio))),
+        footer: tr('Followed with Wealth OS, without giving access to my bank'),
+        ratio,
+      })
+      if ((await sharePicture(picture, 'wealth-os.png')) === 'saved')
+        setNotice({ text: tr('Picture saved. It shows no amount.') })
+    }, 'This browser cannot create the picture')
+
+  const moveMonth = (offset: number) => setMonth(current => addMonths(current, offset))
+  const importStatement = (file: File) => void readStatementFile(file)
   const screens: Record<Page, () => ReactNode> = {
-    overview: () => (
-      <Overview
+    start: () => (
+      <Start
+        key={locale}
         state={state}
-        month={month}
-        onShiftMonth={moveMonth}
-        onCapture={captureNetWorth}
-        onNavigate={navigate}
+        today={today}
+        isNew={!hasRecords(state)}
+        onFinish={finishStart}
+        onLocale={next => update({ preferences: { ...state.preferences, locale: next } })}
+        onExample={showExample}
+        onImport={file => void backup.onImport(file)}
+        onLeave={leaveStart}
+      />
+    ),
+    overview: () => (
+      <Today state={state} today={today} onNavigate={navigate} onOpen={openRecord} onQuickAdd={quickAdd} />
+    ),
+    review: () => (
+      <Review
+        state={state}
+        today={today}
+        onImport={importStatement}
+        onCategorize={(ids, category) =>
+          change(
+            {
+              transactions: state.transactions.map(item =>
+                ids.includes(item.id) ? { ...item, category } : item,
+              ),
+            },
+            tr('Sorted in {category}.', { category: i18n.label(category) }),
+          )
+        }
+        onConfirmValues={confirmValues}
+        onFinish={finishReview}
+        onExport={backup.onExport}
+        onLeave={() => navigate('overview')}
       />
     ),
     insights: () => <Insights state={state} />,
@@ -245,74 +407,85 @@ export default function App() {
         state={state}
         month={month}
         onShiftMonth={moveMonth}
-        onAdd={() => recordDialog.show('transaction')}
-        onImport={file => void importTransactions(file)}
-        onRemove={removeRecord}
+        onOpen={openRecord}
+        onImport={importStatement}
       />
     ),
-    recurring: () => (
-      <Recurring
-        state={state}
-        onAdd={() => recordDialog.show('recurring')}
-        onToggle={toggleRecurring}
-        onRemove={removeRecord}
-      />
-    ),
-    budgets: () => (
-      <Budgets state={state} onAdd={() => recordDialog.show('budget')} onRemove={removeRecord} />
-    ),
+    recurring: () => <Recurring state={state} today={today} onOpen={openRecord} onToggle={toggleRecurring} />,
+    budgets: () => <Budgets state={state} month={month} onShiftMonth={moveMonth} onOpen={openRecord} />,
     wealth: () => (
       <Wealth
         state={state}
-        onAddAsset={() => recordDialog.show('asset')}
-        onAddLiability={() => recordDialog.show('liability')}
-        onRemove={removeRecord}
+        today={today}
+        onOpen={openRecord}
+        onCapture={captureNetWorth}
+        onShare={() => void shareGoal()}
+        onNavigate={navigate}
       />
     ),
-    trading: () => (
-      <Trading
-        state={state}
-        onAdd={() => recordDialog.show('trade')}
-        onImport={file => void importTrades(file)}
-        onRemove={removeRecord}
-      />
-    ),
-    markets: () => <Markets state={state} onAdd={() => recordDialog.show('note')} onRemove={removeRecord} />,
+    trading: () => <Trading state={state} onOpen={openRecord} onImport={file => void importTrades(file)} />,
+    markets: () => <Markets state={state} onOpen={openRecord} />,
     account: () => <Account state={state} initial={initial} onUpdate={update} />,
     settings: () => (
       <SettingsScreen
         state={state}
         onUpdate={update}
-        onOpenAccount={() => navigate('account')}
+        onNavigate={navigate}
         backup={backup}
         onReset={() => void reset()}
       />
     ),
   }
+  const content = (
+    <ChartReveal key={page} screen={page}>
+      {screens[page]()}
+    </ChartReveal>
+  )
   return (
     <I18nContext value={i18n}>
-      <Shell
-        page={page}
-        theme={theme}
-        initial={initial}
-        today={today}
-        onNavigate={navigate}
-        onToggleTheme={toggleTheme}
-        onExport={backup.onExport}
-      >
-        <ChartReveal key={page} screen={page}>
-          {screens[page]()}
-        </ChartReveal>
-      </Shell>
-      <Toast message={notice} closeLabel={tr('Close')} onClose={() => setNotice('')} />
+      {page === 'start' ? (
+        <main id="content" className="start-page">
+          {content}
+        </main>
+      ) : (
+        <Shell
+          page={page}
+          initial={initial}
+          today={today}
+          hideAmounts={hideAmounts}
+          hasLab={tradingLab}
+          isExample={example !== null}
+          onNavigate={navigate}
+          onAdd={() => openRecord('transaction')}
+          onToggleAmounts={() => update({ preferences: { ...state.preferences, hideAmounts: !hideAmounts } })}
+          onLeaveExample={leaveExample}
+        >
+          {content}
+        </Shell>
+      )}
+      <Toast
+        notice={notice}
+        undoLabel={tr('Undo')}
+        closeLabel={tr('Close')}
+        onClose={() => setNotice(null)}
+      />
       <RecordDialog
         key={'record-' + recordDialog.key}
-        type={recordDialog.kind}
+        request={recordDialog.kind}
         open={recordDialog.open}
-        currency={currency}
+        state={state}
         today={today}
         onSave={saveRecord}
+        onRemove={removeRecord}
         onClose={recordDialog.hide}
+      />
+      <StatementDialog
+        key={'statement-' + statementDialog.key}
+        statement={statementDialog.kind}
+        account={state.transactions[0]?.account ?? tr('Main account')}
+        open={statementDialog.open}
+        onImport={addStatement}
+        onClose={statementDialog.hide}
       />
       <EncryptedBackupDialog
         key={'encrypted-' + encryptedDialog.key}

@@ -1,0 +1,350 @@
+/* Today: the weekly amount, then what helps to keep it. */
+.today {
+  display: grid;
+  gap: var(--space-8);
+}
+.today-columns,
+.today-main,
+.today-side {
+  display: grid;
+  gap: var(--space-8);
+  align-content: start;
+}
+.today-columns > *,
+.today-main > *,
+.today-side > * {
+  min-inline-size: 0;
+}
+@media (min-width: 72rem) {
+  .today-columns {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    gap: var(--space-16);
+  }
+}
+.today h2 {
+  font-size: var(--text-lg);
+}
+
+.hero {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+}
+.hero h1 {
+  font-size: var(--text-lg);
+}
+.hero > p:not(.hero-figure) {
+  max-inline-size: 52ch;
+}
+.hero > .button,
+.hero > .actions {
+  margin-block-start: var(--space-3);
+}
+.hero-figure {
+  font-family: var(--font-display);
+  font-size: var(--text-hero);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.045em;
+  white-space: nowrap;
+}
+/* Amounts with a currency code need more room. */
+.hero-figure[data-long] {
+  font-size: var(--text-figure);
+}
+.hero-detail,
+.hero-day {
+  font-size: var(--text-sm);
+}
+.hero-day {
+  min-block-size: 2lh;
+}
+/* On a phone the color runs to the edges of the screen. */
+@media (max-width: 55.99rem) {
+  .today > .field-panel {
+    margin: calc(-1 * var(--space-3)) calc(-1 * var(--space-4)) 0;
+    border-radius: 0 0 var(--radius-l) var(--radius-l);
+  }
+}
+
+.month-strip {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: clamp(1px, 0.4vw, var(--space-1));
+  inline-size: 100%;
+  margin-block-start: var(--space-4);
+  border-radius: var(--radius-s);
+  cursor: pointer;
+  touch-action: pan-y;
+  user-select: none;
+}
+.month-strip > span {
+  position: relative;
+  display: grid;
+  grid-template-rows: var(--strip) 0.75rem 1.25rem;
+  align-items: end;
+  justify-items: center;
+}
+.month-strip i {
+  inline-size: 100%;
+  border-radius: var(--space-1) var(--space-1) 0 0;
+  background: var(--on-field);
+}
+.month-strip [data-when='later'] i {
+  background: var(--field-2);
+}
+.month-strip [data-when='today'] i {
+  background: var(--hot);
+}
+.month-strip [data-selected]::before {
+  content: '';
+  position: absolute;
+  inset: 0 -1px;
+  border: 2px solid var(--on-field);
+  border-radius: var(--radius-s);
+}
+.month-strip u {
+  align-self: center;
+  inline-size: 0.375rem;
+  block-size: 0.375rem;
+  border-radius: var(--radius-full);
+}
+.month-strip u[data-bill] {
+  background: var(--on-field);
+}
+.month-strip small {
+  font-size: var(--text-xs);
+  line-height: 1.25rem;
+}
+@media (max-width: 63.99rem) {
+  .month-strip small:not([data-key]) {
+    visibility: hidden;
+  }
+}
+@media (min-width: 64rem) {
+  .month-strip {
+    --strip: 8rem;
+  }
+}
+
+.quick-entry {
+  display: flex;
+  gap: var(--space-2);
+  margin-block: var(--space-3) var(--space-2);
+}
+.quick-entry .input {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+/* First questions */
+.start-page {
+  display: block;
+}
+.start {
+  display: grid;
+}
+.start-top {
+  display: grid;
+  gap: var(--space-8);
+  padding-block: var(--space-8) var(--space-10);
+  border-radius: 0;
+}
+.start-pitch,
+.sheet {
+  display: grid;
+  gap: var(--space-4);
+  align-content: start;
+}
+.start-pitch h1 {
+  max-inline-size: 14ch;
+  font-size: var(--text-figure);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+.start-lead {
+  font-size: var(--text-lg);
+}
+.start-pitch p {
+  max-inline-size: 40ch;
+}
+.sheet {
+  padding: var(--space-5);
+  border-radius: var(--radius-l);
+  background: var(--surface);
+  color: var(--ink);
+}
+.sheet :focus-visible {
+  outline-color: var(--accent);
+}
+.sheet h2 {
+  font-size: var(--text-xl);
+}
+.sheet .button-primary {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.start-bills {
+  display: grid;
+  gap: var(--space-2);
+}
+.start-bills fieldset {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 5.5rem 4rem;
+  gap: var(--space-2);
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.start-more {
+  display: grid;
+  gap: var(--space-10);
+  inline-size: 100%;
+  max-inline-size: calc(var(--content) + 2 * var(--space-5));
+  margin-inline: auto;
+  padding: var(--space-10) var(--space-5) var(--space-12);
+}
+.reasons {
+  display: grid;
+  gap: var(--space-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.reasons li {
+  display: grid;
+  gap: var(--space-2);
+  align-content: start;
+}
+.reasons h2,
+.start-return h2 {
+  font-size: var(--text-lg);
+}
+.reasons p,
+.start-return p {
+  max-inline-size: 48ch;
+  color: var(--ink-3);
+}
+.start-return {
+  display: grid;
+  gap: var(--space-3);
+}
+@media (min-width: 56rem) {
+  .start-top {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 28rem);
+    gap: var(--space-12);
+    padding: var(--space-16) max(var(--space-8), calc((100vw - var(--content)) / 2));
+  }
+  .sheet {
+    padding: var(--space-8);
+  }
+  .reasons {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* Weekly check */
+.review {
+  display: grid;
+  gap: var(--space-5);
+  max-inline-size: 42rem;
+}
+.review-step {
+  gap: var(--space-4);
+}
+.review-step > .stack,
+.review-step > .picks,
+.review-step > .observations {
+  inline-size: 100%;
+}
+.review-step .review-item {
+  display: block;
+  font-size: var(--text-xl);
+  overflow-wrap: anywhere;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.picks {
+  display: grid;
+  gap: var(--space-2);
+}
+.picks button {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  text-align: start;
+}
+.picks b,
+.picks small {
+  display: block;
+}
+.picks b {
+  font-weight: 600;
+}
+.picks small {
+  font-size: var(--text-sm);
+  color: var(--ink-3);
+}
+.picks [aria-pressed='true'] {
+  background: var(--field);
+  border-color: var(--on-field);
+  color: var(--on-field);
+}
+.picks [aria-pressed='true'] small {
+  color: inherit;
+}
+
+/* Wealth */
+.figure {
+  margin-block-start: var(--space-3);
+  font-family: var(--font-display);
+  font-size: var(--text-figure);
+  font-weight: 800;
+  line-height: var(--leading-tight);
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+}
+.net-worth-parts {
+  margin-block-start: var(--space-2);
+  color: var(--ink-3);
+  font-size: var(--text-sm);
+}
+.snapshots {
+  max-inline-size: 28rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+}
+.snapshots li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-block: var(--space-2);
+  border-block-start: 1px solid var(--border);
+}
+.goal.field-panel {
+  display: grid;
+  gap: var(--space-3);
+  align-content: start;
+  justify-items: start;
+}
+.goal h2 {
+  font-size: var(--text-lg);
+}
+.goal .meter {
+  inline-size: 100%;
+}
+.goal-share {
+  font-family: var(--font-display);
+  font-size: var(--text-figure);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}

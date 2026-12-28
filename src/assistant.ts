@@ -17,8 +17,8 @@ export function answerQuestion(
   question: string,
   now = currentDay(state.preferences.timezone),
 ): string {
-  const { currency, locale } = state.preferences
-  const { tr, fmt, date, monthName } = createI18n(locale)
+  const { currency, locale, hideAmounts } = state.preferences
+  const { tr, fmt, date, monthName } = createI18n(locale, hideAmounts)
   const text = question
     .normalize('NFD')
     .replace(/\p{Diacritic}/gu, '')
@@ -39,6 +39,7 @@ export function answerQuestion(
   if (topic === 'goal') {
     // The goal has its own currency, which can differ from the primary one.
     const { goal } = state
+    if (!goal.targetMinor) return tr('No savings goal is set yet. Choose one in Settings.')
     const saved = buildWealthSnapshot(state, goal.currency, now).liquidGoalTotal
     return tr(
       'Your eligible liquid savings recorded for the goal are {saved}. The remaining gap is {remaining} by {date}. Unrealized gains and trading P/L are not counted as eligible liquid savings.',

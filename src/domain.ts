@@ -16,6 +16,11 @@ export interface Transaction {
   description: string
   account: string
   createdAt: string
+  /**
+   * The recurring payment this expense pays, so that the weekly amount does not count it twice. Empty means
+   * none. Missing means that the app decides.
+   */
+  recurringId?: string
 }
 export interface Budget {
   id: string
@@ -94,7 +99,13 @@ export interface WealthState {
   trades: Trade[]
   marketNotes: MarketNote[]
   wealthHistory: WealthHistorySnapshot[]
-  goal: { targetMinor: number; currency: Currency; deadline: string; startingMinor: number }
+  /** A target of zero means that no goal is set. */
+  goal: { name: string; targetMinor: number; currency: Currency; deadline: string; startingMinor: number }
+  /** Monthly answers behind the weekly amount. `startedOn` is empty until the first questions are answered. */
+  plan: { incomeMinor: number; savingMinor: number; currency: Currency; startedOn: string }
+  /** The weekly check. Dates are empty until the first one. */
+  review: { lastDoneOn: string; action: string }
+  backup: { lastOn: string }
   preferences: {
     currency: Currency
     locale: 'en' | 'fr'
@@ -103,9 +114,19 @@ export interface WealthState {
     email: string
     country: string
     timezone: string
+    hideAmounts: boolean
+    /** Shows the trading lab and the market journal. */
+    tradingLab: boolean
   }
 }
 export const STORAGE_KEY = 'wealth-os:v1'
+/** The language of the device, when the app has it. */
+export function deviceLocale(languages = globalThis.navigator?.languages ?? []): 'en' | 'fr' {
+  const known = languages
+    .map(code => code.slice(0, 2).toLowerCase())
+    .find(code => code === 'fr' || code === 'en')
+  return known === 'fr' ? 'fr' : 'en'
+}
 const DEVICE_TIMEZONE = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
 export const DEFAULT_STATE: WealthState = {
   schemaVersion: 1,
@@ -117,15 +138,20 @@ export const DEFAULT_STATE: WealthState = {
   trades: [],
   marketNotes: [],
   wealthHistory: [],
-  goal: { targetMinor: 5000000, currency: 'EUR', deadline: '2027-12-31', startingMinor: 0 },
+  goal: { name: '', targetMinor: 0, currency: 'EUR', deadline: '2027-12-31', startingMinor: 0 },
+  plan: { incomeMinor: 0, savingMinor: 0, currency: 'EUR', startedOn: '' },
+  review: { lastDoneOn: '', action: '' },
+  backup: { lastOn: '' },
   preferences: {
     currency: 'EUR',
-    locale: 'en',
+    locale: deviceLocale(),
     displayName: '',
     theme: 'system',
     email: '',
     country: '',
     timezone: DEVICE_TIMEZONE,
+    hideAmounts: false,
+    tradingLab: false,
   },
 }
 export const CATEGORIES = [
@@ -138,6 +164,7 @@ export const CATEGORIES = [
   'Restaurants',
   'Shopping',
   'Travel',
+  'Leisure',
   'Subscriptions',
   'Education',
   'Business',
@@ -417,26 +444,6 @@ export function monthlyCashFlow(s: WealthState, m: string, c: Currency) {
     savingsRate: income > 0 ? (income - expenses) / income : 0,
   }
 }
-export function budgetProgress(s: WealthState, m: string, c: Currency) {
-  return s.budgets
-    .filter(b => b.month === m && b.currency === c)
-    .map(b => {
-      const spent = sumMinor(
-        s.transactions
-          .filter(
-            t =>
-              t.kind === 'expense' && t.currency === c && t.category === b.category && t.date.startsWith(m),
-          )
-          .map(t => t.amountMinor),
-      )
-      return {
-        ...b,
-        spent,
-        remaining: b.limitMinor - spent,
-        ratio: b.limitMinor > 0 ? spent / b.limitMinor : 0,
-      }
-    })
-}
 /** Newest first. Entries of the same day keep the order they were added in, latest on top. */
 export function newestFirst(transactions: Transaction[]) {
   return [...transactions].sort(
@@ -537,7 +544,8 @@ export function validateState(input: unknown): WealthState {
       typeof r.description !== 'string' ||
       !r.description.trim() ||
       typeof r.category !== 'string' ||
-      typeof r.account !== 'string'
+      typeof r.account !== 'string' ||
+      !['string', 'undefined'].includes(typeof r.recurringId)
     )
       throw new Error('Invalid backup: malformed transaction')
   }
@@ -642,7 +650,9 @@ export function validateState(input: unknown): WealthState {
     )
       throw new Error('Invalid backup: malformed wealth history snapshot')
   }
-  const goal = record(v.goal, 'goal'),
+  const optionalDate = (x: unknown) => x === '' || validDate(x)
+  const amount = (x: unknown) => safeInt(x) && Number(x) >= 0
+  const goal: Record<string, unknown> = { name: '', ...record(v.goal, 'goal') },
     saved = record(v.preferences, 'preferences'),
     // Missing in data saved before these fields existed.
     prefs: Record<string, unknown> = {
@@ -651,8 +661,15 @@ export function validateState(input: unknown): WealthState {
       email: saved.email ?? DEFAULT_STATE.preferences.email,
       country: saved.country ?? DEFAULT_STATE.preferences.country,
       timezone: saved.timezone ?? DEFAULT_STATE.preferences.timezone,
-    }
+      hideAmounts: saved.hideAmounts ?? false,
+      // Someone who already journals trades keeps the lab. For anyone else it is off until switched on.
+      tradingLab: saved.tradingLab ?? (v.trades!.length > 0 || v.marketNotes!.length > 0),
+    },
+    plan = record(v.plan ?? { ...DEFAULT_STATE.plan, currency: saved.currency }, 'plan'),
+    review = record(v.review ?? DEFAULT_STATE.review, 'review'),
+    backup = record(v.backup ?? DEFAULT_STATE.backup, 'backup')
   if (
+    typeof goal.name !== 'string' ||
     !safeInt(goal.targetMinor) ||
     Number(goal.targetMinor) < 0 ||
     !safeInt(goal.startingMinor) ||
@@ -668,8 +685,28 @@ export function validateState(input: unknown): WealthState {
     !['system', 'light', 'dark'].includes(String(prefs.theme)) ||
     typeof prefs.email !== 'string' ||
     typeof prefs.country !== 'string' ||
-    typeof prefs.timezone !== 'string'
+    typeof prefs.timezone !== 'string' ||
+    typeof prefs.hideAmounts !== 'boolean' ||
+    typeof prefs.tradingLab !== 'boolean'
   )
     throw new Error('Invalid backup: malformed preferences')
-  return { ...v, wealthHistory: history, preferences: prefs } as unknown as WealthState
+  if (
+    !amount(plan.incomeMinor) ||
+    !amount(plan.savingMinor) ||
+    !validCurrency(plan.currency) ||
+    !optionalDate(plan.startedOn)
+  )
+    throw new Error('Invalid backup: malformed weekly plan')
+  if (!optionalDate(review.lastDoneOn) || typeof review.action !== 'string')
+    throw new Error('Invalid backup: malformed weekly check')
+  if (!optionalDate(backup.lastOn)) throw new Error('Invalid backup: malformed backup date')
+  return {
+    ...v,
+    wealthHistory: history,
+    goal,
+    plan,
+    review,
+    backup,
+    preferences: prefs,
+  } as unknown as WealthState
 }

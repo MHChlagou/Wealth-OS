@@ -3,9 +3,9 @@ import { Plus } from 'lucide-react'
 import { monthlyEquivalentMinor, type RecurringPayment, type WealthState } from '../domain'
 import type { Text } from '../i18n'
 import { I18nContext } from '../i18n-context'
-import type { RemoveRecord } from '../records'
+import type { OpenRecord } from '../records'
+import { nextDueOn } from '../schedule'
 import { Button, Switch } from '../ui/controls'
-import { DeleteButton } from '../ui/delete-button'
 import { Card, CardHead, EmptyState, Figures } from '../ui/display'
 import { DataTable, type Column } from '../ui/table'
 
@@ -19,14 +19,15 @@ const FREQUENCIES: Record<number, Text> = {
 
 export function Recurring({
   state,
-  onAdd,
+  today,
+  onOpen,
   onToggle,
-  onRemove,
 }: {
   state: WealthState
-  onAdd: () => void
+  /** YYYY-MM-DD */
+  today: string
+  onOpen: OpenRecord
   onToggle: (id: string) => void
-  onRemove: RemoveRecord
 }) {
   const { tr, label, fmt, date } = use(I18nContext)
   const currency = state.preferences.currency
@@ -50,7 +51,7 @@ export function Recurring({
       numeric: true,
       cell: item => fmt(monthlyEquivalentMinor(item), item.currency),
     },
-    { id: 'due', header: tr('Next due'), cell: item => date(item.nextDue) },
+    { id: 'due', header: tr('Next due'), cell: item => date(nextDueOn(item, today)) },
     {
       id: 'status',
       header: tr('Status'),
@@ -69,12 +70,6 @@ export function Recurring({
       role: 'figure',
       cell: item => fmt(item.amountMinor, item.currency),
     },
-    {
-      id: 'delete',
-      header: tr('Delete'),
-      role: 'action',
-      cell: item => <DeleteButton name={item.name} onClick={() => onRemove('recurring', item.id)} />,
-    },
   ]
   return (
     <div className="screen">
@@ -88,9 +83,9 @@ export function Recurring({
       <Card>
         <CardHead
           title={tr('Recurring bills & subscriptions')}
-          description={tr('Planned commitments, separate from posted transactions.')}
+          description={tr('Due dates move on by themselves after each payment.')}
         >
-          <Button variant="primary" onClick={onAdd}>
+          <Button variant="primary" onClick={() => onOpen('recurring')}>
             <Plus size={18} /> {tr('Add recurring item')}
           </Button>
         </CardHead>
@@ -99,16 +94,20 @@ export function Recurring({
             wide
             label={tr('Recurring bills & subscriptions')}
             columns={columns}
-            rows={[...state.recurring].sort((a, b) => a.nextDue.localeCompare(b.nextDue))}
+            rows={[...state.recurring].sort((a, b) => nextDueOn(a, today).localeCompare(nextDueOn(b, today)))}
             rowKey={item => item.id}
+            edit={{ name: item => item.name, onOpen: item => onOpen('recurring', item) }}
           />
         ) : (
-          <EmptyState title={tr('Nothing here yet')} text={tr('Add your first record to get started.')} />
+          <EmptyState
+            title={tr('Nothing here yet')}
+            text={tr('Add rent, subscriptions and bills so that they are set aside before you spend.')}
+          />
         )}
       </Card>
       <p className="fine-print">
         {tr(
-          'Recurring items are planning records only. They do not automatically create expenses or change cash balances. Update next due dates after each payment.',
+          'These payments are set aside before your weekly amount. When one shows up in your transactions, it is recognised and not counted twice.',
         )}
       </p>
     </div>

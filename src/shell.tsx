@@ -1,31 +1,17 @@
-import { use, useState, type ReactNode } from 'react'
-import { Download, Menu, Moon, ShieldCheck, Sun } from 'lucide-react'
+import { use, type ReactNode } from 'react'
+import { Eye, EyeOff, Plus, ShieldCheck } from 'lucide-react'
 import { I18nContext } from './i18n-context'
-import type { Text } from './i18n'
-import { NAV, NAV_GROUPS, TAB_BAR, type Page } from './navigation'
-import { Badge } from './ui/display'
-import { Button, IconButton, useIndicator } from './ui/controls'
-import { Dialog } from './ui/overlay'
-
-const DESCRIPTIONS: Partial<Record<Page, Text>> = {
-  overview: 'A clear view of your money, assets and financial activity.',
-  trading: 'Measure system performance. Keep research separate from real capital.',
-  account: 'These details identify your local Wealth OS workspace. No online account is created.',
-  markets: 'Record hypotheses and evidence, not signals.',
-}
+import { LAB_SECTION, MAIN_SECTIONS, sectionOf, tabsOf, TITLES, type Page, type Section } from './navigation'
+import { Button, IconButton, Tabs, useIndicator } from './ui/controls'
 
 function Brand() {
-  const { tr } = use(I18nContext)
   return (
     <div className="brand">
       <svg className="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
         <rect width="32" height="32" rx="9" />
         <path d="M7 10l4.5 12L16 13l4.5 9L25 8" />
       </svg>
-      <div>
-        <b>Wealth OS</b>
-        <small>{tr('Private workspace')}</small>
-      </div>
+      <b>Wealth OS</b>
     </div>
   )
 }
@@ -33,76 +19,78 @@ function Brand() {
 const placeMarker = (item: HTMLElement, marker: HTMLElement) => {
   marker.style.transform = `translateY(${item.offsetTop}px)`
 }
-function NavList({ page, onNavigate }: { page: Page; onNavigate: (page: Page) => void }) {
+function SideNav({
+  sections,
+  current,
+  onNavigate,
+}: {
+  sections: Section[]
+  current: Page
+  onNavigate: (page: Page) => void
+}) {
   const { tr } = use(I18nContext)
-  const { container, indicator } = useIndicator<HTMLElement>(page, placeMarker)
+  const { container, indicator } = useIndicator<HTMLElement>(current, placeMarker)
   return (
     <nav className="nav" aria-label={tr('Main navigation')} ref={container}>
       <span className="nav-marker" ref={indicator} aria-hidden="true" />
-      {NAV_GROUPS.map(group => (
-        <div key={group} role="group" aria-label={tr(group)}>
-          <p aria-hidden="true">{tr(group)}</p>
-          {NAV.filter(item => item.group === group).map(({ id, label, icon: Icon }) => (
-            <button
-              key={id}
-              type="button"
-              className="nav-item"
-              data-selected={page === id}
-              aria-current={page === id ? 'page' : undefined}
-              onClick={() => onNavigate(id)}
-            >
-              <Icon size={18} />
-              {tr(label)}
-              {id === 'trading' && <Badge>{tr('LAB')}</Badge>}
-            </button>
-          ))}
-        </div>
+      {sections.map(({ id, label, icon: Icon }) => (
+        <button
+          key={id}
+          type="button"
+          className="nav-item"
+          data-selected={current === id}
+          aria-current={current === id ? 'page' : undefined}
+          onClick={() => onNavigate(id)}
+        >
+          <Icon size={20} />
+          {tr(label)}
+        </button>
       ))}
     </nav>
   )
 }
 
-function StorageNote() {
-  const { tr } = use(I18nContext)
-  return (
-    <div className="storage-note">
-      <ShieldCheck size={18} />
-      <p>
-        <b>{tr('Local-first storage')}</b>
-        {tr('No bank or broker connection')}
-        <small>WEALTH OS · 0.1.0</small>
-      </p>
-    </div>
-  )
-}
-
 export function Shell({
   page,
-  theme,
   initial,
   today,
+  hideAmounts,
+  hasLab,
+  isExample,
   onNavigate,
-  onToggleTheme,
-  onExport,
+  onAdd,
+  onToggleAmounts,
+  onLeaveExample,
   children,
 }: {
   page: Page
-  theme: 'light' | 'dark'
   initial: string
   /** YYYY-MM-DD */
   today: string
+  hideAmounts: boolean
+  hasLab: boolean
+  isExample: boolean
   onNavigate: (page: Page) => void
-  onToggleTheme: () => void
-  onExport: () => void
+  onAdd: () => void
+  onToggleAmounts: () => void
+  onLeaveExample: () => void
   children: ReactNode
 }) {
-  const { tr, intlLocale } = use(I18nContext)
-  const [menuOpen, setMenuOpen] = useState(false)
-  const title = NAV.find(item => item.id === page)?.label ?? 'Overview'
-  const navigate = (next: Page) => {
-    setMenuOpen(false)
-    onNavigate(next)
-  }
+  const { tr, day } = use(I18nContext)
+  const current = sectionOf(page)
+  const title = TITLES[page]
+  const tabs = tabsOf(page)
+  const TabIcon = (section: Section) => (
+    <button
+      key={section.id}
+      type="button"
+      aria-current={current === section.id ? 'page' : undefined}
+      onClick={() => onNavigate(section.id)}
+    >
+      <section.icon size={22} />
+      {tr(section.label)}
+    </button>
+  )
   return (
     <div className="app">
       <a className="skip-link" href="#content">
@@ -110,79 +98,68 @@ export function Shell({
       </a>
       <aside className="sidebar">
         <Brand />
-        <NavList page={page} onNavigate={navigate} />
-        <StorageNote />
+        <Button variant="primary" onClick={onAdd}>
+          <Plus size={20} /> {tr('Add')}
+        </Button>
+        <SideNav
+          sections={hasLab ? [...MAIN_SECTIONS, LAB_SECTION] : MAIN_SECTIONS}
+          current={current}
+          onNavigate={onNavigate}
+        />
+        <p className="storage-note">
+          <ShieldCheck size={18} />
+          {tr('Kept on this device. No bank connection.')}
+        </p>
       </aside>
       <header className="topbar">
         <Brand />
-        <time dateTime={today}>
-          {new Date(today).toLocaleDateString(intlLocale, {
-            day: 'numeric',
-            month: 'long',
-            year: 'numeric',
-            timeZone: 'UTC',
-          })}
-        </time>
-        <Button className="topbar-export" aria-label={tr('Export backup')} onClick={onExport}>
-          <Download size={18} />
-          <span>{tr('Export backup')}</span>
-        </Button>
+        <time dateTime={today}>{day(today)}</time>
         <IconButton
-          label={tr(theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme')}
-          onClick={onToggleTheme}
+          label={tr(hideAmounts ? 'Show amounts' : 'Hide amounts')}
+          aria-pressed={hideAmounts}
+          onClick={onToggleAmounts}
         >
-          {theme === 'dark' ? <Sun size={20} /> : <Moon size={20} />}
+          {hideAmounts ? <EyeOff size={20} /> : <Eye size={20} />}
         </IconButton>
         <button
           type="button"
           className="avatar"
           aria-label={tr('My account')}
-          onClick={() => navigate('account')}
+          onClick={() => onNavigate('account')}
         >
           <span>{initial}</span>
         </button>
       </header>
       <main id="content" tabIndex={-1}>
-        <div className="page-heading">
-          <h1>{tr(title)}</h1>
-          <p>{tr(DESCRIPTIONS[page] ?? 'Manage your financial data with transparent records.')}</p>
-        </div>
+        {isExample && (
+          <div className="alert example-note">
+            <p>{tr('This is an example with invented figures. Nothing you do here is saved.')}</p>
+            <Button variant="ghost" onClick={onLeaveExample}>
+              {tr('Use my own figures')}
+            </Button>
+          </div>
+        )}
+        {title && <h1 className="page-title">{tr(title)}</h1>}
+        {tabs && (
+          <div className="page-tabs">
+            <Tabs
+              label={title ? tr(title) : ''}
+              tabs={tabs.pages.map(item => ({ id: item.id, label: tr(item.label) }))}
+              selected={page}
+              onSelect={onNavigate}
+            />
+          </div>
+        )}
         {children}
-        <footer className="page-footer">
-          <span>{tr('WEALTH OS · LOCAL-FIRST FINANCIAL WORKSPACE')}</span>
-          <span>{tr('Educational analytics · Not investment advice')}</span>
-        </footer>
       </main>
       <nav className="tabbar" aria-label={tr('Shortcuts')}>
-        {TAB_BAR.map(({ id, label }) => {
-          const Icon = NAV.find(item => item.id === id)?.icon ?? Menu
-          return (
-            <button
-              key={id}
-              type="button"
-              aria-current={page === id ? 'page' : undefined}
-              onClick={() => navigate(id)}
-            >
-              <Icon size={22} />
-              {tr(label)}
-            </button>
-          )
-        })}
-        <button type="button" aria-haspopup="dialog" onClick={() => setMenuOpen(true)}>
-          <Menu size={22} />
-          {tr('Menu')}
+        {MAIN_SECTIONS.slice(0, 2).map(TabIcon)}
+        <button type="button" className="tabbar-add" onClick={onAdd}>
+          <Plus size={24} />
+          {tr('Add')}
         </button>
+        {MAIN_SECTIONS.slice(2).map(TabIcon)}
       </nav>
-      <Dialog
-        drawer
-        open={menuOpen}
-        onClose={() => setMenuOpen(false)}
-        title="Wealth OS"
-        closeLabel={tr('Close')}
-      >
-        <NavList page={page} onNavigate={navigate} />
-        <StorageNote />
-      </Dialog>
     </div>
   )
 }

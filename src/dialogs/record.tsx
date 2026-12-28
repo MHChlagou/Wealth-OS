@@ -1,61 +1,140 @@
 import { use, useId, useState, type FormEvent, type ReactNode } from 'react'
+import { Trash2 } from 'lucide-react'
+import { guessCategory } from '../categorize'
 import {
   ASSET_CLASSES,
   CATEGORIES,
   makeId,
-  toMinor,
   type AssetClass,
   type Currency,
   type MarketNote,
   type Trade,
   type Transaction,
+  type WealthState,
 } from '../domain'
 import type { Text } from '../i18n'
 import { I18nContext } from '../i18n-context'
-import type { SaveRecord } from '../records'
+import type { RecordKey, RecordOf, RecordType, RemoveRecord, SaveRecord } from '../records'
 import { Button, Checkbox, Field } from '../ui/controls'
-import { FieldGrid, MoneyField, SelectField, TextField } from '../ui/fields'
+import { FieldGrid, minorFrom, MoneyField, SelectField, TextField } from '../ui/fields'
 import { Dialog } from '../ui/overlay'
 
-export type RecordType = 'transaction' | 'asset' | 'liability' | 'budget' | 'trade' | 'note' | 'recurring'
-type FormProps = { formId: string; currency: Currency; today: string; onSave: SaveRecord }
-
-const FORMS: Record<RecordType, { title: Text; Form: (props: FormProps) => ReactNode }> = {
-  transaction: { title: 'Add transaction', Form: TransactionForm },
-  asset: { title: 'Add asset', Form: AssetForm },
-  liability: { title: 'Add liability', Form: LiabilityForm },
-  budget: { title: 'Create monthly budget', Form: BudgetForm },
-  trade: { title: 'Record closed trade', Form: TradeForm },
-  note: { title: 'New market hypothesis', Form: NoteForm },
-  recurring: { title: 'Add recurring payment', Form: RecurringForm },
-}
-
-export function RecordDialog({
-  type,
-  open,
-  currency,
-  today,
-  onSave,
-  onClose,
-}: {
-  type: RecordType
-  open: boolean
+type FormProps<Saved> = {
+  formId: string
+  state: WealthState
+  /** The currency of a new record. A saved one keeps its own. */
   currency: Currency
   today: string
+  record?: Saved
   onSave: SaveRecord
+}
+type Forms = {
+  [Type in RecordType]: {
+    key: RecordKey
+    add: Text
+    edit: Text
+    name: (record: RecordOf<Type>) => string
+    Form: (props: FormProps<RecordOf<Type>>) => ReactNode
+  }
+}
+const FORMS: Forms = {
+  transaction: {
+    key: 'transactions',
+    add: 'Add transaction',
+    edit: 'Edit transaction',
+    name: record => record.description,
+    Form: TransactionForm,
+  },
+  asset: {
+    key: 'assets',
+    add: 'Add asset',
+    edit: 'Edit asset',
+    name: record => record.name,
+    Form: AssetForm,
+  },
+  liability: {
+    key: 'liabilities',
+    add: 'Add liability',
+    edit: 'Edit liability',
+    name: record => record.name,
+    Form: LiabilityForm,
+  },
+  budget: {
+    key: 'budgets',
+    add: 'Set a monthly limit',
+    edit: 'Edit monthly limit',
+    name: record => record.category,
+    Form: BudgetForm,
+  },
+  trade: {
+    key: 'trades',
+    add: 'Record closed trade',
+    edit: 'Edit trade',
+    name: record => record.symbol,
+    Form: TradeForm,
+  },
+  note: {
+    key: 'marketNotes',
+    add: 'New market hypothesis',
+    edit: 'Edit market hypothesis',
+    name: record => record.symbol,
+    Form: NoteForm,
+  },
+  recurring: {
+    key: 'recurring',
+    add: 'Add recurring payment',
+    edit: 'Edit recurring payment',
+    name: record => record.name,
+    Form: RecurringForm,
+  },
+}
+
+export type RecordRequest = { type: RecordType; record?: RecordOf<RecordType> }
+export function RecordDialog({
+  request,
+  open,
+  state,
+  today,
+  onSave,
+  onRemove,
+  onClose,
+}: {
+  request: RecordRequest
+  open: boolean
+  state: WealthState
+  today: string
+  onSave: SaveRecord
+  onRemove: RemoveRecord
   onClose: () => void
 }) {
-  const { tr } = use(I18nContext)
+  const { tr, label } = use(I18nContext)
   const formId = useId()
-  const { title, Form } = FORMS[type]
+  const { type, record } = request
+  // The request pairs a type with its own record, which the lookup by type cannot express.
+  const { key, add, edit, name, Form } = FORMS[type] as unknown as Omit<Forms['asset'], 'name' | 'Form'> & {
+    name: (record: RecordRequest['record']) => string
+    Form: (props: FormProps<RecordRequest['record']>) => ReactNode
+  }
   return (
     <Dialog
       open={open}
       onClose={onClose}
-      title={tr(title)}
+      title={tr(record ? edit : add)}
       closeLabel={tr('Close')}
       footer={
         <>
+          {record && (
+            <Button
+              variant="ghost"
+              className="dialog-remove"
+              onClick={() => {
+                onRemove(key, record.id, label(name(record)))
+                onClose()
+              }}
+            >
+              <Trash2 size={18} /> {tr('Delete')}
+            </Button>
+          )}
           <Button onClick={onClose}>{tr('Cancel')}</Button>
           <Button variant="primary" type="submit" form={formId}>
             {tr('Save record')}
@@ -63,7 +142,14 @@ export function RecordDialog({
         </>
       }
     >
-      <Form formId={formId} currency={currency} today={today} onSave={onSave} />
+      <Form
+        formId={formId}
+        state={state}
+        currency={(record && 'currency' in record && record.currency) || state.preferences.currency}
+        today={today}
+        record={record}
+        onSave={onSave}
+      />
     </Dialog>
   )
 }
@@ -90,40 +176,61 @@ function RecordForm({ id, save, children }: { id: string; save: () => boolean; c
 
 function CategoryField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
   const { tr, label } = use(I18nContext)
+  // Imports can bring categories that are not in the list. Opening such a record must not change it.
+  const categories = CATEGORIES.includes(value) ? CATEGORIES : [value, ...CATEGORIES]
   return (
     <SelectField
       label={tr('Category')}
       value={value}
-      options={CATEGORIES.map(category => ({ value: category, label: label(category) }))}
+      options={categories.map(category => ({ value: category, label: label(category) }))}
       onChange={onChange}
     />
   )
 }
 
-function TransactionForm({ formId, currency, today, onSave }: FormProps) {
-  const { tr } = use(I18nContext)
-  const [kind, setKind] = useState<Transaction['kind']>('expense')
-  const [date, setDate] = useState(today)
-  const [amount, setAmount] = useState('')
-  const [category, setCategory] = useState(CATEGORIES[0])
-  const [description, setDescription] = useState('')
-  const [account, setAccount] = useState<string>(() => tr('Main account'))
+const AUTOMATIC = 'automatic'
+function TransactionForm({ formId, state, currency, today, record, onSave }: FormProps<Transaction>) {
+  const { tr, amountText } = use(I18nContext)
+  const [kind, setKind] = useState<Transaction['kind']>(record?.kind ?? 'expense')
+  const [date, setDate] = useState(record?.date ?? today)
+  const [amount, setAmount] = useState(record ? amountText(record.amountMinor, currency) : '')
+  const [pickedCategory, setPickedCategory] = useState(record?.category)
+  const [description, setDescription] = useState(record?.description ?? '')
+  const [account, setAccount] = useState<string>(
+    () => record?.account ?? state.transactions[0]?.account ?? tr('Main account'),
+  )
+  const [recurringId, setRecurringId] = useState(record?.recurringId ?? AUTOMATIC)
+  const category = pickedCategory ?? guessCategory(description, kind, state.transactions)
+  const bills = state.recurring.filter(item => item.currency === currency)
   const save = () => {
-    if (!description.trim() || Number(amount) <= 0) return false
+    const amountMinor = minorFrom(amount, currency)
+    if (!description.trim() || !(amountMinor > 0)) return false
+    const { recurringId: _, ...saved } = record ?? { id: makeId(), createdAt: new Date().toISOString() }
     return onSave('transactions', {
-      id: makeId(),
+      ...saved,
       date,
       kind,
-      amountMinor: toMinor(Number(amount), currency),
+      amountMinor,
       currency,
       category,
       description: description.trim().slice(0, 120),
       account: account.slice(0, 60),
-      createdAt: new Date().toISOString(),
+      ...(kind === 'expense' && recurringId !== AUTOMATIC ? { recurringId } : {}),
     })
   }
   return (
     <RecordForm id={formId} save={save}>
+      <TextField
+        label={tr('Description')}
+        value={description}
+        onChange={setDescription}
+        maxLength={120}
+        autoComplete="off"
+        required
+      />
+      <MoneyField label={tr('Amount')} currency={currency} value={amount} onChange={setAmount} required />
+      <CategoryField value={category} onChange={setPickedCategory} />
+      <TextField label={tr('Date')} type="date" value={date} onChange={setDate} required />
       <SelectField
         label={tr('Type')}
         value={kind}
@@ -134,51 +241,52 @@ function TransactionForm({ formId, currency, today, onSave }: FormProps) {
         ]}
         onChange={setKind}
       />
-      <TextField label={tr('Date')} type="date" value={date} onChange={setDate} required />
-      <MoneyField
-        label={tr('Amount')}
-        currency={currency}
-        positive
-        value={amount}
-        onChange={setAmount}
-        required
-      />
-      <CategoryField value={category} onChange={setCategory} />
-      <TextField
-        label={tr('Description')}
-        value={description}
-        onChange={setDescription}
-        maxLength={120}
-        required
-      />
-      <TextField label={tr('Account')} value={account} onChange={setAccount} />
+      <TextField label={tr('Account')} value={account} onChange={setAccount} maxLength={60} />
+      {kind === 'expense' && bills.length > 0 && (
+        <div className="field-wide">
+          <SelectField
+            label={tr('Pays a recurring payment')}
+            hint={tr('A bill is already taken off your weekly amount, so its payment is not counted again.')}
+            value={recurringId}
+            options={[
+              { value: AUTOMATIC, label: tr('Decide automatically') },
+              { value: '', label: tr('No, count it as spending') },
+              ...bills.map(item => ({ value: item.id, label: item.name })),
+            ]}
+            onChange={setRecurringId}
+          />
+        </div>
+      )}
     </RecordForm>
   )
 }
 
-function AssetForm({ formId, currency, today, onSave }: FormProps) {
-  const { tr, title } = use(I18nContext)
-  const [name, setName] = useState('')
-  const [symbol, setSymbol] = useState('')
-  const [assetClass, setAssetClass] = useState<AssetClass>('savings')
-  const [quantity, setQuantity] = useState('1')
-  const [marketValue, setMarketValue] = useState('')
-  const [costBasis, setCostBasis] = useState('')
-  const [date, setDate] = useState(today)
-  const [countsTowardGoal, setCountsTowardGoal] = useState(false)
+/** Cash has no quantity and no gain: it is worth what it is. */
+const isCash = (assetClass: AssetClass) => assetClass === 'cash' || assetClass === 'savings'
+function AssetForm({ formId, currency, today, record, onSave }: FormProps<RecordOf<'asset'>>) {
+  const { tr, title, amountText } = use(I18nContext)
+  const [name, setName] = useState(record?.name ?? '')
+  const [symbol, setSymbol] = useState(record?.symbol ?? '')
+  const [assetClass, setAssetClass] = useState<AssetClass>(record?.assetClass ?? 'savings')
+  const [quantity, setQuantity] = useState(String(record?.quantity ?? 1))
+  const [marketValue, setMarketValue] = useState(record ? amountText(record.marketValueMinor, currency) : '')
+  const [costBasis, setCostBasis] = useState(record ? amountText(record.costBasisMinor, currency) : '')
+  const [date, setDate] = useState(record?.valuationDate ?? today)
+  const [countsTowardGoal, setCountsTowardGoal] = useState(record?.includeInLiquidGoal ?? false)
+  const cash = isCash(assetClass)
   const save = () => {
-    const units = Number(quantity)
-    const amounts = [Number(marketValue), Number(costBasis)]
-    if (!name.trim() || amounts.some(value => value < 0) || !Number.isFinite(units) || units <= 0)
-      return false
+    const units = cash ? 1 : Number(quantity)
+    const value = minorFrom(marketValue, currency)
+    const cost = cash ? value : costBasis.trim() ? minorFrom(costBasis, currency) : value
+    if (!name.trim() || !(value >= 0) || !(cost >= 0) || !Number.isFinite(units) || units <= 0) return false
     return onSave('assets', {
-      id: makeId(),
-      name: name.slice(0, 80),
-      symbol: symbol.toUpperCase().slice(0, 20),
+      id: record?.id ?? makeId(),
+      name: name.trim().slice(0, 80),
+      symbol: cash ? '' : symbol.toUpperCase().slice(0, 20),
       assetClass,
       quantity: units,
-      costBasisMinor: toMinor(amounts[1], currency),
-      marketValueMinor: toMinor(amounts[0], currency),
+      costBasisMinor: cost,
+      marketValueMinor: value,
       currency,
       valuationDate: date,
       includeInLiquidGoal: countsTowardGoal,
@@ -186,70 +294,84 @@ function AssetForm({ formId, currency, today, onSave }: FormProps) {
   }
   return (
     <RecordForm id={formId} save={save}>
-      <TextField label={tr('Asset name')} value={name} onChange={setName} required />
-      <TextField label={tr('Symbol')} value={symbol} onChange={setSymbol} />
+      <TextField label={tr('Asset name')} value={name} onChange={setName} maxLength={80} required />
       <SelectField
         label={tr('Asset class')}
         value={assetClass}
         options={ASSET_CLASSES.map(value => ({ value, label: title(value) }))}
         onChange={setAssetClass}
       />
-      <TextField
-        label={tr('Quantity')}
-        type="number"
-        min="0.00000001"
-        step="any"
-        value={quantity}
-        onChange={setQuantity}
-        required
-      />
       <MoneyField
         label={tr('Current value')}
         currency={currency}
         value={marketValue}
-        onChange={setMarketValue}
-        required
-      />
-      <MoneyField
-        label={tr('Cost basis')}
-        currency={currency}
-        value={costBasis}
-        onChange={setCostBasis}
+        onChange={text => {
+          setMarketValue(text)
+          // A new value is today's value until another date is chosen.
+          setDate(today)
+        }}
         required
       />
       <TextField label={tr('Valuation date')} type="date" value={date} onChange={setDate} required />
-      <Checkbox
-        label={tr('Include as liquid goal savings (cash / eligible savings only)')}
-        checked={countsTowardGoal}
-        onChange={event => setCountsTowardGoal(event.target.checked)}
-      />
+      {!cash && (
+        <>
+          <MoneyField
+            label={tr('Cost basis')}
+            hint={tr('What you paid. Leave empty to use the current value.')}
+            currency={currency}
+            value={costBasis}
+            onChange={setCostBasis}
+          />
+          <TextField
+            label={tr('Quantity')}
+            type="number"
+            min="0.00000001"
+            step="any"
+            value={quantity}
+            onChange={setQuantity}
+            required
+          />
+          <TextField label={tr('Symbol')} value={symbol} onChange={setSymbol} maxLength={20} />
+        </>
+      )}
+      <div className="field-wide">
+        <Checkbox
+          label={tr('Count this money toward my savings goal')}
+          checked={countsTowardGoal}
+          onChange={event => setCountsTowardGoal(event.target.checked)}
+        />
+      </div>
     </RecordForm>
   )
 }
 
-function LiabilityForm({ formId, currency, today, onSave }: FormProps) {
-  const { tr } = use(I18nContext)
-  const [name, setName] = useState('')
-  const [balance, setBalance] = useState('')
-  const [date, setDate] = useState(today)
+function LiabilityForm({ formId, currency, today, record, onSave }: FormProps<RecordOf<'liability'>>) {
+  const { tr, amountText } = use(I18nContext)
+  const [name, setName] = useState(record?.name ?? '')
+  const [balance, setBalance] = useState(record ? amountText(record.balanceMinor, currency) : '')
+  const [date, setDate] = useState(record?.updatedAt ?? today)
   const save = () => {
-    if (!name.trim() || Number(balance) < 0) return false
+    const balanceMinor = minorFrom(balance, currency)
+    if (!name.trim() || !(balanceMinor >= 0)) return false
     return onSave('liabilities', {
-      id: makeId(),
-      name: name.slice(0, 80),
-      balanceMinor: toMinor(Number(balance), currency),
+      id: record?.id ?? makeId(),
+      name: name.trim().slice(0, 80),
+      balanceMinor,
       currency,
       updatedAt: date,
     })
   }
   return (
     <RecordForm id={formId} save={save}>
-      <TextField label={tr('Liability name')} value={name} onChange={setName} required />
+      <TextField label={tr('Liability name')} value={name} onChange={setName} maxLength={80} required />
       <MoneyField
         label={tr('Outstanding balance')}
         currency={currency}
         value={balance}
-        onChange={setBalance}
+        onChange={text => {
+          setBalance(text)
+          setDate(today)
+        }}
         required
       />
       <TextField label={tr('Updated date')} type="date" value={date} onChange={setDate} required />
@@ -257,26 +379,33 @@ function LiabilityForm({ formId, currency, today, onSave }: FormProps) {
   )
 }
 
-function BudgetForm({ formId, currency, today, onSave }: FormProps) {
-  const { tr } = use(I18nContext)
-  const [month, setMonth] = useState(today.slice(0, 7))
-  const [category, setCategory] = useState(CATEGORIES[0])
-  const [limit, setLimit] = useState('')
+function BudgetForm({ formId, currency, today, record, onSave }: FormProps<RecordOf<'budget'>>) {
+  const { tr, amountText } = use(I18nContext)
+  const currentMonth = today.slice(0, 7)
+  const [month, setMonth] = useState(record && record.month > currentMonth ? record.month : currentMonth)
+  const [category, setCategory] = useState(record?.category ?? 'Groceries')
+  const [limit, setLimit] = useState(record ? amountText(record.limitMinor, currency) : '')
   const save = () => {
-    if (Number(limit) <= 0) return false
-    return onSave('budgets', {
-      id: makeId(),
-      month,
-      category,
-      limitMinor: toMinor(Number(limit), currency),
-      currency,
-    })
+    const limitMinor = minorFrom(limit, currency)
+    if (!(limitMinor > 0)) return false
+    // A change from a later month is a new row: past months keep the limit they had.
+    const id = record?.month === month ? record.id : makeId()
+    return onSave('budgets', { id, month, category, limitMinor, currency })
   }
   return (
     <RecordForm id={formId} save={save}>
+      <CategoryField value={category} onChange={setCategory} />
+      <MoneyField
+        label={tr('Limit per month')}
+        currency={currency}
+        value={limit}
+        onChange={setLimit}
+        required
+      />
       {/* Browsers without a month picker show a text field, so the format is checked too. */}
       <TextField
-        label={tr('Month')}
+        label={tr('From')}
+        hint={tr('It applies every month from then on, until you change it.')}
         type="month"
         pattern="\d{4}-(0[1-9]|1[0-2])"
         placeholder="2027-01"
@@ -284,47 +413,49 @@ function BudgetForm({ formId, currency, today, onSave }: FormProps) {
         onChange={setMonth}
         required
       />
-      <CategoryField value={category} onChange={setCategory} />
-      <MoneyField
-        label={tr('Limit')}
-        currency={currency}
-        positive
-        value={limit}
-        onChange={setLimit}
-        required
-      />
     </RecordForm>
   )
 }
 
-function TradeForm({ formId, currency, today, onSave }: FormProps) {
-  const { tr } = use(I18nContext)
-  const [date, setDate] = useState(today)
-  const [symbol, setSymbol] = useState('')
-  const [strategy, setStrategy] = useState('')
-  const [side, setSide] = useState<Trade['side']>('buy')
-  const [profit, setProfit] = useState('')
-  const [fees, setFees] = useState('')
-  const [environment, setEnvironment] = useState<Trade['environment']>('backtest')
+function TradeForm({ formId, currency, today, record, onSave }: FormProps<Trade>) {
+  const { tr, amountText } = use(I18nContext)
+  const [date, setDate] = useState(record?.date ?? today)
+  const [symbol, setSymbol] = useState(record?.symbol ?? '')
+  const [strategy, setStrategy] = useState(record?.strategy ?? '')
+  const [side, setSide] = useState<Trade['side']>(record?.side ?? 'buy')
+  const [profit, setProfit] = useState(record ? amountText(record.pnlMinor, currency) : '')
+  const [fees, setFees] = useState(record ? amountText(record.feesMinor, currency) : '')
+  const [environment, setEnvironment] = useState<Trade['environment']>(record?.environment ?? 'backtest')
   const save = () => {
-    if (!symbol.trim() || !Number.isFinite(Number(profit))) return false
+    const pnlMinor = minorFrom(profit, currency)
+    const feesMinor = fees.trim() ? minorFrom(fees, currency) : 0
+    if (!symbol.trim() || Number.isNaN(pnlMinor) || !(feesMinor >= 0)) return false
     return onSave('trades', {
-      id: makeId(),
+      id: record?.id ?? makeId(),
       date,
-      symbol: symbol.toUpperCase().slice(0, 30),
-      strategy: strategy || 'Unspecified',
+      symbol: symbol.trim().toUpperCase().slice(0, 30),
+      strategy: strategy.trim() || 'Unspecified',
       side,
-      pnlMinor: toMinor(Number(profit), currency),
-      feesMinor: toMinor(Number(fees || 0), currency),
+      pnlMinor,
+      feesMinor,
       currency,
       environment,
     })
   }
   return (
     <RecordForm id={formId} save={save}>
-      <TextField label={tr('Date')} type="date" value={date} onChange={setDate} required />
       <TextField label={tr('Symbol')} value={symbol} onChange={setSymbol} required />
-      <TextField label={tr('Strategy')} value={strategy} onChange={setStrategy} />
+      <TextField label={tr('Date')} type="date" value={date} onChange={setDate} required />
+      <SelectField
+        label={tr('Environment')}
+        value={environment}
+        options={[
+          { value: 'backtest', label: tr('Backtest') },
+          { value: 'paper', label: tr('Paper') },
+          { value: 'live', label: tr('Live') },
+        ]}
+        onChange={setEnvironment}
+      />
       <SelectField
         label={tr('Side')}
         value={side}
@@ -343,38 +474,31 @@ function TradeForm({ formId, currency, today, onSave }: FormProps) {
         required
       />
       <MoneyField label={tr('Fees')} currency={currency} value={fees} onChange={setFees} />
-      <SelectField
-        label={tr('Environment')}
-        value={environment}
-        options={[
-          { value: 'backtest', label: tr('Backtest') },
-          { value: 'paper', label: tr('Paper') },
-          { value: 'live', label: tr('Live') },
-        ]}
-        onChange={setEnvironment}
-      />
+      <TextField label={tr('Strategy')} value={strategy} onChange={setStrategy} />
     </RecordForm>
   )
 }
 
-function RecurringForm({ formId, currency, today, onSave }: FormProps) {
-  const { tr } = use(I18nContext)
-  const [name, setName] = useState('')
-  const [amount, setAmount] = useState('')
-  const [category, setCategory] = useState(CATEGORIES[0])
-  const [intervalMonths, setIntervalMonths] = useState(1)
-  const [nextDue, setNextDue] = useState(today)
+function RecurringForm({ formId, currency, today, record, onSave }: FormProps<RecordOf<'recurring'>>) {
+  const { tr, amountText } = use(I18nContext)
+  const [name, setName] = useState(record?.name ?? '')
+  const [amount, setAmount] = useState(record ? amountText(record.amountMinor, currency) : '')
+  const [pickedCategory, setPickedCategory] = useState(record?.category)
+  const [intervalMonths, setIntervalMonths] = useState(record?.intervalMonths ?? 1)
+  const [nextDue, setNextDue] = useState(record?.nextDue ?? today)
+  const category = pickedCategory ?? guessCategory(name, 'expense', [])
   const save = () => {
-    if (!name.trim() || Number(amount) <= 0) return false
+    const amountMinor = minorFrom(amount, currency)
+    if (!name.trim() || !(amountMinor > 0)) return false
     return onSave('recurring', {
-      id: makeId(),
+      id: record?.id ?? makeId(),
       name: name.trim().slice(0, 80),
-      amountMinor: toMinor(Number(amount), currency),
+      amountMinor,
       currency,
       category,
       intervalMonths,
       nextDue,
-      active: true,
+      active: record?.active ?? true,
     })
   }
   return (
@@ -390,12 +514,10 @@ function RecurringForm({ formId, currency, today, onSave }: FormProps) {
       <MoneyField
         label={tr('Amount per occurrence')}
         currency={currency}
-        positive
         value={amount}
         onChange={setAmount}
         required
       />
-      <CategoryField value={category} onChange={setCategory} />
       <SelectField
         label={tr('Billing frequency')}
         value={intervalMonths}
@@ -408,23 +530,32 @@ function RecurringForm({ formId, currency, today, onSave }: FormProps) {
         ]}
         onChange={setIntervalMonths}
       />
-      <TextField label={tr('Next due date')} type="date" value={nextDue} onChange={setNextDue} required />
+      <TextField
+        label={tr('A due date')}
+        hint={tr('Later dates follow by themselves.')}
+        type="date"
+        value={nextDue}
+        onChange={setNextDue}
+        required
+      />
+      <CategoryField value={category} onChange={setPickedCategory} />
     </RecordForm>
   )
 }
 
 const HORIZONS = ['15m', '1H', '4H', '1D', '1W', '1M']
-function NoteForm({ formId, today, onSave }: FormProps) {
+function NoteForm({ formId, today, record, onSave }: FormProps<MarketNote>) {
   const { tr } = use(I18nContext)
-  const [symbol, setSymbol] = useState('')
-  const [bias, setBias] = useState<MarketNote['bias']>('neutral')
-  const [horizon, setHorizon] = useState('1D')
-  const [thesis, setThesis] = useState('')
+  const [symbol, setSymbol] = useState(record?.symbol ?? '')
+  const [bias, setBias] = useState<MarketNote['bias']>(record?.bias ?? 'neutral')
+  const [horizon, setHorizon] = useState(record?.horizon ?? '1D')
+  const [thesis, setThesis] = useState(record?.thesis ?? '')
+  const horizons = HORIZONS.includes(horizon) ? HORIZONS : [horizon, ...HORIZONS]
   const save = () => {
     if (!symbol.trim() || !thesis.trim()) return false
     return onSave('marketNotes', {
-      id: makeId(),
-      symbol: symbol.toUpperCase().slice(0, 20),
+      id: record?.id ?? makeId(),
+      symbol: symbol.trim().toUpperCase().slice(0, 20),
       thesis: thesis.slice(0, 1200),
       bias,
       horizon,
@@ -447,7 +578,7 @@ function NoteForm({ formId, today, onSave }: FormProps) {
       <SelectField
         label={tr('Time horizon')}
         value={horizon}
-        options={HORIZONS.map(value => ({ value, label: value }))}
+        options={horizons.map(value => ({ value, label: value }))}
         onChange={setHorizon}
       />
       <div className="field-wide">

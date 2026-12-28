@@ -1,7 +1,6 @@
-import { useSyncExternalStore } from 'react'
 import type { ThemePreference } from './domain'
 
-const THEME_COLORS = { light: '#f6f8f7', dark: '#0a0f0d' }
+const THEME_COLORS = { light: '#ffffff', dark: '#0a1d16' }
 
 export function resolveTheme(preference: ThemePreference, systemPrefersLight: boolean): 'light' | 'dark' {
   if (preference !== 'system') return preference
@@ -20,11 +19,3 @@ export function followTheme(preference: ThemePreference): () => void {
   system.addEventListener('change', apply)
   return () => system.removeEventListener('change', apply)
 }
-
-const lightQuery = () => matchMedia('(prefers-color-scheme: light)')
-const subscribe = (onChange: () => void) => {
-  const query = lightQuery()
-  query.addEventListener('change', onChange)
-  return () => query.removeEventListener('change', onChange)
-}
-export const usePrefersLight = () => useSyncExternalStore(subscribe, () => lightQuery().matches)
