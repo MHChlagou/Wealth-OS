@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { describe, it, expect } from 'vitest'
 import { DEFAULT_STATE, validateState } from '../src/domain'
 import { resolveTheme } from '../src/theme'
@@ -19,18 +19,26 @@ describe('theme', () => {
     ).toThrow('malformed preferences')
   })
   it('defines every color in both themes and hardcodes none elsewhere', () => {
-    const css = read('../src/styles.css')
+    const tokensCss = read('../src/styles/tokens.css')
     const block = (theme: string) => {
-      const start = css.indexOf(":root[data-theme='" + theme + "'] {")
-      return css.slice(start, css.indexOf('}', start))
+      const start = tokensCss.indexOf(":root[data-theme='" + theme + "'] {")
+      return tokensCss.slice(start, tokensCss.indexOf('}', start))
     }
     const tokens = (text: string) => [...text.matchAll(/^\s*(--[\w-]+):/gm)].map(match => match[1])
+    expect(tokens(block('light')).length).toBeGreaterThan(20)
     expect(tokens(block('light'))).toEqual(tokens(block('dark')))
-    const rules = css.slice(css.indexOf('}', css.indexOf(":root[data-theme='light'] {")))
-    const defined = new Set(tokens(css))
-    for (const [, name] of (rules + read('../src/App.tsx')).matchAll(/var\((--[\w-]+)\)/g))
-      expect(defined).toContain(name)
-    expect(rules).not.toMatch(/#[0-9a-f]{3,8}\b/i)
-    expect(read('../src/App.tsx')).not.toMatch(/"#[0-9a-f]{3,8}"/i)
+    const files = (folder: string, extension: string) =>
+      readdirSync(new URL(folder, import.meta.url), { recursive: true, encoding: 'utf8' })
+        .filter(name => name.endsWith(extension))
+        .map(name => folder + name)
+    const styles = files('../src/styles/', '.css').filter(name => !name.endsWith('tokens.css'))
+    // Set from script or from an inline style, not design values.
+    const defined = new Set([...tokens(tokensCss), '--tone', '--page-scroll'])
+    for (const file of [...styles, ...files('../src/', '.tsx')]) {
+      const text = read(file)
+      for (const [, name] of text.matchAll(/var\((--[\w-]+)\)/g)) expect(defined, file).toContain(name)
+      if (file.endsWith('.css')) expect(text, file).not.toMatch(/#[0-9a-f]{3,8}\b|(?:rgb|hsl|oklch)a?\(/i)
+      else expect(text, file).not.toMatch(/"#[0-9a-f]{3,8}"/i)
+    }
   })
 })

@@ -1,13 +1,4 @@
-import {
-  createContext,
-  use,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type FormEvent,
-  type ReactNode,
-} from 'react'
+import { use, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import {
   Activity,
   Sparkles,
@@ -17,17 +8,13 @@ import {
   BriefcaseBusiness,
   Download,
   FileUp,
-  LayoutDashboard,
-  LineChart,
   LockKeyhole,
   Plus,
-  Settings,
   ShieldCheck,
   Target,
   Trash2,
   Wallet,
   X,
-  Menu,
   TrendingUp,
   TrendingDown,
   CalendarDays,
@@ -41,7 +28,6 @@ import {
   minorStep,
   monthlyCashFlow,
   monthlyEquivalentMinor,
-  requiredMonthlySaving,
   todayISO,
   toMinor,
   tradingMetrics,
@@ -71,47 +57,29 @@ import {
   saveState,
 } from './storage'
 import { equityCurve, groupByStrategy } from './analytics'
-import { createI18n, type Locale, type Text } from './i18n'
+import { createI18n, type Locale } from './i18n'
 import { buildFinancialInsights } from './insights'
 import { calculatePositionSize } from './risk'
-import { followTheme } from './theme'
+import { followTheme, resolveTheme, usePrefersLight } from './theme'
+import { I18nContext } from './i18n-context'
+import type { Page } from './navigation'
+import { Overview } from './screens/overview'
+import { Shell } from './shell'
+import { withViewTransition } from './transitions'
+import { Toast } from './ui/overlay'
 
-type Page =
-  | 'overview'
-  | 'insights'
-  | 'finance'
-  | 'recurring'
-  | 'budgets'
-  | 'wealth'
-  | 'trading'
-  | 'markets'
-  | 'settings'
-const nav: { id: Page; label: Text; icon: typeof Wallet; group: Text }[] = [
-  { id: 'overview', label: 'Overview', icon: LayoutDashboard, group: 'Workspace' },
-  { id: 'insights', label: 'Financial insights', icon: Sparkles, group: 'Workspace' },
-  { id: 'finance', label: 'Cash flow', icon: ArrowDownLeft, group: 'Workspace' },
-  { id: 'budgets', label: 'Budgets', icon: BarChart3, group: 'Workspace' },
-  { id: 'recurring', label: 'Recurring payments', icon: CalendarDays, group: 'Workspace' },
-  { id: 'wealth', label: 'Assets & liabilities', icon: BriefcaseBusiness, group: 'Wealth' },
-  { id: 'trading', label: 'Trading lab', icon: Activity, group: 'Intelligence' },
-  { id: 'markets', label: 'Market journal', icon: LineChart, group: 'Intelligence' },
-  { id: 'settings', label: 'Settings & data', icon: Settings, group: 'System' },
-]
 const currentMonth = todayISO().slice(0, 7)
 const shiftMonth = (s: string, d: number) => {
   const [y, m] = s.split('-').map(Number)
   const x = new Date(y, m - 1 + d, 1)
   return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0')
 }
-const navGroups: Text[] = ['Workspace', 'Wealth', 'Intelligence', 'System']
-const I18nContext = createContext(createI18n('en'))
 
 export default function App() {
   const [state, setState] = useState<WealthState>(() => loadState()),
     [recoveryAvailable] = useState(() => hasRecoverySnapshot()),
     [page, setPage] = useState<Page>('overview'),
     [month, setMonth] = useState(currentMonth),
-    [mobile, setMobile] = useState(false),
     [notice, setNotice] = useState(''),
     [search, setSearch] = useState('')
   const locale = state.preferences.locale,
@@ -121,6 +89,23 @@ export default function App() {
     document.documentElement.lang = locale
   }, [locale])
   useEffect(() => followTheme(state.preferences.theme), [state.preferences.theme])
+  const theme = resolveTheme(state.preferences.theme, usePrefersLight())
+  const navigate = (next: Page) => {
+    if (next === page) return
+    withViewTransition('page', () => {
+      setPage(next)
+      window.scrollTo(0, 0)
+    })
+  }
+  const toggleTheme = () =>
+    withViewTransition('theme', () =>
+      update({ preferences: { ...state.preferences, theme: theme === 'dark' ? 'light' : 'dark' } }),
+    )
+  const captureNetWorth = () => {
+    const snapshot = captureWealthHistory(state, currency, todayISO())
+    update({ wealthHistory: upsertWealthHistory(state.wealthHistory, snapshot) })
+    setNotice(tr('Net worth snapshot saved for {date}.', { date: i18n.date(snapshot.date) }))
+  }
   const [encryptedMode, setEncryptedMode] = useState<'export' | 'import' | null>(null)
   const [modal, setModal] = useState<
     'transaction' | 'asset' | 'liability' | 'budget' | 'trade' | 'note' | 'recurring' | null
@@ -147,27 +132,8 @@ export default function App() {
   const wealth = buildWealthSnapshot(state, currency),
     assets = wealth.totalAssets,
     debts = wealth.totalLiabilities
-  const goalWealth = buildWealthSnapshot(state, state.goal.currency),
-    eligible = goalWealth.liquidGoalTotal
-  const required = requiredMonthlySaving(eligible, state.goal.targetMinor, state.goal.deadline)
-  const historyPoints = state.wealthHistory
-    .filter(item => item.currency === currency)
-    .sort((a, b) => a.date.localeCompare(b.date))
-    .slice(-12)
-  const historyMin = Math.min(...historyPoints.map(item => item.netWorth), 0)
-  const historyMax = Math.max(...historyPoints.map(item => item.netWorth), 0)
-  const historyRange = Math.max(1, historyMax - historyMin)
-  const chartPoints = historyPoints.map((item, index) => ({
-    ...item,
-    x: historyPoints.length === 1 ? 340 : 28 + (index * 624) / (historyPoints.length - 1),
-    y: 138 - ((item.netWorth - historyMin) / historyRange) * 112,
-  }))
-  const historyPath = chartPoints
-    .map((point, index) => (index ? 'L' : 'M') + point.x + ',' + point.y)
-    .join(' ')
   const money = (minor: number) => fmt(minor, currency)
   const update = (patch: Partial<WealthState>) => setState(s => ({ ...s, ...patch }))
-  const activeTitle = tr(nav.find(n => n.id === page)?.label ?? 'Overview')
   const save = (
     key: 'transactions' | 'assets' | 'liabilities' | 'budgets' | 'trades' | 'marketNotes' | 'recurring',
     value: Transaction | Asset | Liability | Budget | Trade | MarketNote | RecurringPayment,
@@ -367,979 +333,581 @@ export default function App() {
       update({ [key]: state[key].filter((x: { id: string }) => x.id !== id) } as Partial<WealthState>)
   }
   const shell = (
-    <div className="shell">
-      <aside className={'sidebar ' + (mobile ? 'open' : '')}>
-        <div className="brand">
-          <div className="brand-icon">
-            <Wallet size={20} />
-          </div>
-          <div>
-            <b>
-              WEALTH<span>OS</span>
-            </b>
-            <small>{tr('PERSONAL INTELLIGENCE')}</small>
-          </div>
-          <button className="icon mobile-close" onClick={() => setMobile(false)}>
-            <X size={18} />
-          </button>
-        </div>
-        <div className="private-tag">
-          <i /> {tr('Private workspace')} <LockKeyhole size={13} />
-        </div>
-        {navGroups.map(g => (
-          <div className="nav-group" key={g}>
-            <label>{tr(g)}</label>
-            {nav
-              .filter(n => n.group === g)
-              .map(n => {
-                const I = n.icon
-                return (
-                  <button
-                    key={n.id}
-                    className={'nav-item ' + (page === n.id ? 'active' : '')}
-                    onClick={() => {
-                      setPage(n.id)
-                      setMobile(false)
-                    }}
-                  >
-                    <I size={17} />
-                    {tr(n.label)}
-                    {n.id === 'trading' && <small>{tr('LAB')}</small>}
-                  </button>
-                )
-              })}
-          </div>
-        ))}
-        <div className="side-bottom">
-          <div>
-            <ShieldCheck size={17} />
-            <span>
-              <b>{tr('Local-first storage')}</b>
-              <small>{tr('No bank or broker connection')}</small>
-            </span>
-          </div>
-          <small>WEALTH OS · 0.1.0</small>
-        </div>
-      </aside>
-      {mobile && <button className="scrim" onClick={() => setMobile(false)} />}
-      <main>
-        <header className="topbar">
-          <div>
-            <button className="icon mobile-menu" onClick={() => setMobile(true)}>
-              <Menu size={19} />
-            </button>
-            <span>
-              WEALTH OS <i>/</i> {activeTitle.toUpperCase()}
-            </span>
-          </div>
-          <div className="top-right">
-            <small>
-              <i /> {tr('LOCAL DATA')}
-            </small>
-            <span>
-              <CalendarDays size={14} />
-              {new Date().toLocaleDateString(i18n.intlLocale, {
-                day: '2-digit',
-                month: 'short',
-                year: 'numeric',
-              })}
-            </span>
-            <button className="avatar" onClick={() => setPage('settings')}>
-              {state.preferences.displayName.trim().slice(0, 1).toUpperCase() || 'W'}
-            </button>
-          </div>
-        </header>
-        <div className="page">
-          <div className="page-title">
-            <div>
-              <small>{tr('PERSONAL WEALTH INTELLIGENCE')}</small>
-              <h1>{activeTitle}</h1>
-              <p>
-                {page === 'overview'
-                  ? tr('A clear view of your money, assets and financial activity.')
-                  : page === 'trading'
-                    ? tr('Measure system performance. Keep research separate from real capital.')
-                    : page === 'markets'
-                      ? tr('Record hypotheses and evidence, not signals.')
-                      : tr('Manage your financial data with transparent records.')}
-              </p>
+    <>
+      <Shell
+        page={page}
+        theme={theme}
+        initial={state.preferences.displayName.trim().slice(0, 1).toUpperCase() || 'W'}
+        onNavigate={navigate}
+        onToggleTheme={toggleTheme}
+        onExport={() => exportBackup(state)}
+      >
+        {page === 'overview' && (
+          <Overview
+            state={state}
+            month={month}
+            onShiftMonth={months => setMonth(current => shiftMonth(current, months))}
+            onCapture={captureNetWorth}
+            onNavigate={navigate}
+          />
+        )}
+        {page === 'insights' && <InsightsPage state={state} />}
+        {page === 'finance' && (
+          <>
+            <div className="toolbar">
+              <div className="period">
+                <button onClick={() => setMonth(m => shiftMonth(m, -1))}>‹</button>
+                <b>{month}</b>
+                <button onClick={() => setMonth(m => shiftMonth(m, 1))}>›</button>
+              </div>
+              <div className="actions">
+                <button className="btn ghost" onClick={() => txCsvRef.current?.click()}>
+                  <FileUp size={14} /> {tr('Import CSV')}
+                </button>
+                <button className="btn primary" onClick={() => setModal('transaction')}>
+                  <Plus size={15} /> {tr('Add transaction')}
+                </button>
+              </div>
             </div>
-            <button className="btn ghost" onClick={() => exportBackup(state)}>
-              <Download size={15} /> {tr('Export backup')}
-            </button>
-          </div>
-          {notice && (
-            <div className="notice" role="status">
-              {notice}
-              <button onClick={() => setNotice('')}>
-                <X size={15} />
+            <div className="stats three">
+              <Stat label={tr('Income')} value={money(summary.income)} icon={ArrowDownLeft} tone="green" />
+              <Stat
+                label={tr('Expenses')}
+                value={money(summary.expenses)}
+                icon={ArrowUpRight}
+                tone="orange"
+              />
+              <Stat label={tr('Net cash flow')} value={money(summary.net)} icon={Wallet} tone="blue" />
+            </div>
+            <section className="panel">
+              <div className="table-head">
+                <div>
+                  <h2>{tr('Transactions')}</h2>
+                  <small>
+                    {tr('{count} records', {
+                      count: state.transactions.filter(t => t.date.startsWith(month)).length,
+                    })}
+                  </small>
+                </div>
+                <input
+                  className="search"
+                  value={search}
+                  onChange={e => setSearch(e.target.value)}
+                  placeholder={tr('Search description, category…')}
+                />
+              </div>
+              <Table
+                headers={[
+                  tr('Date'),
+                  tr('Description'),
+                  tr('Category'),
+                  tr('Account'),
+                  tr('Type'),
+                  tr('Amount'),
+                  '',
+                ]}
+                rows={state.transactions
+                  .filter(
+                    t =>
+                      t.date.startsWith(month) &&
+                      (t.description + t.category + label(t.category) + t.account)
+                        .toLowerCase()
+                        .includes(search.toLowerCase()),
+                  )
+                  .sort((a, b) => b.date.localeCompare(a.date))
+                  .map(t => [
+                    t.date,
+                    t.description,
+                    label(t.category),
+                    label(t.account),
+                    label(t.kind),
+                    fmt(t.amountMinor, t.currency),
+                    <button className="icon danger" onClick={() => remove('transactions', t.id)}>
+                      <Trash2 size={14} />
+                    </button>,
+                  ])}
+              />
+            </section>
+            <p className="hint">
+              <ShieldCheck size={15} />{' '}
+              {tr('Transfers are excluded from income and expense totals to avoid double counting.')}
+            </p>
+          </>
+        )}
+        {page === 'recurring' && (
+          <RecurringPage
+            state={state}
+            onAdd={() => setModal('recurring')}
+            onDelete={id => remove('recurring', id)}
+            onToggle={id =>
+              update({
+                recurring: state.recurring.map(x => (x.id === id ? { ...x, active: !x.active } : x)),
+              })
+            }
+          />
+        )}
+        {page === 'budgets' && (
+          <>
+            <div className="section-title">
+              <div>
+                <h2>{tr('Monthly spending limits')}</h2>
+                <small>{tr('Compare actual expenses with category budgets.')}</small>
+              </div>
+              <button className="btn primary" onClick={() => setModal('budget')}>
+                <Plus size={15} /> {tr('Create budget')}
               </button>
             </div>
-          )}
-          {page === 'overview' && (
-            <>
-              <div className="toolbar">
-                <div className="period">
-                  <button onClick={() => setMonth(m => shiftMonth(m, -1))}>‹</button>
-                  <b>{month}</b>
-                  <button onClick={() => setMonth(m => shiftMonth(m, 1))}>›</button>
-                </div>
-                <small>{tr('Based only on records you enter.')}</small>
-              </div>
-              <div className="stats">
-                <Stat
-                  label={tr('Monthly income')}
-                  value={money(summary.income)}
-                  icon={ArrowDownLeft}
-                  tone="green"
-                />
-                <Stat
-                  label={tr('Monthly expenses')}
-                  value={money(summary.expenses)}
-                  icon={ArrowUpRight}
-                  tone="orange"
-                />
-                <Stat
-                  label={tr('Net worth')}
-                  value={money(wealth.netWorth)}
-                  icon={BriefcaseBusiness}
-                  tone="violet"
-                />
-                <Stat
-                  label={tr('Goal progress')}
-                  value={percent(eligible / Math.max(1, state.goal.targetMinor))}
-                  icon={Target}
-                  tone="blue"
-                />
-              </div>
-              {(wealth.staleAssetIds.length > 0 || wealth.futureValuationAssetIds.length > 0) && (
-                <div className="hint warning" role="status">
-                  <b>{tr('Asset valuations need attention.')}</b>{' '}
-                  {wealth.staleAssetIds.length > 0 &&
-                    tr('{count} valuation(s) are older than 30 days.', {
-                      count: wealth.staleAssetIds.length,
-                    }) + ' '}
-                  {wealth.futureValuationAssetIds.length > 0 &&
-                    tr('{count} valuation date(s) are in the future.', {
-                      count: wealth.futureValuationAssetIds.length,
-                    }) + ' '}
-                  <button className="link-btn" onClick={() => setPage('wealth')}>
-                    {tr('Review assets →')}
-                  </button>
-                </div>
-              )}
-              <section className="panel history-panel">
-                <div className="head">
-                  <div>
-                    <h2>{tr('Net worth history')}</h2>
-                    <small>{tr('Manual snapshots · {currency} only', { currency })}</small>
-                  </div>
-                  <button
-                    className="btn ghost"
-                    onClick={() => {
-                      const snapshot = captureWealthHistory(state, currency, todayISO())
-                      update({ wealthHistory: upsertWealthHistory(state.wealthHistory, snapshot) })
-                      setNotice(tr('Net worth snapshot saved for {date}.', { date: snapshot.date }))
-                    }}
-                  >
-                    <Plus size={14} /> {tr('Capture today')}
-                  </button>
-                </div>
-                {chartPoints.length > 0 && (
-                  <div className="history-chart-wrap">
-                    <svg
-                      className="history-chart"
-                      viewBox="0 0 680 170"
-                      role="img"
-                      aria-label={tr('Net worth history in {currency}, {count} captured snapshots', {
-                        currency,
-                        count: chartPoints.length,
-                      })}
-                    >
-                      <line x1="28" y1="138" x2="652" y2="138" stroke="var(--line-strong)" strokeWidth="1" />
-                      <line x1="28" y1="82" x2="652" y2="82" stroke="var(--line)" strokeDasharray="4 5" />
-                      <line x1="28" y1="26" x2="652" y2="26" stroke="var(--line)" strokeDasharray="4 5" />
-                      {chartPoints.length > 1 && (
-                        <path
-                          d={historyPath}
-                          fill="none"
-                          stroke="var(--blue)"
-                          strokeWidth="3"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        />
-                      )}
-                      {chartPoints.map(point => (
-                        <circle
-                          key={point.id}
-                          cx={point.x}
-                          cy={point.y}
-                          r="4.5"
-                          fill="var(--blue)"
-                          stroke="var(--panel)"
-                          strokeWidth="2"
-                        >
-                          <title>
-                            {point.date}: {fmt(point.netWorth, currency)}
-                          </title>
-                        </circle>
-                      ))}
-                    </svg>
-                    <div className="history-chart-labels">
-                      <small>{chartPoints[0].date}</small>
-                      <small>
-                        {chartPoints.length > 1
-                          ? chartPoints[chartPoints.length - 1].date
-                          : tr('One snapshot')}
-                      </small>
-                    </div>
-                  </div>
-                )}
-                {state.wealthHistory.filter(item => item.currency === currency).length ? (
-                  [...state.wealthHistory]
-                    .filter(item => item.currency === currency)
-                    .sort((a, b) => b.date.localeCompare(a.date))
-                    .slice(0, 8)
-                    .map(item => (
-                      <div className="list-row" key={item.id}>
+            <div className="budget-grid">
+              {state.budgets.length ? (
+                state.budgets.map(b => {
+                  const spent = state.transactions
+                      .filter(
+                        t =>
+                          t.kind === 'expense' &&
+                          t.currency === b.currency &&
+                          t.category === b.category &&
+                          t.date.startsWith(b.month),
+                      )
+                      .reduce((n, t) => n + t.amountMinor, 0),
+                    ratio = spent / Math.max(1, b.limitMinor)
+                  return (
+                    <section className="panel" key={b.id}>
+                      <div className="budget-title">
                         <div>
-                          <b>{item.date}</b>
-                          <small>
-                            {tr('Assets {assets} · Liabilities {liabilities}', {
-                              assets: fmt(item.totalAssets, currency),
-                              liabilities: fmt(item.totalLiabilities, currency),
-                            })}
-                          </small>
+                          <small>{b.month}</small>
+                          <h3>{label(b.category)}</h3>
                         </div>
-                        <strong>{fmt(item.netWorth, currency)}</strong>
+                        <button className="icon danger" onClick={() => remove('budgets', b.id)}>
+                          <Trash2 size={14} />
+                        </button>
                       </div>
-                    ))
-                ) : (
-                  <Empty
-                    title={tr('No historical snapshots yet')}
-                    text={tr(
-                      'Capture a snapshot after reviewing your asset and liability valuations. Past values are never reconstructed.',
-                    )}
-                  />
-                )}
-                <p className="safe-note">
-                  {tr(
-                    "Snapshots are point-in-time records of entered values. Capturing again on the same date replaces that date's snapshot.",
-                  )}
-                </p>
-              </section>
-              <div className="two-col">
-                <section className="panel">
-                  <Head
-                    title={tr('2027 savings objective')}
-                    sub={tr('Liquid savings only · no speculative returns')}
-                  />
-                  <div className="goal-number">
-                    {fmt(eligible, state.goal.currency)}{' '}
-                    <span>/ {fmt(state.goal.targetMinor, state.goal.currency)}</span>
-                  </div>
-                  <Progress value={eligible / state.goal.targetMinor} label={tr('Progress to target')} />
-                  <div className="goal-meta">
-                    <div>
-                      <small>{tr('Still to save')}</small>
-                      <b>{fmt(Math.max(0, state.goal.targetMinor - eligible), state.goal.currency)}</b>
-                    </div>
-                    <div>
-                      <small>{tr('Monthly pace needed')}</small>
-                      <b>{fmt(required, state.goal.currency)}</b>
-                    </div>
-                    <div>
-                      <small>{tr('Deadline')}</small>
-                      <b>{state.goal.deadline}</b>
-                    </div>
-                  </div>
-                  <p className="safe-note">
-                    <ShieldCheck size={14} />{' '}
-                    {tr('Trading gains and unrealized market returns are excluded.')}
-                  </p>
-                </section>
-                <section className="panel">
-                  <Head title={tr('Monthly cash flow')} sub={tr('Income less expenses')} />
-                  <div className="cash-number">{money(summary.net)}</div>
-                  <Bar
-                    label={tr('Income')}
-                    value={summary.income}
-                    display={money(summary.income)}
-                    max={Math.max(summary.income, summary.expenses, 1)}
-                    tone="green"
-                  />
-                  <Bar
-                    label={tr('Expenses')}
-                    value={summary.expenses}
-                    display={money(summary.expenses)}
-                    max={Math.max(summary.income, summary.expenses, 1)}
-                    tone="orange"
-                  />
-                  <button className="link-btn" onClick={() => setPage('finance')}>
-                    {tr('View transactions →')}
-                  </button>
-                </section>
-              </div>
-              <div className="two-col">
-                <section className="panel">
-                  <Head title={tr('Recent activity')} sub={tr('Transactions in {month}', { month })} />
-                  {state.transactions.filter(t => t.date.startsWith(month)).slice(0, 5).length ? (
-                    state.transactions
-                      .filter(t => t.date.startsWith(month))
-                      .slice(0, 5)
-                      .map(t => (
-                        <div className="list-row" key={t.id}>
-                          <div>
-                            <b>{t.description}</b>
-                            <small>
-                              {label(t.category)} · {t.date}
-                            </small>
-                          </div>
-                          <strong
-                            className={
-                              t.kind === 'income' ? 'green-text' : t.kind === 'expense' ? 'orange-text' : ''
-                            }
-                          >
-                            {t.kind === 'expense' ? '−' : ''}
-                            {fmt(t.amountMinor, t.currency)}
-                          </strong>
-                        </div>
-                      ))
-                  ) : (
-                    <Empty
-                      title={tr('No activity recorded')}
-                      text={tr('Add your first income or expense in Cash flow.')}
-                    />
-                  )}
-                </section>
-                <section className="panel">
-                  <Head title={tr('Wealth allocation')} sub={tr('Manually recorded asset values')} />
-                  {state.assets.length ? (
-                    ASSET_CLASSES.map(c => {
-                      const n = state.assets
-                        .filter(a => a.assetClass === c && a.currency === currency)
-                        .reduce((x, a) => x + a.marketValueMinor, 0)
-                      return n > 0 ? (
-                        <Bar
-                          key={c}
-                          label={label(c)}
-                          value={n}
-                          display={money(n)}
-                          max={Math.max(assets, 1)}
-                          tone="blue"
-                        />
-                      ) : null
-                    })
-                  ) : (
-                    <Empty
-                      title={tr('No assets tracked')}
-                      text={tr('Add cash, savings or investment holdings.')}
-                    />
-                  )}
-                  <button className="link-btn" onClick={() => setPage('wealth')}>
-                    {tr('Open wealth →')}
-                  </button>
-                </section>
-              </div>
-              <div className="two-col">
-                <Mini
-                  title={tr('Trading performance')}
-                  text={tr('{count} trades · net {amount}', {
-                    count: trading.count,
-                    amount: money(trading.net),
-                  })}
-                  onClick={() => setPage('trading')}
-                />
-                <Mini
-                  title={tr('Privacy by design')}
-                  text={tr('Your records remain in this browser profile.')}
-                  onClick={() => setPage('settings')}
-                />
-              </div>
-            </>
-          )}
-          {page === 'insights' && <InsightsPage state={state} />}
-          {page === 'finance' && (
-            <>
-              <div className="toolbar">
-                <div className="period">
-                  <button onClick={() => setMonth(m => shiftMonth(m, -1))}>‹</button>
-                  <b>{month}</b>
-                  <button onClick={() => setMonth(m => shiftMonth(m, 1))}>›</button>
-                </div>
-                <div className="actions">
-                  <button className="btn ghost" onClick={() => txCsvRef.current?.click()}>
-                    <FileUp size={14} /> {tr('Import CSV')}
-                  </button>
-                  <button className="btn primary" onClick={() => setModal('transaction')}>
-                    <Plus size={15} /> {tr('Add transaction')}
-                  </button>
-                </div>
-              </div>
-              <div className="stats three">
-                <Stat label={tr('Income')} value={money(summary.income)} icon={ArrowDownLeft} tone="green" />
-                <Stat
-                  label={tr('Expenses')}
-                  value={money(summary.expenses)}
-                  icon={ArrowUpRight}
-                  tone="orange"
-                />
-                <Stat label={tr('Net cash flow')} value={money(summary.net)} icon={Wallet} tone="blue" />
-              </div>
-              <section className="panel">
-                <div className="table-head">
-                  <div>
-                    <h2>{tr('Transactions')}</h2>
-                    <small>
-                      {tr('{count} records', {
-                        count: state.transactions.filter(t => t.date.startsWith(month)).length,
-                      })}
-                    </small>
-                  </div>
-                  <input
-                    className="search"
-                    value={search}
-                    onChange={e => setSearch(e.target.value)}
-                    placeholder={tr('Search description, category…')}
-                  />
-                </div>
-                <Table
-                  headers={[
-                    tr('Date'),
-                    tr('Description'),
-                    tr('Category'),
-                    tr('Account'),
-                    tr('Type'),
-                    tr('Amount'),
-                    '',
-                  ]}
-                  rows={state.transactions
-                    .filter(
-                      t =>
-                        t.date.startsWith(month) &&
-                        (t.description + t.category + label(t.category) + t.account)
-                          .toLowerCase()
-                          .includes(search.toLowerCase()),
-                    )
-                    .sort((a, b) => b.date.localeCompare(a.date))
-                    .map(t => [
-                      t.date,
-                      t.description,
-                      label(t.category),
-                      label(t.account),
-                      label(t.kind),
-                      fmt(t.amountMinor, t.currency),
-                      <button className="icon danger" onClick={() => remove('transactions', t.id)}>
-                        <Trash2 size={14} />
-                      </button>,
-                    ])}
-                />
-              </section>
-              <p className="hint">
-                <ShieldCheck size={15} />{' '}
-                {tr('Transfers are excluded from income and expense totals to avoid double counting.')}
-              </p>
-            </>
-          )}
-          {page === 'recurring' && (
-            <RecurringPage
-              state={state}
-              onAdd={() => setModal('recurring')}
-              onDelete={id => remove('recurring', id)}
-              onToggle={id =>
-                update({
-                  recurring: state.recurring.map(x => (x.id === id ? { ...x, active: !x.active } : x)),
+                      <h2>
+                        {fmt(spent, b.currency)}{' '}
+                        <small>{tr('of {amount}', { amount: fmt(b.limitMinor, b.currency) })}</small>
+                      </h2>
+                      <Progress value={ratio} label={tr('{percent} used', { percent: percent(ratio) })} />
+                      <small className={spent > b.limitMinor ? 'orange-text' : 'green-text'}>
+                        {tr(spent > b.limitMinor ? '{amount} over' : '{amount} remaining', {
+                          amount: fmt(Math.abs(b.limitMinor - spent), b.currency),
+                        })}
+                      </small>
+                    </section>
+                  )
                 })
-              }
-            />
-          )}
-          {page === 'budgets' && (
-            <>
+              ) : (
+                <section className="panel">
+                  <Empty
+                    title={tr('No budgets yet')}
+                    text={tr('Create a monthly category limit to monitor spending.')}
+                  />
+                  <button className="btn primary" onClick={() => setModal('budget')}>
+                    {tr('Create first budget')}
+                  </button>
+                </section>
+              )}
+            </div>
+          </>
+        )}
+        {page === 'wealth' && (
+          <>
+            <div className="stats three">
+              <Stat label={tr('Assets')} value={money(assets)} icon={TrendingUp} tone="green" />
+              <Stat label={tr('Liabilities')} value={money(debts)} icon={TrendingDown} tone="orange" />
+              <Stat
+                label={tr('Net worth')}
+                value={money(assets - debts)}
+                icon={BriefcaseBusiness}
+                tone="violet"
+              />
+            </div>
+            <section className="panel">
+              <Head title={tr('Assets')} sub={tr('Manual valuations · no live price feed')} />
+              <button className="btn primary" onClick={() => setModal('asset')}>
+                <Plus size={15} /> {tr('Add asset')}
+              </button>
+              <Table
+                headers={[
+                  tr('Asset'),
+                  tr('Class'),
+                  tr('Quantity'),
+                  tr('Cost basis'),
+                  tr('Market value'),
+                  tr('Unrealized P/L'),
+                  tr('Valuation'),
+                  tr('Goal eligible'),
+                  '',
+                ]}
+                rows={state.assets.map(a => [
+                  a.name + ' ' + a.symbol,
+                  label(a.assetClass),
+                  num(a.quantity, 0, 20),
+                  fmt(a.costBasisMinor, a.currency),
+                  fmt(a.marketValueMinor, a.currency),
+                  fmt(a.marketValueMinor - a.costBasisMinor, a.currency),
+                  a.valuationDate,
+                  a.includeInLiquidGoal ? tr('Yes') : tr('No'),
+                  <button className="icon danger" onClick={() => remove('assets', a.id)}>
+                    <Trash2 size={14} />
+                  </button>,
+                ])}
+              />
+            </section>
+            <section className="panel">
+              <Head title={tr('Liabilities')} sub={tr('Outstanding balances, not monthly payments')} />
+              <button className="btn ghost" onClick={() => setModal('liability')}>
+                <Plus size={15} /> {tr('Add liability')}
+              </button>
+              <Table
+                headers={[tr('Liability'), tr('Balance'), tr('Updated'), '']}
+                rows={state.liabilities.map(l => [
+                  l.name,
+                  fmt(l.balanceMinor, l.currency),
+                  l.updatedAt,
+                  <button className="icon danger" onClick={() => remove('liabilities', l.id)}>
+                    <Trash2 size={14} />
+                  </button>,
+                ])}
+              />
+            </section>
+            <p className="hint">
+              {tr('Currencies are not converted or combined. Asset values are manual and may be stale.')}
+            </p>
+          </>
+        )}
+        {page === 'trading' && (
+          <>
+            <div className="lab">
+              <Activity size={20} />
+              <div>
+                <b>{tr('Research & validation environment')}</b>
+                <small>{tr('Analytics only. No broker connection or order execution.')}</small>
+              </div>
+              <span>{tr('READ ONLY')}</span>
+            </div>
+            <div className="stats">
+              <Stat label={tr('Trades recorded')} value={String(trading.count)} icon={Activity} tone="blue" />
+              <Stat label={tr('Win rate')} value={percent(trading.winRate, 1)} icon={Target} tone="green" />
+              <Stat label={tr('Net P/L after fees')} value={money(trading.net)} icon={Wallet} tone="violet" />
+              <Stat
+                label={tr('Profit factor')}
+                value={trading.profitFactor === null ? '∞*' : num(trading.profitFactor, 2)}
+                icon={BarChart3}
+                tone="orange"
+              />
+            </div>
+            <RiskCalculator currency={currency} />
+            <div className="two-col">
+              <section className="panel">
+                <Head title={tr('Cumulative P/L')} sub={tr('Imported trade results, not account balance')} />
+                <Equity trades={state.trades.filter(t => t.currency === currency)} />
+              </section>
+              <section className="panel">
+                <Head
+                  title={tr('Performance metrics')}
+                  sub={tr('Based on closed trades and recorded fees')}
+                />
+                <Metric label={tr('Gross profit')} value={money(trading.grossProfit)} />
+                <Metric label={tr('Gross loss')} value={money(trading.grossLoss)} />
+                <Metric label={tr('Expectancy / trade')} value={money(trading.expectancy)} />
+                <Metric label={tr('Average win')} value={money(trading.averageWin)} />
+                <Metric label={tr('Average loss')} value={money(trading.averageLoss)} />
+                <Metric
+                  label={tr('Max observed drawdown')}
+                  value={money(
+                    Math.max(
+                      0,
+                      ...equityCurve(state.trades.filter(t => t.currency === currency)).map(p => p.drawdown),
+                    ),
+                  )}
+                />
+                <Metric label={tr('Wins / losses')} value={trading.wins + ' / ' + trading.losses} />
+              </section>
+            </div>
+            <section className="panel">
+              <Head title={tr('Strategy breakdown')} sub={tr('Grouped by strategy')} />
+              <Table
+                headers={[tr('Strategy'), tr('Trades'), tr('Win rate'), tr('Net P/L')]}
+                rows={groupByStrategy(state.trades.filter(t => t.currency === currency)).map(s => [
+                  label(s.strategy),
+                  String(s.count),
+                  percent(s.winRate, 1),
+                  fmt(s.net, currency),
+                ])}
+              />
+            </section>
+            <section className="panel">
               <div className="section-title">
                 <div>
-                  <h2>{tr('Monthly spending limits')}</h2>
-                  <small>{tr('Compare actual expenses with category budgets.')}</small>
+                  <h2>{tr('Trade journal')}</h2>
+                  <small>{tr('Backtest, paper and live results are labelled separately.')}</small>
                 </div>
-                <button className="btn primary" onClick={() => setModal('budget')}>
-                  <Plus size={15} /> {tr('Create budget')}
-                </button>
-              </div>
-              <div className="budget-grid">
-                {state.budgets.length ? (
-                  state.budgets.map(b => {
-                    const spent = state.transactions
-                        .filter(
-                          t =>
-                            t.kind === 'expense' &&
-                            t.currency === b.currency &&
-                            t.category === b.category &&
-                            t.date.startsWith(b.month),
-                        )
-                        .reduce((n, t) => n + t.amountMinor, 0),
-                      ratio = spent / Math.max(1, b.limitMinor)
-                    return (
-                      <section className="panel" key={b.id}>
-                        <div className="budget-title">
-                          <div>
-                            <small>{b.month}</small>
-                            <h3>{label(b.category)}</h3>
-                          </div>
-                          <button className="icon danger" onClick={() => remove('budgets', b.id)}>
-                            <Trash2 size={14} />
-                          </button>
-                        </div>
-                        <h2>
-                          {fmt(spent, b.currency)}{' '}
-                          <small>{tr('of {amount}', { amount: fmt(b.limitMinor, b.currency) })}</small>
-                        </h2>
-                        <Progress value={ratio} label={tr('{percent} used', { percent: percent(ratio) })} />
-                        <small className={spent > b.limitMinor ? 'orange-text' : 'green-text'}>
-                          {tr(spent > b.limitMinor ? '{amount} over' : '{amount} remaining', {
-                            amount: fmt(Math.abs(b.limitMinor - spent), b.currency),
-                          })}
-                        </small>
-                      </section>
-                    )
-                  })
-                ) : (
-                  <section className="panel">
-                    <Empty
-                      title={tr('No budgets yet')}
-                      text={tr('Create a monthly category limit to monitor spending.')}
-                    />
-                    <button className="btn primary" onClick={() => setModal('budget')}>
-                      {tr('Create first budget')}
-                    </button>
-                  </section>
-                )}
-              </div>
-            </>
-          )}
-          {page === 'wealth' && (
-            <>
-              <div className="stats three">
-                <Stat label={tr('Assets')} value={money(assets)} icon={TrendingUp} tone="green" />
-                <Stat label={tr('Liabilities')} value={money(debts)} icon={TrendingDown} tone="orange" />
-                <Stat
-                  label={tr('Net worth')}
-                  value={money(assets - debts)}
-                  icon={BriefcaseBusiness}
-                  tone="violet"
-                />
-              </div>
-              <section className="panel">
-                <Head title={tr('Assets')} sub={tr('Manual valuations · no live price feed')} />
-                <button className="btn primary" onClick={() => setModal('asset')}>
-                  <Plus size={15} /> {tr('Add asset')}
-                </button>
-                <Table
-                  headers={[
-                    tr('Asset'),
-                    tr('Class'),
-                    tr('Quantity'),
-                    tr('Cost basis'),
-                    tr('Market value'),
-                    tr('Unrealized P/L'),
-                    tr('Valuation'),
-                    tr('Goal eligible'),
-                    '',
-                  ]}
-                  rows={state.assets.map(a => [
-                    a.name + ' ' + a.symbol,
-                    label(a.assetClass),
-                    num(a.quantity, 0, 20),
-                    fmt(a.costBasisMinor, a.currency),
-                    fmt(a.marketValueMinor, a.currency),
-                    fmt(a.marketValueMinor - a.costBasisMinor, a.currency),
-                    a.valuationDate,
-                    a.includeInLiquidGoal ? tr('Yes') : tr('No'),
-                    <button className="icon danger" onClick={() => remove('assets', a.id)}>
-                      <Trash2 size={14} />
-                    </button>,
-                  ])}
-                />
-              </section>
-              <section className="panel">
-                <Head title={tr('Liabilities')} sub={tr('Outstanding balances, not monthly payments')} />
-                <button className="btn ghost" onClick={() => setModal('liability')}>
-                  <Plus size={15} /> {tr('Add liability')}
-                </button>
-                <Table
-                  headers={[tr('Liability'), tr('Balance'), tr('Updated'), '']}
-                  rows={state.liabilities.map(l => [
-                    l.name,
-                    fmt(l.balanceMinor, l.currency),
-                    l.updatedAt,
-                    <button className="icon danger" onClick={() => remove('liabilities', l.id)}>
-                      <Trash2 size={14} />
-                    </button>,
-                  ])}
-                />
-              </section>
-              <p className="hint">
-                {tr('Currencies are not converted or combined. Asset values are manual and may be stale.')}
-              </p>
-            </>
-          )}
-          {page === 'trading' && (
-            <>
-              <div className="lab">
-                <Activity size={20} />
-                <div>
-                  <b>{tr('Research & validation environment')}</b>
-                  <small>{tr('Analytics only. No broker connection or order execution.')}</small>
-                </div>
-                <span>{tr('READ ONLY')}</span>
-              </div>
-              <div className="stats">
-                <Stat
-                  label={tr('Trades recorded')}
-                  value={String(trading.count)}
-                  icon={Activity}
-                  tone="blue"
-                />
-                <Stat label={tr('Win rate')} value={percent(trading.winRate, 1)} icon={Target} tone="green" />
-                <Stat
-                  label={tr('Net P/L after fees')}
-                  value={money(trading.net)}
-                  icon={Wallet}
-                  tone="violet"
-                />
-                <Stat
-                  label={tr('Profit factor')}
-                  value={trading.profitFactor === null ? '∞*' : num(trading.profitFactor, 2)}
-                  icon={BarChart3}
-                  tone="orange"
-                />
-              </div>
-              <RiskCalculator currency={currency} />
-              <div className="two-col">
-                <section className="panel">
-                  <Head
-                    title={tr('Cumulative P/L')}
-                    sub={tr('Imported trade results, not account balance')}
-                  />
-                  <Equity trades={state.trades.filter(t => t.currency === currency)} />
-                </section>
-                <section className="panel">
-                  <Head
-                    title={tr('Performance metrics')}
-                    sub={tr('Based on closed trades and recorded fees')}
-                  />
-                  <Metric label={tr('Gross profit')} value={money(trading.grossProfit)} />
-                  <Metric label={tr('Gross loss')} value={money(trading.grossLoss)} />
-                  <Metric label={tr('Expectancy / trade')} value={money(trading.expectancy)} />
-                  <Metric label={tr('Average win')} value={money(trading.averageWin)} />
-                  <Metric label={tr('Average loss')} value={money(trading.averageLoss)} />
-                  <Metric
-                    label={tr('Max observed drawdown')}
-                    value={money(
-                      Math.max(
-                        0,
-                        ...equityCurve(state.trades.filter(t => t.currency === currency)).map(
-                          p => p.drawdown,
-                        ),
-                      ),
-                    )}
-                  />
-                  <Metric label={tr('Wins / losses')} value={trading.wins + ' / ' + trading.losses} />
-                </section>
-              </div>
-              <section className="panel">
-                <Head title={tr('Strategy breakdown')} sub={tr('Grouped by strategy')} />
-                <Table
-                  headers={[tr('Strategy'), tr('Trades'), tr('Win rate'), tr('Net P/L')]}
-                  rows={groupByStrategy(state.trades.filter(t => t.currency === currency)).map(s => [
-                    label(s.strategy),
-                    String(s.count),
-                    percent(s.winRate, 1),
-                    fmt(s.net, currency),
-                  ])}
-                />
-              </section>
-              <section className="panel">
-                <div className="section-title">
-                  <div>
-                    <h2>{tr('Trade journal')}</h2>
-                    <small>{tr('Backtest, paper and live results are labelled separately.')}</small>
-                  </div>
-                  <div className="actions">
-                    <button className="btn ghost" onClick={() => csvRef.current?.click()}>
-                      <FileUp size={14} /> {tr('Import CSV')}
-                    </button>
-                    <button className="btn primary" onClick={() => setModal('trade')}>
-                      <Plus size={14} /> {tr('Add trade')}
-                    </button>
-                  </div>
-                </div>
-                <Table
-                  headers={[
-                    tr('Date'),
-                    tr('Symbol'),
-                    tr('Strategy'),
-                    tr('Side'),
-                    tr('Environment'),
-                    tr('Net P/L'),
-                    '',
-                  ]}
-                  rows={state.trades
-                    .slice()
-                    .sort((a, b) => b.date.localeCompare(a.date))
-                    .map(t => [
-                      t.date,
-                      t.symbol,
-                      label(t.strategy),
-                      label(t.side),
-                      label(t.environment),
-                      fmt(t.pnlMinor - t.feesMinor, t.currency),
-                      <button className="icon danger" onClick={() => remove('trades', t.id)}>
-                        <Trash2 size={14} />
-                      </button>,
-                    ])}
-                />
-              </section>
-              <p className="hint warning">
-                {tr(
-                  'Past performance does not predict future results. Backtests can be overfit. Do not use win rate or profit factor alone as proof of a durable edge.',
-                )}
-              </p>
-            </>
-          )}
-          {page === 'markets' && (
-            <>
-              <section className="panel">
-                <div className="section-title">
-                  <div>
-                    <h2>{tr('Market hypotheses')}</h2>
-                    <small>{tr('No live prices, news feed, calendar or signals are connected.')}</small>
-                  </div>
-                  <button className="btn primary" onClick={() => setModal('note')}>
-                    <Plus size={15} /> {tr('New note')}
-                  </button>
-                </div>
-                <div className="note-grid">
-                  {state.marketNotes.map(n => (
-                    <article className="note" key={n.id}>
-                      <div>
-                        <b>{n.symbol}</b>
-                        <span className={'bias ' + n.bias}>{label(n.bias)}</span>
-                      </div>
-                      <p>{n.thesis}</p>
-                      <small>
-                        {n.horizon} · {n.updatedAt}
-                      </small>
-                      <button className="icon danger" onClick={() => remove('marketNotes', n.id)}>
-                        <Trash2 size={14} />
-                      </button>
-                    </article>
-                  ))}
-                </div>
-                {!state.marketNotes.length && (
-                  <Empty
-                    title={tr('Your market journal is empty')}
-                    text={tr('Record a hypothesis, evidence, source and invalidation condition.')}
-                  />
-                )}
-              </section>
-              <p className="hint">
-                {tr(
-                  'Record provider, timestamp and timezone in each note. This journal does not imply live market data.',
-                )}
-              </p>
-            </>
-          )}
-          {page === 'settings' && (
-            <>
-              <section className="panel">
-                <Head title={tr('Preferences')} sub={tr('Local workspace settings')} />
-                <div className="form-grid">
-                  <Field label={tr('Display name')}>
-                    <input
-                      maxLength={60}
-                      value={state.preferences.displayName}
-                      onChange={e =>
-                        update({ preferences: { ...state.preferences, displayName: e.target.value } })
-                      }
-                    />
-                  </Field>
-                  <Field label={tr('Primary currency')}>
-                    <CurrencySelect
-                      value={currency}
-                      locale={state.preferences.locale}
-                      onChange={c => update({ preferences: { ...state.preferences, currency: c } })}
-                    />
-                  </Field>
-                  <Field label={tr('Language')}>
-                    <select
-                      value={state.preferences.locale}
-                      onChange={e =>
-                        update({
-                          preferences: { ...state.preferences, locale: e.target.value as Locale },
-                        })
-                      }
-                    >
-                      <option value="en">English</option>
-                      <option value="fr">Français</option>
-                    </select>
-                  </Field>
-                  <Field label={tr('Appearance')}>
-                    <select
-                      value={state.preferences.theme}
-                      onChange={e =>
-                        update({
-                          preferences: { ...state.preferences, theme: e.target.value as ThemePreference },
-                        })
-                      }
-                    >
-                      <option value="system">{tr('System')}</option>
-                      <option value="light">{tr('Light')}</option>
-                      <option value="dark">{tr('Dark')}</option>
-                    </select>
-                  </Field>
-                </div>
-              </section>
-              <section className="panel">
-                <Head title={tr('Savings objective')} sub={tr('Planning target, not a forecast')} />
-                <div className="form-grid">
-                  <Field label={tr('Goal currency (amounts are not converted)')}>
-                    <CurrencySelect
-                      value={state.goal.currency}
-                      locale={state.preferences.locale}
-                      onChange={c =>
-                        update({
-                          goal: {
-                            ...state.goal,
-                            currency: c,
-                            targetMinor: toMinor(fromMinor(state.goal.targetMinor, state.goal.currency), c),
-                            startingMinor: toMinor(
-                              fromMinor(state.goal.startingMinor, state.goal.currency),
-                              c,
-                            ),
-                          },
-                        })
-                      }
-                    />
-                  </Field>
-                  <Field label={tr('Target amount')}>
-                    <input
-                      type="number"
-                      min="0"
-                      step={minorStep(state.goal.currency)}
-                      value={fromMinor(state.goal.targetMinor, state.goal.currency)}
-                      onChange={e =>
-                        update({
-                          goal: {
-                            ...state.goal,
-                            targetMinor: Math.max(
-                              0,
-                              toMinor(Number(e.target.value) || 0, state.goal.currency),
-                            ),
-                          },
-                        })
-                      }
-                    />
-                  </Field>
-                  <Field label={tr('Starting liquid savings')}>
-                    <input
-                      type="number"
-                      min="0"
-                      step={minorStep(state.goal.currency)}
-                      value={fromMinor(state.goal.startingMinor, state.goal.currency)}
-                      onChange={e =>
-                        update({
-                          goal: {
-                            ...state.goal,
-                            startingMinor: Math.max(
-                              0,
-                              toMinor(Number(e.target.value) || 0, state.goal.currency),
-                            ),
-                          },
-                        })
-                      }
-                    />
-                  </Field>
-                  <Field label={tr('Deadline')}>
-                    <input
-                      type="date"
-                      value={state.goal.deadline}
-                      onChange={e => update({ goal: { ...state.goal, deadline: e.target.value } })}
-                    />
-                  </Field>
-                </div>
-              </section>
-              <section className="panel">
-                <Head title={tr('Backup & portability')} sub={tr('Stored in this browser profile')} />
                 <div className="actions">
-                  <button className="btn primary" onClick={() => exportBackup(state)}>
-                    <Download size={15} /> {tr('Export JSON backup')}
+                  <button className="btn ghost" onClick={() => csvRef.current?.click()}>
+                    <FileUp size={14} /> {tr('Import CSV')}
                   </button>
-                  <button className="btn ghost" onClick={() => backupRef.current?.click()}>
-                    <FileUp size={15} /> {tr('Import Wealth OS backup')}
+                  <button className="btn primary" onClick={() => setModal('trade')}>
+                    <Plus size={14} /> {tr('Add trade')}
                   </button>
-                  <button className="btn ghost" onClick={() => reserveRef.current?.click()}>
-                    <FileUp size={15} /> {tr('Import Reserve backup')}
-                  </button>
-                  <button className="btn ghost" onClick={() => setEncryptedMode('export')}>
-                    <LockKeyhole size={15} /> {tr('Export encrypted backup')}
-                  </button>
-                  <button className="btn ghost" onClick={() => setEncryptedMode('import')}>
-                    <LockKeyhole size={15} /> {tr('Import encrypted backup')}
-                  </button>
-                  {recoveryAvailable && (
-                    <button className="btn ghost" onClick={() => exportRecoverySnapshot()}>
-                      <Download size={15} /> {tr('Download preserved recovery data')}
-                    </button>
-                  )}
                 </div>
-                <small className="muted">
-                  {tr(
-                    'Backups contain sensitive data. Store them encrypted. Import replaces the current dataset after confirmation.',
-                  )}
-                </small>
-              </section>
-              <section className="panel">
-                <Head title={tr('Privacy & security')} sub={tr('Local-first by design')} />
-                <div className="security-grid">
-                  <p>
-                    <ShieldCheck /> <b>{tr('No bank credentials')}</b>
-                    <small>{tr('No online banking passwords are requested.')}</small>
-                  </p>
-                  <p>
-                    <LockKeyhole /> <b>{tr('No broker connection')}</b>
-                    <small>{tr('No broker APIs or live orders.')}</small>
-                  </p>
-                  <p>
-                    <Download /> <b>{tr('Back up regularly')}</b>
-                    <small>{tr('Browser storage can be cleared.')}</small>
-                  </p>
-                  <p>
-                    <Activity /> <b>{tr('No remote sync')}</b>
-                    <small>{tr('Records stay in this browser.')}</small>
-                  </p>
+              </div>
+              <Table
+                headers={[
+                  tr('Date'),
+                  tr('Symbol'),
+                  tr('Strategy'),
+                  tr('Side'),
+                  tr('Environment'),
+                  tr('Net P/L'),
+                  '',
+                ]}
+                rows={state.trades
+                  .slice()
+                  .sort((a, b) => b.date.localeCompare(a.date))
+                  .map(t => [
+                    t.date,
+                    t.symbol,
+                    label(t.strategy),
+                    label(t.side),
+                    label(t.environment),
+                    fmt(t.pnlMinor - t.feesMinor, t.currency),
+                    <button className="icon danger" onClick={() => remove('trades', t.id)}>
+                      <Trash2 size={14} />
+                    </button>,
+                  ])}
+              />
+            </section>
+            <p className="hint warning">
+              {tr(
+                'Past performance does not predict future results. Backtests can be overfit. Do not use win rate or profit factor alone as proof of a durable edge.',
+              )}
+            </p>
+          </>
+        )}
+        {page === 'markets' && (
+          <>
+            <section className="panel">
+              <div className="section-title">
+                <div>
+                  <h2>{tr('Market hypotheses')}</h2>
+                  <small>{tr('No live prices, news feed, calendar or signals are connected.')}</small>
                 </div>
-              </section>
-              <section className="panel danger-panel">
-                <Head title={tr('Danger zone')} sub={tr('This action cannot be undone')} />
-                <button
-                  className="btn danger-btn"
-                  onClick={() => {
-                    if (confirm(tr('Permanently delete all local Wealth OS data? Export a backup first.'))) {
-                      localStorage.removeItem('wealth-os:v1')
-                      location.reload()
-                    }
-                  }}
-                >
-                  <Trash2 size={15} /> {tr('Delete all local data')}
+                <button className="btn primary" onClick={() => setModal('note')}>
+                  <Plus size={15} /> {tr('New note')}
                 </button>
-              </section>
-            </>
-          )}
-        </div>
-        <footer>
-          {tr('WEALTH OS · LOCAL-FIRST FINANCIAL WORKSPACE')}{' '}
-          <span>{tr('Educational analytics · Not investment advice')}</span>
-        </footer>
-      </main>
+              </div>
+              <div className="note-grid">
+                {state.marketNotes.map(n => (
+                  <article className="note" key={n.id}>
+                    <div>
+                      <b>{n.symbol}</b>
+                      <span className={'bias ' + n.bias}>{label(n.bias)}</span>
+                    </div>
+                    <p>{n.thesis}</p>
+                    <small>
+                      {n.horizon} · {n.updatedAt}
+                    </small>
+                    <button className="icon danger" onClick={() => remove('marketNotes', n.id)}>
+                      <Trash2 size={14} />
+                    </button>
+                  </article>
+                ))}
+              </div>
+              {!state.marketNotes.length && (
+                <Empty
+                  title={tr('Your market journal is empty')}
+                  text={tr('Record a hypothesis, evidence, source and invalidation condition.')}
+                />
+              )}
+            </section>
+            <p className="hint">
+              {tr(
+                'Record provider, timestamp and timezone in each note. This journal does not imply live market data.',
+              )}
+            </p>
+          </>
+        )}
+        {page === 'settings' && (
+          <>
+            <section className="panel">
+              <Head title={tr('Preferences')} sub={tr('Local workspace settings')} />
+              <div className="form-grid">
+                <Field label={tr('Display name')}>
+                  <input
+                    maxLength={60}
+                    value={state.preferences.displayName}
+                    onChange={e =>
+                      update({ preferences: { ...state.preferences, displayName: e.target.value } })
+                    }
+                  />
+                </Field>
+                <Field label={tr('Primary currency')}>
+                  <CurrencySelect
+                    value={currency}
+                    locale={state.preferences.locale}
+                    onChange={c => update({ preferences: { ...state.preferences, currency: c } })}
+                  />
+                </Field>
+                <Field label={tr('Language')}>
+                  <select
+                    value={state.preferences.locale}
+                    onChange={e =>
+                      update({
+                        preferences: { ...state.preferences, locale: e.target.value as Locale },
+                      })
+                    }
+                  >
+                    <option value="en">English</option>
+                    <option value="fr">Français</option>
+                  </select>
+                </Field>
+                <Field label={tr('Appearance')}>
+                  <select
+                    value={state.preferences.theme}
+                    onChange={e =>
+                      update({
+                        preferences: { ...state.preferences, theme: e.target.value as ThemePreference },
+                      })
+                    }
+                  >
+                    <option value="system">{tr('System')}</option>
+                    <option value="light">{tr('Light')}</option>
+                    <option value="dark">{tr('Dark')}</option>
+                  </select>
+                </Field>
+              </div>
+            </section>
+            <section className="panel">
+              <Head title={tr('Savings objective')} sub={tr('Planning target, not a forecast')} />
+              <div className="form-grid">
+                <Field label={tr('Goal currency (amounts are not converted)')}>
+                  <CurrencySelect
+                    value={state.goal.currency}
+                    locale={state.preferences.locale}
+                    onChange={c =>
+                      update({
+                        goal: {
+                          ...state.goal,
+                          currency: c,
+                          targetMinor: toMinor(fromMinor(state.goal.targetMinor, state.goal.currency), c),
+                          startingMinor: toMinor(fromMinor(state.goal.startingMinor, state.goal.currency), c),
+                        },
+                      })
+                    }
+                  />
+                </Field>
+                <Field label={tr('Target amount')}>
+                  <input
+                    type="number"
+                    min="0"
+                    step={minorStep(state.goal.currency)}
+                    value={fromMinor(state.goal.targetMinor, state.goal.currency)}
+                    onChange={e =>
+                      update({
+                        goal: {
+                          ...state.goal,
+                          targetMinor: Math.max(0, toMinor(Number(e.target.value) || 0, state.goal.currency)),
+                        },
+                      })
+                    }
+                  />
+                </Field>
+                <Field label={tr('Starting liquid savings')}>
+                  <input
+                    type="number"
+                    min="0"
+                    step={minorStep(state.goal.currency)}
+                    value={fromMinor(state.goal.startingMinor, state.goal.currency)}
+                    onChange={e =>
+                      update({
+                        goal: {
+                          ...state.goal,
+                          startingMinor: Math.max(
+                            0,
+                            toMinor(Number(e.target.value) || 0, state.goal.currency),
+                          ),
+                        },
+                      })
+                    }
+                  />
+                </Field>
+                <Field label={tr('Deadline')}>
+                  <input
+                    type="date"
+                    value={state.goal.deadline}
+                    onChange={e => update({ goal: { ...state.goal, deadline: e.target.value } })}
+                  />
+                </Field>
+              </div>
+            </section>
+            <section className="panel">
+              <Head title={tr('Backup & portability')} sub={tr('Stored in this browser profile')} />
+              <div className="actions">
+                <button className="btn primary" onClick={() => exportBackup(state)}>
+                  <Download size={15} /> {tr('Export JSON backup')}
+                </button>
+                <button className="btn ghost" onClick={() => backupRef.current?.click()}>
+                  <FileUp size={15} /> {tr('Import Wealth OS backup')}
+                </button>
+                <button className="btn ghost" onClick={() => reserveRef.current?.click()}>
+                  <FileUp size={15} /> {tr('Import Reserve backup')}
+                </button>
+                <button className="btn ghost" onClick={() => setEncryptedMode('export')}>
+                  <LockKeyhole size={15} /> {tr('Export encrypted backup')}
+                </button>
+                <button className="btn ghost" onClick={() => setEncryptedMode('import')}>
+                  <LockKeyhole size={15} /> {tr('Import encrypted backup')}
+                </button>
+                {recoveryAvailable && (
+                  <button className="btn ghost" onClick={() => exportRecoverySnapshot()}>
+                    <Download size={15} /> {tr('Download preserved recovery data')}
+                  </button>
+                )}
+              </div>
+              <small className="muted">
+                {tr(
+                  'Backups contain sensitive data. Store them encrypted. Import replaces the current dataset after confirmation.',
+                )}
+              </small>
+            </section>
+            <section className="panel">
+              <Head title={tr('Privacy & security')} sub={tr('Local-first by design')} />
+              <div className="security-grid">
+                <p>
+                  <ShieldCheck /> <b>{tr('No bank credentials')}</b>
+                  <small>{tr('No online banking passwords are requested.')}</small>
+                </p>
+                <p>
+                  <LockKeyhole /> <b>{tr('No broker connection')}</b>
+                  <small>{tr('No broker APIs or live orders.')}</small>
+                </p>
+                <p>
+                  <Download /> <b>{tr('Back up regularly')}</b>
+                  <small>{tr('Browser storage can be cleared.')}</small>
+                </p>
+                <p>
+                  <Activity /> <b>{tr('No remote sync')}</b>
+                  <small>{tr('Records stay in this browser.')}</small>
+                </p>
+              </div>
+            </section>
+            <section className="panel danger-panel">
+              <Head title={tr('Danger zone')} sub={tr('This action cannot be undone')} />
+              <button
+                className="btn danger-btn"
+                onClick={() => {
+                  if (confirm(tr('Permanently delete all local Wealth OS data? Export a backup first.'))) {
+                    localStorage.removeItem('wealth-os:v1')
+                    location.reload()
+                  }
+                }}
+              >
+                <Trash2 size={15} /> {tr('Delete all local data')}
+              </button>
+            </section>
+          </>
+        )}
+      </Shell>
+      <Toast message={notice} closeLabel={tr('Close')} onClose={() => setNotice('')} />
       <input
         ref={reserveRef}
         hidden
@@ -1394,7 +962,7 @@ export default function App() {
           }}
         />
       )}
-    </div>
+    </>
   )
   return <I18nContext value={i18n}>{shell}</I18nContext>
 }
@@ -1768,41 +1336,6 @@ function CurrencySelect({
     </select>
   )
 }
-function Bar({
-  label,
-  value,
-  display,
-  max,
-  tone,
-}: {
-  label: string
-  value: number
-  display: string
-  max: number
-  tone: string
-}) {
-  return (
-    <div className="bar-row">
-      <small>{label}</small>
-      <i>
-        <span className={tone} style={{ width: Math.min(100, (value / max) * 100) + '%' }} />
-      </i>
-      <b>{display}</b>
-    </div>
-  )
-}
-function Mini({ title, text, onClick }: { title: string; text: string; onClick: () => void }) {
-  return (
-    <button className="mini" onClick={onClick}>
-      <ShieldCheck size={17} />
-      <span>
-        <b>{title}</b>
-        <small>{text}</small>
-      </span>
-      <i>→</i>
-    </button>
-  )
-}
 function Metric({ label, value }: { label: string; value: string }) {
   return (
     <div className="metric">
@@ -1834,7 +1367,7 @@ function Equity({ trades }: { trades: Trade[] }) {
       role="img"
       aria-label={tr('Cumulative profit and loss')}
     >
-      <polyline points={pts} fill="none" stroke="var(--blue)" strokeWidth="3" />
+      <polyline points={pts} fill="none" stroke="var(--accent)" strokeWidth="3" />
     </svg>
   )
 }
