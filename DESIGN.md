@@ -17,6 +17,7 @@ Tokens are in OKLCH in `src/styles/tokens.css`, once for dark and once for light
 - `ink`, `ink-2`, `ink-3`: main, secondary and supporting text
 - `accent`, `accent-hover`, `on-accent`, `accent-soft`, `accent-ink`: the single accent
 - `warning-*`, `danger-*`: states only
+- `chart-1` to `chart-5`: donut slices only, largest first. Further slices are neutral. Check changes for color blindness and 3:1 contrast in both themes.
 
 ## Shape and depth
 
@@ -34,10 +35,11 @@ Durations and easings are tokens. Each movement has one job:
 - Navigation highlight and tabs: the marker slides to the new selection.
 - Dialogs scale from 0.96. Drawers slide from the start edge. Both leave faster than they enter.
 - The Overview cards below net worth rise once, on the first visit after loading. Net worth is there at once.
-- Numbers and charts never animate.
+- Charts draw once, the first time a screen is opened after loading: lines from the left, bars and slices from their start, in 450ms. Drawing uses `clip-path` and `stroke-dasharray`, the only exceptions to animating `transform` and `opacity`.
+- Amounts never animate.
 
 With reduced motion, movement is removed, fades stay under 150ms and view transitions are off.
 
 ## Components
 
-Primitives are in `src/ui`: button, icon button with tooltip, file button, fields, checkbox, switch, tabs, card, key figures, callout, badge, meter, empty state, skeleton, table, dialog, drawer, confirmation, toast and line chart. Tables become one compact block per row when their container is narrow. Icons are Lucide at a 1.75 stroke.
+Primitives are in `src/ui`: button, icon button with tooltip, file button, fields, checkbox, switch, tabs, card, key figures, callout, badge, meter, empty state, skeleton, table, dialog, drawer, confirmation, toast, line chart and donut. Tables become one compact block per row when their container is narrow. Icons are Lucide at a 1.75 stroke.

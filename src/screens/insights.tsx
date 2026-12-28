@@ -7,6 +7,7 @@ import { I18nContext } from '../i18n-context'
 import { buildFinancialInsights, type FinancialInsightReport } from '../insights'
 import { Button } from '../ui/controls'
 import { Badge, Callout, Card, CardHead, EmptyState, Figures, Meter } from '../ui/display'
+import { Donut } from '../ui/donut'
 
 export function Insights({ state }: { state: WealthState }) {
   const { tr, fmt, percent } = use(I18nContext)
@@ -159,22 +160,23 @@ function MonthsCard({ report, money }: ReportCardProps) {
 }
 
 function CategoriesCard({ report, money }: ReportCardProps) {
-  const { tr, label } = use(I18nContext)
+  const { tr, label, percent } = use(I18nContext)
+  const total = report.categories.reduce((sum, item) => sum + item.amount, 0)
   return (
     <Card>
       <CardHead title={tr('Top spending categories')} description={tr('Current month · recorded expenses')} />
       {report.categories.length ? (
-        <ul className="bar-list numeric">
-          {report.categories.map(item => (
-            <li key={item.category}>
-              <div>
-                <b>{label(item.category)}</b>
-                <strong>{money(item.amount)}</strong>
-              </div>
-              <Meter ratio={item.amount / report.maxCategory} tone="neutral" />
-            </li>
-          ))}
-        </ul>
+        <Donut
+          totalLabel={tr('Expenses')}
+          total={money(total)}
+          items={report.categories.map(item => ({
+            id: item.category,
+            label: label(item.category),
+            value: item.amount,
+            amount: money(item.amount),
+            share: percent(item.amount / total),
+          }))}
+        />
       ) : (
         <EmptyState
           title={tr('No category data')}

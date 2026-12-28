@@ -31,6 +31,7 @@ import {
 } from './storage'
 import { followTheme, resolveTheme, usePrefersLight } from './theme'
 import { withViewTransition } from './transitions'
+import { ChartReveal } from './ui/chart-reveal'
 import { useConfirm } from './ui/confirm'
 import { Toast } from './ui/overlay'
 import { captureWealthHistory, upsertWealthHistory } from './wealth'
@@ -297,7 +298,9 @@ export default function App() {
         onToggleTheme={toggleTheme}
         onExport={backup.onExport}
       >
-        {screens[page]()}
+        <ChartReveal key={page} screen={page}>
+          {screens[page]()}
+        </ChartReveal>
       </Shell>
       <Toast message={notice} closeLabel={tr('Close')} onClose={() => setNotice('')} />
       <RecordDialog

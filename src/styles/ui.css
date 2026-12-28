@@ -995,3 +995,161 @@ textarea.input {
   font-size: var(--text-xs);
   color: var(--ink-3);
 }
+.line-chart .line-chart-data {
+  position: absolute;
+  inset: 0;
+}
+
+/* Donut */
+.donut {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-5);
+  margin-block-start: var(--space-5);
+}
+.donut-ring {
+  position: relative;
+  inline-size: 12rem;
+  aspect-ratio: 1;
+}
+.donut-ring svg {
+  display: block;
+  /* Starts at the top. The circles catch the pointer, not the empty middle. */
+  transform: rotate(-90deg);
+  pointer-events: none;
+}
+.donut-ring circle {
+  fill: none;
+  stroke-width: 12;
+  pointer-events: stroke;
+  transition: opacity var(--dur-1) var(--ease-out);
+}
+.donut-ring [data-dimmed] {
+  opacity: 0.3;
+}
+.donut-ring p {
+  position: absolute;
+  inset: 15%;
+  display: grid;
+  align-content: center;
+  text-align: center;
+  font-size: var(--text-xs);
+  color: var(--ink-3);
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+.donut-ring b {
+  font-size: var(--text-base);
+  font-weight: 600;
+  color: var(--ink);
+}
+.donut-ring b[data-long] {
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+.donut [data-color='1'] {
+  color: var(--chart-1);
+}
+.donut [data-color='2'] {
+  color: var(--chart-2);
+}
+.donut [data-color='3'] {
+  color: var(--chart-3);
+}
+.donut [data-color='4'] {
+  color: var(--chart-4);
+}
+.donut [data-color='5'] {
+  color: var(--chart-5);
+}
+.donut [data-color='rest'] {
+  color: var(--control-border);
+}
+.donut circle {
+  stroke: currentColor;
+}
+.donut-list {
+  inline-size: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+}
+.donut-list li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto minmax(5.5rem, auto);
+  align-items: center;
+  gap: var(--space-3);
+  margin-inline: calc(-1 * var(--space-2));
+  padding: var(--space-2);
+  border-radius: var(--radius-s);
+}
+.donut-list li[data-active] {
+  background: var(--surface-2);
+}
+.donut-list span {
+  overflow-wrap: anywhere;
+}
+.donut-list i {
+  inline-size: 0.625rem;
+  block-size: 0.625rem;
+  border-radius: 0.125rem;
+  background: currentColor;
+}
+.donut-list small {
+  font-size: inherit;
+  color: var(--ink-3);
+}
+.donut-list strong {
+  font-weight: 600;
+  text-align: end;
+}
+@container (min-width: 30rem) {
+  .donut {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-6);
+  }
+}
+
+/* Charts draw once per screen: lines from the left, bars and slices from their start. Amounts never move. */
+.chart-reveal {
+  display: contents;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-reveal] .line-chart-data {
+    animation: draw-line var(--dur-4) var(--ease-in-out) backwards;
+  }
+  [data-reveal] .line-chart i {
+    animation: show-dot var(--dur-2) var(--ease-out) var(--dur-3) backwards;
+  }
+  [data-reveal] .meter > span {
+    animation: fill-meter var(--dur-4) var(--ease-out) backwards;
+  }
+  [data-reveal] .donut circle {
+    animation: open-slice var(--dur-4) var(--ease-out) backwards;
+  }
+}
+@keyframes draw-line {
+  from {
+    clip-path: inset(-10% 100% -10% -10%);
+  }
+  to {
+    clip-path: inset(-10%);
+  }
+}
+@keyframes show-dot {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes fill-meter {
+  from {
+    transform: translateX(-100%);
+  }
+}
+@keyframes open-slice {
+  from {
+    stroke-dasharray: 0 100;
+  }
+}

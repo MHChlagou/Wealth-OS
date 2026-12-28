@@ -1,4 +1,4 @@
-import { use, useEffect, useState, type CSSProperties } from 'react'
+import { use, useEffect, useState } from 'react'
 import { ArrowRight, Camera, ShieldCheck, TriangleAlert } from 'lucide-react'
 import { monthlyCashFlow, requiredMonthlySaving, tradingMetrics, type WealthState } from '../domain'
 import { I18nContext } from '../i18n-context'
@@ -6,6 +6,7 @@ import type { Page } from '../navigation'
 import { buildWealthSnapshot } from '../wealth'
 import { Button } from '../ui/controls'
 import { Card, CardHead, EmptyState, Meter } from '../ui/display'
+import { Donut } from '../ui/donut'
 import { LineChart } from '../ui/line-chart'
 import { MonthPicker } from '../ui/month-picker'
 
@@ -242,26 +243,17 @@ function AllocationCard({ state, onNavigate }: OverviewProps) {
         </Button>
       </CardHead>
       {shares.length ? (
-        <>
-          <div className="allocation-bar" aria-hidden="true">
-            {shares.map((item, index) => (
-              <span
-                key={item.assetClass}
-                style={{ '--tone': index / shares.length, flexGrow: item.value } as CSSProperties}
-              />
-            ))}
-          </div>
-          <ul className="allocation-list numeric">
-            {shares.map((item, index) => (
-              <li key={item.assetClass}>
-                <i style={{ '--tone': index / shares.length } as CSSProperties} aria-hidden="true" />
-                {title(item.assetClass)}
-                <small>{percent(item.value / Math.max(1, totalAssets))}</small>
-                <strong>{fmt(item.value, currency)}</strong>
-              </li>
-            ))}
-          </ul>
-        </>
+        <Donut
+          totalLabel={tr('Assets')}
+          total={fmt(totalAssets, currency)}
+          items={shares.map(item => ({
+            id: item.assetClass,
+            label: title(item.assetClass),
+            value: item.value,
+            amount: fmt(item.value, currency),
+            share: percent(item.value / Math.max(1, totalAssets)),
+          }))}
+        />
       ) : (
         <EmptyState title={tr('No assets tracked')} text={tr('Add cash, savings or investment holdings.')} />
       )}
