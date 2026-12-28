@@ -1,12 +1,13 @@
 import { use, useEffect, useState, type CSSProperties } from 'react'
-import { ArrowRight, Camera, ChevronLeft, ChevronRight, ShieldCheck, TriangleAlert } from 'lucide-react'
+import { ArrowRight, Camera, ShieldCheck, TriangleAlert } from 'lucide-react'
 import { monthlyCashFlow, requiredMonthlySaving, tradingMetrics, type WealthState } from '../domain'
 import { I18nContext } from '../i18n-context'
 import type { Page } from '../navigation'
 import { buildWealthSnapshot } from '../wealth'
-import { Button, IconButton } from '../ui/controls'
+import { Button } from '../ui/controls'
 import { Card, CardHead, EmptyState, Meter } from '../ui/display'
 import { LineChart } from '../ui/line-chart'
+import { MonthPicker } from '../ui/month-picker'
 
 type OverviewProps = {
   state: WealthState
@@ -16,7 +17,7 @@ type OverviewProps = {
   onNavigate: (page: Page) => void
 }
 
-/** The cards rise in one after another the first time the app opens, and never again. */
+/** The cards below net worth rise in one after another the first time the app opens, and never again. */
 let introPlayed = false
 
 export function Overview(props: OverviewProps) {
@@ -131,7 +132,7 @@ function NetWorthCard({ state, onCapture }: OverviewProps) {
 }
 
 function MonthCard({ state, month, onShiftMonth, onNavigate }: OverviewProps) {
-  const { tr, label, fmt, date, monthName } = use(I18nContext)
+  const { tr, label, fmt, date } = use(I18nContext)
   const currency = state.preferences.currency
   const { income, expenses, net } = monthlyCashFlow(state, month, currency)
   const max = Math.max(income, expenses, 1)
@@ -139,15 +140,7 @@ function MonthCard({ state, month, onShiftMonth, onNavigate }: OverviewProps) {
   return (
     <Card className="month">
       <CardHead title={tr('Monthly cash flow')} description={tr('Based only on records you enter.')}>
-        <div className="month-picker">
-          <IconButton label={tr('Previous month')} onClick={() => onShiftMonth(-1)}>
-            <ChevronLeft size={20} className="flip-rtl" />
-          </IconButton>
-          <b aria-live="polite">{monthName(month)}</b>
-          <IconButton label={tr('Next month')} onClick={() => onShiftMonth(1)}>
-            <ChevronRight size={20} className="flip-rtl" />
-          </IconButton>
-        </div>
+        <MonthPicker month={month} onShift={onShiftMonth} />
       </CardHead>
       <p className="subfigure numeric">
         {fmt(net, currency)} <span>{tr('Income less expenses')}</span>
@@ -237,7 +230,7 @@ function GoalCard({ state }: OverviewProps) {
 }
 
 function AllocationCard({ state, onNavigate }: OverviewProps) {
-  const { tr, label, fmt, percent } = use(I18nContext)
+  const { tr, title, fmt, percent } = use(I18nContext)
   const currency = state.preferences.currency
   const { assetAllocation, totalAssets } = buildWealthSnapshot(state, currency)
   const shares = assetAllocation.filter(item => item.value > 0)
@@ -262,7 +255,7 @@ function AllocationCard({ state, onNavigate }: OverviewProps) {
             {shares.map((item, index) => (
               <li key={item.assetClass}>
                 <i style={{ '--tone': index / shares.length } as CSSProperties} aria-hidden="true" />
-                <span data-acronym={item.assetClass === 'etf' || undefined}>{label(item.assetClass)}</span>
+                {title(item.assetClass)}
                 <small>{percent(item.value / Math.max(1, totalAssets))}</small>
                 <strong>{fmt(item.value, currency)}</strong>
               </li>

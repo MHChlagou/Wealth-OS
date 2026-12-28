@@ -32,8 +32,8 @@ describe('theme', () => {
         .filter(name => name.endsWith(extension))
         .map(name => folder + name)
     const styles = files('../src/styles/', '.css').filter(name => !name.endsWith('tokens.css'))
-    // Set from script or from an inline style, not design values.
-    const defined = new Set([...tokens(tokensCss), '--tone', '--page-scroll'])
+    // Set from an inline style, not a design value.
+    const defined = new Set([...tokens(tokensCss), '--tone'])
     for (const file of [...styles, ...files('../src/', '.tsx')]) {
       const text = read(file)
       for (const [, name] of text.matchAll(/var\((--[\w-]+)\)/g)) expect(defined, file).toContain(name)

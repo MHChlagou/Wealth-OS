@@ -81,7 +81,7 @@
   font-size: var(--text-sm);
   font-weight: 500;
   text-align: start;
-  transition: color var(--dur-1) ease;
+  transition: color var(--dur-1) var(--ease-out);
 }
 .nav-item .badge {
   margin-inline-start: auto;
@@ -305,44 +305,43 @@
   }
 }
 
-/* View transitions. Navigation stays put, the page fades and slides in. */
-::view-transition {
-  pointer-events: none;
-}
-[data-transition='page'] .sidebar {
+/*
+ * View transitions. Navigation stays put, the page fades and slides in. The names are always set and only
+ * the ::view-transition rules depend on the root attribute: anything else would restyle the whole page.
+ */
+.sidebar {
   view-transition-name: sidebar;
 }
-[data-transition='page'] .topbar {
+.topbar {
   view-transition-name: topbar;
 }
-[data-transition='page'] .tabbar {
+.tabbar {
   view-transition-name: tabbar;
 }
-[data-transition='page'] main {
+.app main {
   view-transition-name: page;
 }
-[data-transition='page']::view-transition-old(root),
-[data-transition='page']::view-transition-new(root),
-[data-transition='page']::view-transition-group(*) {
+:root::view-transition {
+  pointer-events: none;
+}
+:root::view-transition-group(*),
+:root::view-transition-old(*),
+:root::view-transition-new(*) {
+  animation-duration: var(--dur-2);
+}
+:root[data-transition='page']::view-transition-group(*),
+:root[data-transition='page']::view-transition-new(*) {
   animation: none;
 }
-[data-transition='page']::view-transition-old(sidebar),
-[data-transition='page']::view-transition-old(topbar),
-[data-transition='page']::view-transition-old(tabbar),
-[data-transition='page']::view-transition-old(root) {
+:root[data-transition='page']::view-transition-old(*) {
   display: none;
 }
-[data-transition='page']::view-transition-new(sidebar),
-[data-transition='page']::view-transition-new(topbar),
-[data-transition='page']::view-transition-new(tabbar) {
-  animation: none;
-}
-[data-transition='page']::view-transition-old(page) {
-  translate: 0 var(--page-scroll);
+:root[data-transition='page']::view-transition-old(page) {
+  display: block;
   animation: page-out var(--dur-1) var(--ease-in) both;
 }
-[data-transition='page']::view-transition-new(page) {
-  animation: page-in var(--dur-3) var(--ease-out) both;
+:root[data-transition='page']::view-transition-new(page) {
+  animation: page-in var(--dur-2) var(--ease-out) both;
 }
 @keyframes page-out {
   to {
@@ -354,10 +353,6 @@
     opacity: 0;
     transform: translateY(var(--shift));
   }
-}
-[data-transition='theme']::view-transition-old(root),
-[data-transition='theme']::view-transition-new(root) {
-  animation-duration: var(--dur-2);
 }
 
 /* Static placeholder in index.html, replaced when the app starts. */
