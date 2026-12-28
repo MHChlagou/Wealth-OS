@@ -30,14 +30,14 @@ A 248px sidebar from 896px up. Below that, a bottom bar with four destinations a
 
 Durations and easings are tokens. Each movement has one job:
 
-- Page change: the old page fades out in 120ms, the new one fades in and rises 8px in 320ms. The navigation does not move.
+- Page change: the old page fades out in 120ms, the new one fades in and rises 8px in 200ms. The navigation does not move. Changes made with the keyboard are instant.
 - Navigation highlight and tabs: the marker slides to the new selection.
 - Dialogs scale from 0.96. Drawers slide from the start edge. Both leave faster than they enter.
-- Overview cards rise once, on the first visit after loading.
+- The Overview cards below net worth rise once, on the first visit after loading. Net worth is there at once.
 - Numbers and charts never animate.
 
 With reduced motion, movement is removed, fades stay under 150ms and view transitions are off.
 
 ## Components
 
-Primitives are in `src/ui`: button, icon button with tooltip, field, checkbox, switch, tabs, card, badge, meter, empty state, skeleton, dialog, drawer, toast and line chart. Icons are Lucide at a 1.75 stroke.
+Primitives are in `src/ui`: button, icon button with tooltip, file button, fields, checkbox, switch, tabs, card, key figures, callout, badge, meter, empty state, skeleton, table, dialog, drawer, confirmation, toast and line chart. Tables become one compact block per row when their container is narrow. Icons are Lucide at a 1.75 stroke.
