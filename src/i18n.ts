@@ -1,4 +1,4 @@
-import { formatMoney, type Currency, type WealthState } from './domain'
+import { formatMoney, fromMinor, type Currency, type WealthState } from './domain'
 import { FR } from './fr'
 
 export type Locale = WealthState['preferences']['locale']
@@ -22,6 +22,27 @@ export function createI18n(locale: Locale) {
     /** Translates a stored value such as a category; user-defined values are returned unchanged. */
     label: (value: string) => (isText(value) ? tr(value) : value),
     fmt: (minor: number, currency: Currency) => formatMoney(minor, currency, locale),
+    /** Short amount for chart axes, such as €30K. */
+    compact: (minor: number, currency: Currency) =>
+      new Intl.NumberFormat(intlLocale, {
+        style: 'currency',
+        currency,
+        notation: 'compact',
+        maximumFractionDigits: 1,
+      }).format(fromMinor(minor, currency)),
+    date: (iso: string) =>
+      new Date(iso + 'T00:00:00Z').toLocaleDateString(intlLocale, {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        timeZone: 'UTC',
+      }),
+    monthName: (month: string) =>
+      new Date(month + '-01T00:00:00Z').toLocaleDateString(intlLocale, {
+        month: 'long',
+        year: 'numeric',
+        timeZone: 'UTC',
+      }),
     percent: (ratio: number, digits = 0) =>
       new Intl.NumberFormat(intlLocale, {
         style: 'percent',

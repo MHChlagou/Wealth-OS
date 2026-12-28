@@ -1,0 +1,133 @@
+/* Every design value lives here. No other stylesheet or component sets a raw color, duration or easing. */
+@font-face {
+  font-family: 'Funnel Display';
+  src: url('../assets/fonts/funnel-display.woff2') format('woff2');
+  font-weight: 300 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Funnel Sans';
+  src: url('../assets/fonts/funnel-sans.woff2') format('woff2');
+  font-weight: 300 800;
+  font-display: swap;
+}
+
+:root {
+  --font-display: 'Funnel Display', 'Arial', sans-serif;
+  --font-text: 'Funnel Sans', 'Arial', sans-serif;
+
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-base: 0.9375rem;
+  --text-md: 1.0625rem;
+  --text-lg: clamp(1.1875rem, 1.13rem + 0.25vw, 1.375rem);
+  --text-xl: clamp(1.625rem, 1.45rem + 0.75vw, 2.125rem);
+  --text-figure: clamp(2.375rem, 1.8rem + 2.5vw, 4rem);
+  --leading-tight: 1.1;
+  --leading-body: 1.5;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+
+  --radius-s: 0.375rem;
+  --radius-m: 0.625rem;
+  --radius-l: 1rem;
+  --radius-full: 999px;
+
+  --target: 2.75rem;
+  --sidebar: 15.5rem;
+  --tabbar: 4rem;
+  --content: 74rem;
+
+  --z-nav: 10;
+  --z-tooltip: 20;
+  --z-toast: 30;
+
+  --dur-1: 120ms;
+  --dur-2: 200ms;
+  --dur-3: 320ms;
+  --dur-4: 450ms;
+  --stagger: 40ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --shift: 0.5rem;
+  --press: 0.97;
+}
+
+/* index.html sets data-theme before first paint; dark also applies when it is missing. */
+:root,
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --canvas: oklch(0.165 0.008 165);
+  --surface: oklch(0.205 0.01 165);
+  --surface-2: oklch(0.25 0.012 165);
+  --surface-hover: oklch(0.28 0.014 165);
+  --border: oklch(0.3 0.012 165);
+  --control-border: oklch(0.54 0.016 165);
+  --ink: oklch(0.955 0.006 165);
+  --ink-2: oklch(0.81 0.012 165);
+  --ink-3: oklch(0.69 0.014 165);
+  --accent: oklch(0.81 0.16 158);
+  --accent-hover: oklch(0.86 0.15 158);
+  --on-accent: oklch(0.2 0.045 160);
+  --accent-soft: oklch(0.295 0.05 160);
+  --accent-ink: oklch(0.84 0.14 158);
+  --warning-soft: oklch(0.29 0.045 80);
+  --warning-ink: oklch(0.86 0.1 85);
+  --danger: oklch(0.68 0.17 24);
+  --danger-hover: oklch(0.73 0.16 24);
+  --on-danger: oklch(0.17 0.04 24);
+  --danger-soft: oklch(0.28 0.055 24);
+  --danger-ink: oklch(0.8 0.11 24);
+  --backdrop: oklch(0.08 0.008 165 / 0.68);
+  --shadow-1: 0 1px 2px oklch(0 0 0 / 0.3), 0 4px 12px oklch(0 0 0 / 0.16);
+  --shadow-2: 0 2px 6px oklch(0 0 0 / 0.35), 0 18px 48px oklch(0 0 0 / 0.42);
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+  --canvas: oklch(0.977 0.004 165);
+  --surface: oklch(1 0 0);
+  --surface-2: oklch(0.955 0.007 165);
+  --surface-hover: oklch(0.935 0.009 165);
+  --border: oklch(0.905 0.009 165);
+  --control-border: oklch(0.63 0.016 165);
+  --ink: oklch(0.235 0.02 165);
+  --ink-2: oklch(0.41 0.02 165);
+  --ink-3: oklch(0.505 0.018 165);
+  --accent: oklch(0.505 0.125 158);
+  --accent-hover: oklch(0.44 0.11 158);
+  --on-accent: oklch(1 0 0);
+  --accent-soft: oklch(0.945 0.035 160);
+  --accent-ink: oklch(0.44 0.11 158);
+  --warning-soft: oklch(0.955 0.045 88);
+  --warning-ink: oklch(0.43 0.085 70);
+  --danger: oklch(0.52 0.19 26);
+  --danger-hover: oklch(0.46 0.17 26);
+  --on-danger: oklch(1 0 0);
+  --danger-soft: oklch(0.95 0.025 20);
+  --danger-ink: oklch(0.47 0.17 26);
+  --backdrop: oklch(0.235 0.02 165 / 0.42);
+  --shadow-1: 0 1px 2px oklch(0.3 0.03 165 / 0.05), 0 4px 14px oklch(0.3 0.03 165 / 0.045);
+  --shadow-2: 0 2px 6px oklch(0.3 0.03 165 / 0.07), 0 20px 50px oklch(0.3 0.03 165 / 0.18);
+}
+
+/* Reduced motion keeps short fades and removes all movement. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-2: 120ms;
+    --dur-3: 140ms;
+    --dur-4: 140ms;
+    --stagger: 0ms;
+    --shift: 0rem;
+    --press: 1;
+  }
+}
