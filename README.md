@@ -113,6 +113,7 @@ Direct bank aggregation, broker/MT5 APIs, live market feeds, news providers, eco
 
 ## Documentation
 
+- [2027 Financial Independence Plan](docs/ROADMAP_2027_FINANCIAL_INDEPENDENCE.md)
 - [Product Requirements](docs/PRODUCT_REQUIREMENTS.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Existing App Assessment](docs/EXISTING_APP_ASSESSMENT.md)
