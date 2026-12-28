@@ -1,4 +1,4 @@
-export type Currency = 'EUR' | 'USD' | 'GBP' | 'TND'
+export type Currency = (typeof CURRENCIES)[number]
 export type TransactionKind = 'income' | 'expense' | 'transfer'
 export type AssetClass =
   'cash' | 'savings' | 'equity' | 'etf' | 'bond' | 'crypto' | 'commodity' | 'real-estate' | 'other'
@@ -137,7 +137,193 @@ export const ASSET_CLASSES: AssetClass[] = [
   'real-estate',
   'other',
 ]
-export const CURRENCIES: Currency[] = ['EUR', 'USD', 'GBP', 'TND']
+/** Active ISO 4217 currencies: the most used here first, then alphabetical. */
+export const CURRENCIES = [
+  'EUR',
+  'USD',
+  'GBP',
+  'CHF',
+  'TND',
+  'AED',
+  'AFN',
+  'ALL',
+  'AMD',
+  'AOA',
+  'ARS',
+  'AUD',
+  'AWG',
+  'AZN',
+  'BAM',
+  'BBD',
+  'BDT',
+  'BHD',
+  'BIF',
+  'BMD',
+  'BND',
+  'BOB',
+  'BRL',
+  'BSD',
+  'BTN',
+  'BWP',
+  'BYN',
+  'BZD',
+  'CAD',
+  'CDF',
+  'CLP',
+  'CNY',
+  'COP',
+  'CRC',
+  'CUP',
+  'CVE',
+  'CZK',
+  'DJF',
+  'DKK',
+  'DOP',
+  'DZD',
+  'EGP',
+  'ERN',
+  'ETB',
+  'FJD',
+  'FKP',
+  'GEL',
+  'GHS',
+  'GIP',
+  'GMD',
+  'GNF',
+  'GTQ',
+  'GYD',
+  'HKD',
+  'HNL',
+  'HTG',
+  'HUF',
+  'IDR',
+  'ILS',
+  'INR',
+  'IQD',
+  'IRR',
+  'ISK',
+  'JMD',
+  'JOD',
+  'JPY',
+  'KES',
+  'KGS',
+  'KHR',
+  'KMF',
+  'KPW',
+  'KRW',
+  'KWD',
+  'KYD',
+  'KZT',
+  'LAK',
+  'LBP',
+  'LKR',
+  'LRD',
+  'LSL',
+  'LYD',
+  'MAD',
+  'MDL',
+  'MGA',
+  'MKD',
+  'MMK',
+  'MNT',
+  'MOP',
+  'MRU',
+  'MUR',
+  'MVR',
+  'MWK',
+  'MXN',
+  'MYR',
+  'MZN',
+  'NAD',
+  'NGN',
+  'NIO',
+  'NOK',
+  'NPR',
+  'NZD',
+  'OMR',
+  'PAB',
+  'PEN',
+  'PGK',
+  'PHP',
+  'PKR',
+  'PLN',
+  'PYG',
+  'QAR',
+  'RON',
+  'RSD',
+  'RUB',
+  'RWF',
+  'SAR',
+  'SBD',
+  'SCR',
+  'SDG',
+  'SEK',
+  'SGD',
+  'SHP',
+  'SLE',
+  'SOS',
+  'SRD',
+  'SSP',
+  'STN',
+  'SVC',
+  'SYP',
+  'SZL',
+  'THB',
+  'TJS',
+  'TMT',
+  'TOP',
+  'TRY',
+  'TTD',
+  'TWD',
+  'TZS',
+  'UAH',
+  'UGX',
+  'UYU',
+  'UZS',
+  'VED',
+  'VES',
+  'VND',
+  'VUV',
+  'WST',
+  'XAF',
+  'XCD',
+  'XCG',
+  'XOF',
+  'XPF',
+  'YER',
+  'ZAR',
+  'ZMW',
+  'ZWG',
+] as const
+/**
+ * ISO 4217 minor-unit exponents that differ from two. Stored amounts depend on these values, so they are
+ * fixed here and not read from Intl, whose digits differ from ISO for some currencies and vary by browser.
+ */
+const MINOR_DIGITS: Partial<Record<Currency, number>> = {
+  BIF: 0,
+  CLP: 0,
+  DJF: 0,
+  GNF: 0,
+  ISK: 0,
+  JPY: 0,
+  KMF: 0,
+  KRW: 0,
+  PYG: 0,
+  RWF: 0,
+  UGX: 0,
+  VND: 0,
+  VUV: 0,
+  XAF: 0,
+  XOF: 0,
+  XPF: 0,
+  BHD: 3,
+  IQD: 3,
+  JOD: 3,
+  KWD: 3,
+  LYD: 3,
+  OMR: 3,
+  TND: 3,
+}
 export function makeId() {
   return globalThis.crypto?.randomUUID?.() ?? 'wos-' + Date.now() + '-' + Math.random().toString(36).slice(2)
 }
@@ -145,7 +331,11 @@ export function todayISO() {
   return new Date().toISOString().slice(0, 10)
 }
 export function minorDigits(currency: Currency) {
-  return currency === 'TND' ? 3 : 2
+  return MINOR_DIGITS[currency] ?? 2
+}
+/** Smallest representable amount in major units, for number input `min` and `step`. */
+export function minorStep(currency: Currency) {
+  return fromMinor(1, currency)
 }
 export function toMinor(value: number, currency: Currency = 'EUR') {
   if (!Number.isFinite(value)) throw new Error('Amount must be finite')
@@ -159,6 +349,7 @@ export function formatMoney(minor: number, currency: Currency, locale = 'en') {
   return new Intl.NumberFormat(locale === 'fr' ? 'fr-FR' : 'en-GB', {
     style: 'currency',
     currency,
+    minimumFractionDigits: minorDigits(currency),
     maximumFractionDigits: minorDigits(currency),
   }).format(fromMinor(minor, currency))
 }
@@ -203,7 +394,7 @@ export function budgetProgress(s: WealthState, m: string, c: Currency) {
     })
 }
 export function monthlyEquivalentMinor(item: RecurringPayment) {
-  return Math.round((item.amountMinor * 12) / item.intervalMonths)
+  return Math.round(item.amountMinor / item.intervalMonths)
 }
 export function tradingMetrics(trades: Trade[], c: Currency) {
   const rows = trades.filter(t => t.currency === c)

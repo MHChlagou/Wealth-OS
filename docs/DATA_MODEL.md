@@ -21,7 +21,7 @@
 
 ## Money representation
 
-Amounts are integer minor units. EUR, USD and GBP use two decimals; TND uses three. No FX conversion is applied. Values from different currencies must never be added without an explicit rate and conversion timestamp.
+Amounts are integer minor units. Decimals follow ISO 4217 through a fixed table in `src/domain.ts`: two for most currencies, none for JPY and similar, three for TND and similar. No FX conversion is applied. Values from different currencies must never be added without an explicit rate and conversion timestamp.
 
 ## Wealth snapshot engine
 

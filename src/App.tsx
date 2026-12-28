@@ -30,7 +30,9 @@ import {
   formatMoney,
   fromMinor,
   makeId,
+  minorStep,
   monthlyCashFlow,
+  monthlyEquivalentMinor,
   requiredMonthlySaving,
   todayISO,
   toMinor,
@@ -217,6 +219,8 @@ export default function App() {
           !v('description').trim()
         )
           throw new Error('Invalid kind, currency or description on CSV row ' + (i + 2))
+        if (toMinor(amount, c) <= 0)
+          throw new Error('Amount is below the smallest ' + c + ' unit on CSV row ' + (i + 2))
         return {
           id: makeId(),
           date,
@@ -623,12 +627,14 @@ export default function App() {
                   <Bar
                     label="Income"
                     value={summary.income}
+                    display={money(summary.income, state)}
                     max={Math.max(summary.income, summary.expenses, 1)}
                     tone="green"
                   />
                   <Bar
                     label="Expenses"
                     value={summary.expenses}
+                    display={money(summary.expenses, state)}
                     max={Math.max(summary.income, summary.expenses, 1)}
                     tone="orange"
                   />
@@ -677,7 +683,14 @@ export default function App() {
                         .filter(a => a.assetClass === c && a.currency === currency)
                         .reduce((x, a) => x + a.marketValueMinor, 0)
                       return n > 0 ? (
-                        <Bar key={c} label={c} value={n} max={Math.max(assets, 1)} tone="blue" />
+                        <Bar
+                          key={c}
+                          label={c}
+                          value={n}
+                          display={money(n, state)}
+                          max={Math.max(assets, 1)}
+                          tone="blue"
+                        />
                       ) : null
                     })
                   ) : (
@@ -1077,17 +1090,11 @@ export default function App() {
                     />
                   </Field>
                   <Field label="Primary currency">
-                    <select
+                    <CurrencySelect
                       value={currency}
-                      onChange={e => {
-                        const c = e.target.value as Currency
-                        update({ preferences: { ...state.preferences, currency: c } })
-                      }}
-                    >
-                      {CURRENCIES.map(c => (
-                        <option key={c}>{c}</option>
-                      ))}
-                    </select>
+                      locale={state.preferences.locale}
+                      onChange={c => update({ preferences: { ...state.preferences, currency: c } })}
+                    />
                   </Field>
                   <Field label="Language">
                     <select
@@ -1107,11 +1114,30 @@ export default function App() {
               <section className="panel">
                 <Head title="Savings objective" sub="Planning target, not a forecast" />
                 <div className="form-grid">
+                  <Field label="Goal currency (amounts are not converted)">
+                    <CurrencySelect
+                      value={state.goal.currency}
+                      locale={state.preferences.locale}
+                      onChange={c =>
+                        update({
+                          goal: {
+                            ...state.goal,
+                            currency: c,
+                            targetMinor: toMinor(fromMinor(state.goal.targetMinor, state.goal.currency), c),
+                            startingMinor: toMinor(
+                              fromMinor(state.goal.startingMinor, state.goal.currency),
+                              c,
+                            ),
+                          },
+                        })
+                      }
+                    />
+                  </Field>
                   <Field label="Target amount">
                     <input
                       type="number"
                       min="0"
-                      step=".01"
+                      step={minorStep(state.goal.currency)}
                       value={fromMinor(state.goal.targetMinor, state.goal.currency)}
                       onChange={e =>
                         update({
@@ -1130,7 +1156,7 @@ export default function App() {
                     <input
                       type="number"
                       min="0"
-                      step=".01"
+                      step={minorStep(state.goal.currency)}
                       value={fromMinor(state.goal.startingMinor, state.goal.currency)}
                       onChange={e =>
                         update({
@@ -1491,7 +1517,8 @@ function RecurringPage({
   onToggle: (id: string) => void
 }) {
   const active = state.recurring.filter(x => x.active && x.currency === state.preferences.currency)
-  const monthly = active.reduce((n, x) => n + Math.round((x.amountMinor * 12) / x.intervalMonths), 0)
+  const monthly = active.reduce((n, x) => n + monthlyEquivalentMinor(x), 0)
+  const annual = active.reduce((n, x) => n + Math.round((x.amountMinor * 12) / x.intervalMonths), 0)
   const frequency = (n: number) =>
     n === 1
       ? 'Monthly'
@@ -1514,7 +1541,7 @@ function RecurringPage({
         />
         <Stat
           label="Annual run-rate"
-          value={formatMoney(monthly * 12, state.preferences.currency, state.preferences.locale)}
+          value={formatMoney(annual, state.preferences.currency, state.preferences.locale)}
           icon={BarChart3}
           tone="orange"
         />
@@ -1548,7 +1575,7 @@ function RecurringPage({
               x.category,
               frequency(x.intervalMonths),
               formatMoney(x.amountMinor, x.currency),
-              formatMoney(Math.round((x.amountMinor * 12) / x.intervalMonths), x.currency),
+              formatMoney(monthlyEquivalentMinor(x), x.currency),
               x.nextDue,
               x.active ? 'Active' : 'Paused',
               <>
@@ -1623,14 +1650,46 @@ function Progress({ value, label }: { value: number; label: string }) {
     </div>
   )
 }
-function Bar({ label, value, max, tone }: { label: string; value: number; max: number; tone: string }) {
+function CurrencySelect({
+  value,
+  locale,
+  onChange,
+}: {
+  value: Currency
+  locale: string
+  onChange: (currency: Currency) => void
+}) {
+  const names = new Intl.DisplayNames(locale, { type: 'currency' })
+  return (
+    <select value={value} onChange={e => onChange(e.target.value as Currency)}>
+      {CURRENCIES.map(c => (
+        <option key={c} value={c}>
+          {c} · {names.of(c)}
+        </option>
+      ))}
+    </select>
+  )
+}
+function Bar({
+  label,
+  value,
+  display,
+  max,
+  tone,
+}: {
+  label: string
+  value: number
+  display: string
+  max: number
+  tone: string
+}) {
   return (
     <div className="bar-row">
       <small>{label}</small>
       <i>
         <span className={tone} style={{ width: Math.min(100, (value / max) * 100) + '%' }} />
       </i>
-      <b>{(value / 100).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</b>
+      <b>{display}</b>
     </div>
   )
 }
@@ -1877,8 +1936,8 @@ function RecordModal({
               <Field label={'Amount (' + currency + ')'}>
                 <input
                   type="number"
-                  min=".01"
-                  step=".01"
+                  min={minorStep(currency)}
+                  step={minorStep(currency)}
                   value={amount}
                   onChange={e => setAmount(e.target.value)}
                   required
@@ -1927,7 +1986,7 @@ function RecordModal({
                 <input
                   type="number"
                   min="0"
-                  step=".01"
+                  step={minorStep(currency)}
                   value={amount}
                   onChange={e => setAmount(e.target.value)}
                   required
@@ -1937,7 +1996,7 @@ function RecordModal({
                 <input
                   type="number"
                   min="0"
-                  step=".01"
+                  step={minorStep(currency)}
                   value={second}
                   onChange={e => setSecond(e.target.value)}
                   required
@@ -1961,7 +2020,7 @@ function RecordModal({
                 <input
                   type="number"
                   min="0"
-                  step=".01"
+                  step={minorStep(currency)}
                   value={amount}
                   onChange={e => setAmount(e.target.value)}
                   required
@@ -1991,8 +2050,8 @@ function RecordModal({
               <Field label={'Limit (' + currency + ')'}>
                 <input
                   type="number"
-                  min=".01"
-                  step=".01"
+                  min={minorStep(currency)}
+                  step={minorStep(currency)}
                   value={amount}
                   onChange={e => setAmount(e.target.value)}
                   required
@@ -2020,7 +2079,7 @@ function RecordModal({
               <Field label={'Gross P/L (' + currency + ')'}>
                 <input
                   type="number"
-                  step=".01"
+                  step={minorStep(currency)}
                   value={amount}
                   onChange={e => setAmount(e.target.value)}
                   required
@@ -2030,7 +2089,7 @@ function RecordModal({
                 <input
                   type="number"
                   min="0"
-                  step=".01"
+                  step={minorStep(currency)}
                   value={second}
                   onChange={e => setSecond(e.target.value)}
                 />
@@ -2061,8 +2120,8 @@ function RecordModal({
               <Field label={'Amount per occurrence (' + currency + ')'}>
                 <input
                   type="number"
-                  min=".01"
-                  step=".01"
+                  min={minorStep(currency)}
+                  step={minorStep(currency)}
                   value={amount}
                   onChange={e => setAmount(e.target.value)}
                   required

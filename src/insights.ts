@@ -1,4 +1,10 @@
-import { monthlyCashFlow, monthlyEquivalentMinor, type Currency, type WealthState } from './domain'
+import {
+  formatMoney,
+  monthlyCashFlow,
+  monthlyEquivalentMinor,
+  type Currency,
+  type WealthState,
+} from './domain'
 
 export interface FinancialInsightReport {
   history: { month: string; income: number; expenses: number; net: number }[]
@@ -68,9 +74,7 @@ export function buildFinancialInsights(
     if (recurringMonthly > 0)
       observations.push(
         'Active recurring commitments represent about ' +
-          (recurringMonthly / 100).toFixed(2) +
-          ' ' +
-          currency +
+          formatMoney(recurringMonthly, currency, state.preferences.locale) +
           ' per month, based on their configured billing intervals.',
       )
     if (recent.every(x => x.income === 0 && x.expenses === 0))

@@ -49,7 +49,7 @@ Optional: `category,account,currency`
 - Date: YYYY-MM-DD
 - Kind: income, expense or transfer
 - Amount: positive decimal in row currency
-- Currency: EUR, USD, GBP or TND
+- Currency: any active ISO 4217 code, such as EUR, USD, CHF or TND
 - Exact duplicate rows are skipped.
 
 ### Closed trades
@@ -80,7 +80,7 @@ Reserve's source code and GitHub Pages deployment are not modified.
 - JSON backups contain sensitive personal financial information. Store them securely, preferably encrypted.
 - Browser storage can be cleared or lost. Export backups regularly. If startup detects a corrupt local snapshot, it preserves a recovery copy that can be downloaded from Settings.
 - Asset valuations are manual. No live market price or FX rate is fetched.
-- Amounts use integer minor units: EUR/USD/GBP have two decimals; TND has three.
+- Amounts use integer minor units: most currencies have two decimals, JPY and similar have none, TND and similar have three.
 - Different currencies are not silently converted or combined.
 - Recurring payments are planning records and do not automatically post expenses.
 - Liquid-goal eligibility is explicit; trading profits and unrealized gains are excluded by default.

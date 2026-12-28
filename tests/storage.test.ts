@@ -54,4 +54,32 @@ describe('data imports', () => {
     expect(state.recurring[0].name).toBe('Internet')
     expect(state.assets[0].marketValueMinor).toBe(110000)
   })
+  it('keeps the Reserve currency and skips amounts below its smallest unit', async () => {
+    const entry = { date: '2027-01-02', type: 'income', description: 'Pay' }
+    const read = (currency: string) =>
+      importReserveBackup(
+        new File(
+          [
+            JSON.stringify({
+              currency,
+              recurring: [],
+              months: {},
+              ledger: [
+                { ...entry, amount: 100 },
+                { ...entry, amount: 0.4 },
+              ],
+            }),
+          ],
+          'reserve.json',
+        ),
+        'EUR',
+      )
+    const chf = await read('CHF')
+    expect(chf.transactions.map(t => [t.currency, t.amountMinor])).toEqual([
+      ['CHF', 10000],
+      ['CHF', 40],
+    ])
+    const jpy = await read('JPY')
+    expect(jpy.transactions.map(t => [t.currency, t.amountMinor])).toEqual([['JPY', 100]])
+  })
 })

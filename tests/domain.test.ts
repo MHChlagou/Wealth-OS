@@ -2,6 +2,11 @@ import { describe, it, expect } from 'vitest'
 import {
   DEFAULT_STATE,
   toMinor,
+  formatMoney,
+  minorDigits,
+  minorStep,
+  monthlyEquivalentMinor,
+  CURRENCIES,
   fromMinor,
   monthlyCashFlow,
   netWorth,
@@ -18,6 +23,44 @@ describe('financial domain', () => {
     expect(toMinor(1.234, 'TND')).toBe(1234)
     expect(fromMinor(1234, 'TND')).toBe(1.234)
     expect(() => toMinor(NaN)).toThrow()
+  })
+  it('supports currencies with zero, two and three decimals', () => {
+    expect(toMinor(1200, 'JPY')).toBe(1200)
+    expect(toMinor(12.35, 'CHF')).toBe(1235)
+    expect(toMinor(12.345, 'KWD')).toBe(12345)
+    expect(minorDigits('HUF')).toBe(2)
+    expect([minorStep('JPY'), minorStep('CHF'), minorStep('TND')]).toEqual([1, 0.01, 0.001])
+    expect(formatMoney(1200, 'JPY')).toMatch(/1,200$/)
+    expect(formatMoney(1250, 'HUF')).toMatch(/12\.50$/)
+    expect(formatMoney(1234, 'TND')).toMatch(/1\.234$/)
+  })
+  it('round-trips, formats and validates every supported currency', () => {
+    expect(new Set(CURRENCIES).size).toBe(CURRENCIES.length)
+    for (const currency of CURRENCIES) {
+      expect(toMinor(fromMinor(123457, currency), currency)).toBe(123457)
+      expect(formatMoney(123457, currency)).toBeTruthy()
+      const state = structuredClone(DEFAULT_STATE)
+      state.preferences.currency = currency
+      state.goal.currency = currency
+      expect(validateState(state).goal.currency).toBe(currency)
+    }
+  })
+  it.each([
+    [1, 12000],
+    [3, 4000],
+    [12, 1000],
+  ])('spreads a payment billed every %i months over each month', (intervalMonths, expected) => {
+    const item = {
+      id: 'r',
+      name: 'Insurance',
+      amountMinor: 12000,
+      currency: 'CHF' as const,
+      category: 'Insurance',
+      intervalMonths,
+      nextDue: '2027-02-01',
+      active: true,
+    }
+    expect(monthlyEquivalentMinor(item)).toBe(expected)
   })
   it('excludes transfers from cash flow', () => {
     const s: WealthState = {

@@ -46,6 +46,43 @@ describe('financial insight summaries', () => {
     expect(report.history[5].expenses).toBe(80000)
     expect(report.categories).toEqual([{ category: 'Housing', amount: 80000 }])
   })
+  it.each([
+    ['TND', 45500, '45.500'],
+    ['CHF', 4550, '45.50'],
+    ['JPY', 4550, '4,550'],
+  ] as const)('reports recurring commitments in %s with its own decimals', (currency, amountMinor, text) => {
+    const s: WealthState = {
+      ...structuredClone(DEFAULT_STATE),
+      transactions: [
+        {
+          id: '1',
+          date: '2027-01-03',
+          kind: 'income',
+          amountMinor: 100000,
+          currency,
+          category: 'Salary',
+          description: 'salary',
+          account: 'main',
+          createdAt: '',
+        },
+      ],
+      recurring: [
+        {
+          id: 'r',
+          name: 'Internet',
+          amountMinor,
+          currency,
+          category: 'Utilities',
+          intervalMonths: 1,
+          nextDue: '2027-02-01',
+          active: true,
+        },
+      ],
+    }
+    const { observations } = buildFinancialInsights(s, currency, new Date('2027-01-15'))
+    const recurring = observations.find(x => x.startsWith('Active recurring'))
+    expect(recurring).toContain(text + ' per month')
+  })
   it('does not fabricate observations without records', () => {
     const report = buildFinancialInsights(structuredClone(DEFAULT_STATE), 'EUR', new Date('2027-01-15'))
     expect(report.history).toHaveLength(6)
