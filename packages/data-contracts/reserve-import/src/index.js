@@ -4,6 +4,13 @@ export const RESERVE_STATE_VERSION = 4
 export const CONTRACT_VERSION = '1.0.0'
 export const MAX_IMPORT_BYTES = 10 * 1024 * 1024
 
+/** ISO 4217 decimals other than two. Keep in step with MINOR_DIGITS in src/domain.ts; Intl differs from ISO. */
+const MINOR_DIGITS = new Map([
+  ...['BIF', 'CLP', 'DJF', 'GNF', 'ISK', 'JPY', 'KMF', 'KRW'].map(code => [code, 0]),
+  ...['PYG', 'RWF', 'UGX', 'VND', 'VUV', 'XAF', 'XOF', 'XPF'].map(code => [code, 0]),
+  ...['BHD', 'IQD', 'JOD', 'KWD', 'LYD', 'OMR', 'TND'].map(code => [code, 3]),
+])
+
 const isRecord = value => value !== null && typeof value === 'object' && !Array.isArray(value)
 const own = (value, key) => Object.prototype.hasOwnProperty.call(value, key)
 const safeId = value => typeof value === 'string' && value.trim().length > 0
@@ -23,17 +30,13 @@ function assertSafeObject(value, path) {
   }
 }
 
-function currencyDigits(currency) {
+/** Number of decimals used by minor-unit amounts in this currency. */
+export function currencyDigits(currency) {
   assert(
     typeof currency === 'string' && /^[A-Z]{3}$/.test(currency),
     'currency must be a three-letter uppercase ISO code',
   )
-  try {
-    return new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions()
-      .maximumFractionDigits
-  } catch {
-    throw new Error(`Unsupported currency code: ${currency}`)
-  }
+  return MINOR_DIGITS.get(currency) ?? 2
 }
 
 /** Convert Reserve's persisted major-unit number to an integer minor-unit amount. */
