@@ -1,6 +1,12 @@
 import { use, useEffect, useState } from 'react'
 import { ArrowRight, Camera, ShieldCheck, TriangleAlert } from 'lucide-react'
-import { monthlyCashFlow, requiredMonthlySaving, tradingMetrics, type WealthState } from '../domain'
+import {
+  currentDay,
+  monthlyCashFlow,
+  requiredMonthlySaving,
+  tradingMetrics,
+  type WealthState,
+} from '../domain'
 import { I18nContext } from '../i18n-context'
 import type { Page } from '../navigation'
 import { buildWealthSnapshot } from '../wealth'
@@ -196,7 +202,12 @@ function GoalCard({ state }: OverviewProps) {
   const { goal } = state
   const saved = buildWealthSnapshot(state, goal.currency).liquidGoalTotal
   const ratio = saved / Math.max(1, goal.targetMinor)
-  const required = requiredMonthlySaving(saved, goal.targetMinor, goal.deadline)
+  const required = requiredMonthlySaving(
+    saved,
+    goal.targetMinor,
+    goal.deadline,
+    currentDay(state.preferences.timezone),
+  )
   return (
     <Card className="goal">
       <CardHead

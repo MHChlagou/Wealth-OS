@@ -47,17 +47,19 @@ export function MoneyField({
 
 export function SelectField<Value extends string | number>({
   label,
+  hint,
   value,
   options,
   onChange,
 }: {
   label: string
+  hint?: string
   value: Value
   options: { value: Value; label: string }[]
   onChange: (value: Value) => void
 }) {
   return (
-    <Field label={label}>
+    <Field label={label} hint={hint}>
       {control => (
         <select
           {...control}

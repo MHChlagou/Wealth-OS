@@ -1,4 +1,10 @@
-import { monthlyCashFlow, monthlyEquivalentMinor, type Currency, type WealthState } from './domain'
+import {
+  currentDay,
+  monthlyCashFlow,
+  monthlyEquivalentMinor,
+  type Currency,
+  type WealthState,
+} from './domain'
 import { createI18n } from './i18n'
 
 export interface FinancialInsightReport {
@@ -13,15 +19,15 @@ export interface FinancialInsightReport {
 function monthKeys(now: Date, count: number) {
   const out: string[] = []
   for (let i = count - 1; i >= 0; i--) {
-    const d = new Date(now.getFullYear(), now.getMonth() - i, 1)
-    out.push(d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'))
+    const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i, 1))
+    out.push(d.toISOString().slice(0, 7))
   }
   return out
 }
 export function buildFinancialInsights(
   state: WealthState,
   currency: Currency,
-  now = new Date(),
+  now = currentDay(state.preferences.timezone),
 ): FinancialInsightReport {
   const keys = monthKeys(now, 6)
   const history = keys.map(month => ({ month, ...monthlyCashFlow(state, month, currency) }))

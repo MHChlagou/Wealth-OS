@@ -64,6 +64,9 @@ export const FR = {
   'Nothing here yet': 'Rien pour le moment',
   'Add your first record to get started.': 'Ajoutez un premier enregistrement pour commencer.',
 
+  'My account': 'Mon compte',
+  'These details identify your local Wealth OS workspace. No online account is created.':
+    'Ces informations identifient votre espace Wealth OS local. Aucun compte en ligne n’est créé.',
   // Notices and confirmations
   'Storage unavailable or full. Export a backup immediately.':
     'Stockage indisponible ou plein. Exportez une sauvegarde immédiatement.',
@@ -304,7 +307,8 @@ export const FR = {
 
   // Settings
   Preferences: 'Préférences',
-  'Local workspace settings': 'Paramètres de l’espace local',
+  'Name, currency, language and timezone are in My account.':
+    'Le nom, la devise, la langue et le fuseau horaire se trouvent dans Mon compte.',
   'Display name': 'Nom affiché',
   'Primary currency': 'Devise principale',
   Language: 'Langue',
@@ -340,6 +344,17 @@ export const FR = {
   'This action cannot be undone': 'Cette action est irréversible',
   'Delete all local data': 'Supprimer toutes les données locales',
 
+  'Your local profile': 'Votre profil local',
+  'Personal workspace · stored on this device': 'Espace personnel · stocké sur cet appareil',
+  'Email (optional)': 'E-mail (facultatif)',
+  'Country / region': 'Pays / région',
+  Timezone: 'Fuseau horaire',
+  'Decides which day counts as today.': 'Détermine quel jour est considéré comme aujourd’hui.',
+  'Workspace identity': 'Identité de l’espace',
+  'Preferences used across your financial workspace':
+    'Préférences utilisées dans tout votre espace financier',
+  'This is a local profile, not an authentication system. It does not create a password, remote identity or cloud account.':
+    'Ceci est un profil local, pas un système d’authentification. Il ne crée ni mot de passe, ni identité distante, ni compte dans le cloud.',
   // Insights
   'Deterministic financial insights': 'Analyses financières déterministes',
   'Rule-based summaries from your records. No AI provider or external data is connected.':
@@ -379,6 +394,31 @@ export const FR = {
   'The last three months contain no cash-flow activity. The averages may not reflect your current situation.':
     'Les trois derniers mois ne contiennent aucune activité. Les moyennes peuvent ne pas refléter votre situation actuelle.',
 
+  'Financial intelligence': 'Assistant financier',
+  'Private, local analysis · grounded in your recorded data':
+    'Analyse privée et locale · fondée sur vos données enregistrées',
+  'LOCAL ENGINE': 'MOTEUR LOCAL',
+  'Savings goal': 'Objectif d’épargne',
+  'Recurring costs': 'Coûts récurrents',
+  'Explain my net worth': 'Explique mon patrimoine net',
+  'How am I doing on my savings goal?': 'Où en est mon objectif d’épargne ?',
+  'Analyse my monthly expenses': 'Analyse mes dépenses du mois',
+  'Summarise my recurring payments': 'Résume mes paiements récurrents',
+  'Ask a financial question': 'Poser une question financière',
+  'Ask about your finances…': 'Votre question…',
+  Ask: 'Demander',
+  'Not investment advice. No predictions, trading signals, external market data or AI-generated recommendations.':
+    'Ne constitue pas un conseil en investissement. Aucune prévision, aucun signal de trading, aucune donnée de marché externe ni recommandation générée par une IA.',
+  'Your recorded net worth in {currency} is {net} ({assets} in assets and {liabilities} in liabilities). This excludes other currencies and uses your manual valuations.':
+    'Votre patrimoine net enregistré en {currency} est de {net} ({assets} d’actifs et {liabilities} de passifs). Les autres devises sont exclues et les valeurs sont celles que vous avez saisies.',
+  'Your eligible liquid savings recorded for the goal are {saved}. The remaining gap is {remaining} by {date}. Unrealized gains and trading P/L are not counted as eligible liquid savings.':
+    'L’épargne liquide enregistrée pour l’objectif est de {saved}. Il reste {remaining} à épargner d’ici le {date}. Les plus-values latentes et les résultats de trading ne comptent pas comme épargne liquide.',
+  'Your active recurring commitments cost about {amount} per month. These are planning records and are not automatically posted as expenses.':
+    'Vos engagements récurrents actifs coûtent environ {amount} par mois. Ce sont des prévisions, elles ne sont pas enregistrées automatiquement comme dépenses.',
+  'For {month}, recorded income is {income}, expenses are {expenses}, and net cash flow is {net}.':
+    'Pour {month}, les revenus enregistrés sont de {income}, les dépenses de {expenses} et le flux net de {net}.',
+  'I can explain recorded cash flow, spending, recurring commitments, net worth and your savings objective. Try asking about one of these topics.':
+    'Je peux expliquer la trésorerie enregistrée, les dépenses, les engagements récurrents, le patrimoine net et l’objectif d’épargne. Posez une question sur l’un de ces sujets.',
   // Recurring payments
   Monthly: 'Mensuel',
   'Every 2 months': 'Tous les 2 mois',

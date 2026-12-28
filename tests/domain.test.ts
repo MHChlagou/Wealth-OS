@@ -14,6 +14,8 @@ import {
   tradingMetrics,
   requiredMonthlySaving,
   validateState,
+  todayISO,
+  currentDay,
   type WealthState,
 } from '../src/domain'
 describe('financial domain', () => {
@@ -198,5 +200,31 @@ describe('financial domain', () => {
       },
     ]
     expect(() => validateState(s)).toThrow('malformed transaction')
+  })
+  it('loads data saved before the profile fields existed and rejects malformed ones', () => {
+    const { currency, locale, displayName, theme } = DEFAULT_STATE.preferences
+    const older = { currency, locale, displayName, theme }
+    expect(validateState({ ...DEFAULT_STATE, preferences: older }).preferences).toEqual(
+      DEFAULT_STATE.preferences,
+    )
+    const profile = { email: 'sam@example.com', country: 'France', timezone: 'Europe/Paris' }
+    expect(
+      validateState({ ...DEFAULT_STATE, preferences: { ...older, ...profile } }).preferences,
+    ).toMatchObject(profile)
+    for (const field of ['email', 'country', 'timezone'])
+      expect(() => validateState({ ...DEFAULT_STATE, preferences: { ...older, [field]: 5 } })).toThrow(
+        'malformed preferences',
+      )
+    expect(() => validateState({ ...DEFAULT_STATE, preferences: { ...older, currency: undefined } })).toThrow(
+      'malformed preferences',
+    )
+  })
+  it('takes the current day from the chosen timezone', () => {
+    const lateEvening = new Date('2026-12-31T23:30:00Z')
+    expect(todayISO('UTC', lateEvening)).toBe('2026-12-31')
+    expect(todayISO('Europe/Paris', lateEvening)).toBe('2027-01-01')
+    expect(todayISO('America/New_York', new Date('2027-01-01T03:00:00Z'))).toBe('2026-12-31')
+    expect(currentDay('Pacific/Kiritimati', lateEvening).toISOString()).toBe('2027-01-01T12:00:00.000Z')
+    expect(todayISO('Not/AZone', lateEvening)).toMatch(/^202[67]-\d\d-\d\d$/)
   })
 })

@@ -6,14 +6,15 @@ Wealth OS is a private, local-first personal wealth workspace. It brings cash fl
 
 ## Implemented modules
 
-- **Overview & Financial Insights:** monthly income/expenses, net worth, liquid-goal progress, savings pace, six-month cash-flow history, category analysis and deterministic observations.
+- **Overview & Financial Insights:** monthly income/expenses, net worth, liquid-goal progress, savings pace, six-month cash-flow history, category analysis, deterministic observations and a local assistant that answers set questions from recorded data.
 - **Cash flow:** income, expense and transfer ledger; month navigation, search, manual entry and transaction CSV import.
 - **Budgets:** monthly category limits with actual-versus-budget tracking.
 - **Recurring payments:** subscriptions, bills and commitments with billing intervals, next due date, pause/resume and monthly-equivalent cost.
 - **Assets & liabilities:** manual holdings, quantity, cost basis, market value, unrealized P/L and debt balances. Currency totals are kept separate.
 - **Trading lab:** closed-trade journal, CSV import, strategy grouping, win rate, expectancy, average win/loss, profit factor, cumulative P/L and observed drawdown.
 - **Market journal:** manual hypotheses with instrument, directional bias, horizon and evidence notes.
-- **Settings & data:** preferences, English or French interface, light, dark or system appearance, savings objective, JSON backup export/import and Reserve backup migration.
+- **My account:** local profile with display name, email and country, plus currency, English or French interface and timezone. No online account is created.
+- **Settings & data:** light, dark or system appearance, savings objective, JSON backup export/import and Reserve backup migration.
 
 The application starts with an empty dataset. No sample transactions, balances, quotes, market data or trading results are fabricated.
 

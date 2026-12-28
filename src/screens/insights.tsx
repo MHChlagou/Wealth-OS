@@ -1,9 +1,13 @@
-import { use } from 'react'
+import { use, useState, type FormEvent } from 'react'
+import { Send } from 'lucide-react'
+import { answerQuestion } from '../assistant'
 import type { WealthState } from '../domain'
+import type { Text } from '../i18n'
 import { I18nContext } from '../i18n-context'
 import { buildFinancialInsights, type FinancialInsightReport } from '../insights'
+import { Button } from '../ui/controls'
+import { Badge, Callout, Card, CardHead, EmptyState, Figures, Meter } from '../ui/display'
 import { Donut } from '../ui/donut'
-import { Callout, Card, CardHead, EmptyState, Figures, Meter } from '../ui/display'
 
 export function Insights({ state }: { state: WealthState }) {
   const { tr, fmt, percent } = use(I18nContext)
@@ -17,6 +21,7 @@ export function Insights({ state }: { state: WealthState }) {
         text={tr('Rule-based summaries from your records. No AI provider or external data is connected.')}
         tag={tr('DATA ONLY')}
       />
+      <AssistantCard state={state} />
       <Figures
         items={[
           { label: tr('Average monthly expenses'), value: money(report.averageMonthlyExpenses) },
@@ -52,6 +57,65 @@ export function Insights({ state }: { state: WealthState }) {
         )}
       </p>
     </div>
+  )
+}
+
+const SUGGESTIONS: { label: Text; question: Text }[] = [
+  { label: 'Net worth', question: 'Explain my net worth' },
+  { label: 'Savings goal', question: 'How am I doing on my savings goal?' },
+  { label: 'Monthly cash flow', question: 'Analyse my monthly expenses' },
+  { label: 'Recurring costs', question: 'Summarise my recurring payments' },
+]
+function AssistantCard({ state }: { state: WealthState }) {
+  const { tr } = use(I18nContext)
+  const [question, setQuestion] = useState('')
+  const [answer, setAnswer] = useState('')
+  const ask = (event: FormEvent) => {
+    event.preventDefault()
+    if (!question.trim()) return
+    setAnswer(answerQuestion(state, question))
+    setQuestion('')
+  }
+  return (
+    <Card>
+      <CardHead
+        title={tr('Financial intelligence')}
+        description={tr('Private, local analysis · grounded in your recorded data')}
+      >
+        <Badge>{tr('LOCAL ENGINE')}</Badge>
+      </CardHead>
+      <div className="stack">
+        <div className="actions">
+          {SUGGESTIONS.map(({ label, question }) => (
+            <Button key={label} onClick={() => setQuestion(tr(question))}>
+              {tr(label)}
+            </Button>
+          ))}
+        </div>
+        <form className="ask" onSubmit={ask}>
+          <input
+            className="input"
+            aria-label={tr('Ask a financial question')}
+            placeholder={tr('Ask about your finances…')}
+            maxLength={200}
+            autoComplete="off"
+            value={question}
+            onChange={event => setQuestion(event.target.value)}
+          />
+          <Button type="submit" variant="primary">
+            <Send size={18} /> {tr('Ask')}
+          </Button>
+        </form>
+        <p className="answer numeric" role="status">
+          {answer}
+        </p>
+        <p className="fine-print">
+          {tr(
+            'Not investment advice. No predictions, trading signals, external market data or AI-generated recommendations.',
+          )}
+        </p>
+      </div>
+    </Card>
   )
 }
 

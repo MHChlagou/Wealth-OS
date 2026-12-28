@@ -1,5 +1,5 @@
 import { use, useState } from 'react'
-import { CloudOff, Download, LockKeyhole, PlugZap, ShieldCheck, Trash2 } from 'lucide-react'
+import { CloudOff, Download, LockKeyhole, PlugZap, ShieldCheck, Trash2, UserRound } from 'lucide-react'
 import { fromMinor, toMinor, validDate, type Currency, type WealthState } from '../domain'
 import type { Text } from '../i18n'
 import { I18nContext } from '../i18n-context'
@@ -22,13 +22,14 @@ type SectionProps = { state: WealthState; onUpdate: (patch: Partial<WealthState>
 export function SettingsScreen({
   state,
   onUpdate,
+  onOpenAccount,
   backup,
   onReset,
-}: SectionProps & { backup: BackupActions; onReset: () => void }) {
+}: SectionProps & { onOpenAccount: () => void; backup: BackupActions; onReset: () => void }) {
   const { tr } = use(I18nContext)
   return (
     <div className="screen screen-narrow">
-      <PreferencesCard state={state} onUpdate={onUpdate} />
+      <PreferencesCard state={state} onUpdate={onUpdate} onOpenAccount={onOpenAccount} />
       <GoalCard state={state} onUpdate={onUpdate} />
       <BackupCard {...backup} />
       <PrivacyCard />
@@ -43,37 +44,22 @@ export function SettingsScreen({
   )
 }
 
-function PreferencesCard({ state, onUpdate }: SectionProps) {
+function PreferencesCard({ state, onUpdate, onOpenAccount }: SectionProps & { onOpenAccount: () => void }) {
   const { tr } = use(I18nContext)
   const { preferences } = state
   const change = (patch: Partial<WealthState['preferences']>) =>
     onUpdate({ preferences: { ...preferences, ...patch } })
   return (
     <Card>
-      <CardHead title={tr('Preferences')} description={tr('Local workspace settings')} />
+      <CardHead
+        title={tr('Preferences')}
+        description={tr('Name, currency, language and timezone are in My account.')}
+      >
+        <Button onClick={onOpenAccount}>
+          <UserRound size={18} /> {tr('My account')}
+        </Button>
+      </CardHead>
       <FieldGrid>
-        <TextField
-          label={tr('Display name')}
-          maxLength={60}
-          autoComplete="off"
-          value={preferences.displayName}
-          onChange={displayName => change({ displayName })}
-        />
-        <CurrencyField
-          label={tr('Primary currency')}
-          value={preferences.currency}
-          locale={preferences.locale}
-          onChange={currency => change({ currency })}
-        />
-        <SelectField
-          label={tr('Language')}
-          value={preferences.locale}
-          options={[
-            { value: 'en', label: 'English' },
-            { value: 'fr', label: 'Français' },
-          ]}
-          onChange={locale => change({ locale })}
-        />
         <SelectField
           label={tr('Appearance')}
           value={preferences.theme}

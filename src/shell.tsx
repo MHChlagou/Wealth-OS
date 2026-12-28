@@ -10,6 +10,7 @@ import { Dialog } from './ui/overlay'
 const DESCRIPTIONS: Partial<Record<Page, Text>> = {
   overview: 'A clear view of your money, assets and financial activity.',
   trading: 'Measure system performance. Keep research separate from real capital.',
+  account: 'These details identify your local Wealth OS workspace. No online account is created.',
   markets: 'Record hypotheses and evidence, not signals.',
 }
 
@@ -79,6 +80,7 @@ export function Shell({
   page,
   theme,
   initial,
+  today,
   onNavigate,
   onToggleTheme,
   onExport,
@@ -87,6 +89,8 @@ export function Shell({
   page: Page
   theme: 'light' | 'dark'
   initial: string
+  /** YYYY-MM-DD */
+  today: string
   onNavigate: (page: Page) => void
   onToggleTheme: () => void
   onExport: () => void
@@ -111,8 +115,13 @@ export function Shell({
       </aside>
       <header className="topbar">
         <Brand />
-        <time dateTime={new Date().toISOString().slice(0, 10)}>
-          {new Date().toLocaleDateString(intlLocale, { day: 'numeric', month: 'long', year: 'numeric' })}
+        <time dateTime={today}>
+          {new Date(today).toLocaleDateString(intlLocale, {
+            day: 'numeric',
+            month: 'long',
+            year: 'numeric',
+            timeZone: 'UTC',
+          })}
         </time>
         <Button className="topbar-export" aria-label={tr('Export backup')} onClick={onExport}>
           <Download size={18} />
@@ -127,8 +136,8 @@ export function Shell({
         <button
           type="button"
           className="avatar"
-          aria-label={tr('Settings & data')}
-          onClick={() => navigate('settings')}
+          aria-label={tr('My account')}
+          onClick={() => navigate('account')}
         >
           <span>{initial}</span>
         </button>

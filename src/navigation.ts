@@ -8,6 +8,7 @@ import {
   Lightbulb,
   NotebookPen,
   Settings,
+  UserRound,
   type LucideIcon,
 } from 'lucide-react'
 import type { Text } from './i18n'
@@ -21,6 +22,7 @@ export type Page =
   | 'wealth'
   | 'trading'
   | 'markets'
+  | 'account'
   | 'settings'
 type NavItem = { id: Page; label: Text; icon: LucideIcon; group: Text }
 export const NAV: NavItem[] = [
@@ -32,6 +34,7 @@ export const NAV: NavItem[] = [
   { id: 'wealth', label: 'Assets & liabilities', icon: Landmark, group: 'Wealth' },
   { id: 'trading', label: 'Trading lab', icon: Activity, group: 'Intelligence' },
   { id: 'markets', label: 'Market journal', icon: NotebookPen, group: 'Intelligence' },
+  { id: 'account', label: 'My account', icon: UserRound, group: 'System' },
   { id: 'settings', label: 'Settings & data', icon: Settings, group: 'System' },
 ]
 export const NAV_GROUPS: Text[] = ['Workspace', 'Wealth', 'Intelligence', 'System']

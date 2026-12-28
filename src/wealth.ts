@@ -1,4 +1,10 @@
-import type { AssetClass, Currency, WealthHistorySnapshot, WealthState } from './domain'
+import {
+  currentDay,
+  type AssetClass,
+  type Currency,
+  type WealthHistorySnapshot,
+  type WealthState,
+} from './domain'
 
 export interface WealthSnapshot {
   currency: Currency
@@ -20,7 +26,7 @@ export interface WealthSnapshot {
 export function buildWealthSnapshot(
   state: WealthState,
   currency: Currency,
-  asOf = new Date(),
+  asOf = currentDay(state.preferences.timezone),
   staleAfterDays = 30,
 ): WealthSnapshot {
   if (!Number.isInteger(staleAfterDays) || staleAfterDays < 0) {

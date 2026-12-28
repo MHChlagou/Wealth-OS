@@ -7,6 +7,7 @@ import { createI18n, type Text } from './i18n'
 import { I18nContext } from './i18n-context'
 import type { Page } from './navigation'
 import type { RemoveRecord, SaveRecord } from './records'
+import { Account } from './screens/account'
 import { Budgets } from './screens/budgets'
 import { CashFlow } from './screens/cash-flow'
 import { Insights } from './screens/insights'
@@ -56,14 +57,16 @@ export default function App() {
   const [state, setState] = useState<WealthState>(() => loadState())
   const [hasRecovery] = useState(() => hasRecoverySnapshot())
   const [page, setPage] = useState<Page>('overview')
-  const [month, setMonth] = useState(() => todayISO().slice(0, 7))
+  const [month, setMonth] = useState(() => todayISO(state.preferences.timezone).slice(0, 7))
   const [notice, setNotice] = useState('')
   const recordDialog = useOpened<RecordType>('transaction')
   const encryptedDialog = useOpened<'export' | 'import'>('export')
   const { confirm, confirmDialog } = useConfirm()
-  const { locale, currency, displayName } = state.preferences
+  const { locale, currency, displayName, timezone } = state.preferences
+  const today = todayISO(timezone)
   const i18n = useMemo(() => createI18n(locale), [locale])
   const { tr, errorText } = i18n
+  const initial = displayName.trim().slice(0, 1).toUpperCase() || 'W'
   const theme = resolveTheme(state.preferences.theme, usePrefersLight())
 
   useEffect(() => {
@@ -107,7 +110,7 @@ export default function App() {
       update({ preferences: { ...state.preferences, theme: theme === 'dark' ? 'light' : 'dark' } }),
     )
   const captureNetWorth = () => {
-    const snapshot = captureWealthHistory(state, currency, todayISO())
+    const snapshot = captureWealthHistory(state, currency, today)
     if (update({ wealthHistory: upsertWealthHistory(state.wealthHistory, snapshot) }))
       setNotice(tr('Net worth snapshot saved for {date}.', { date: i18n.date(snapshot.date) }))
   }
@@ -275,8 +278,15 @@ export default function App() {
       />
     ),
     markets: () => <Markets state={state} onAdd={() => recordDialog.show('note')} onRemove={removeRecord} />,
+    account: () => <Account state={state} initial={initial} onUpdate={update} />,
     settings: () => (
-      <SettingsScreen state={state} onUpdate={update} backup={backup} onReset={() => void reset()} />
+      <SettingsScreen
+        state={state}
+        onUpdate={update}
+        onOpenAccount={() => navigate('account')}
+        backup={backup}
+        onReset={() => void reset()}
+      />
     ),
   }
   return (
@@ -284,7 +294,8 @@ export default function App() {
       <Shell
         page={page}
         theme={theme}
-        initial={displayName.trim().slice(0, 1).toUpperCase() || 'W'}
+        initial={initial}
+        today={today}
         onNavigate={navigate}
         onToggleTheme={toggleTheme}
         onExport={backup.onExport}
@@ -299,6 +310,7 @@ export default function App() {
         type={recordDialog.kind}
         open={recordDialog.open}
         currency={currency}
+        today={today}
         onSave={saveRecord}
         onClose={recordDialog.hide}
       />
