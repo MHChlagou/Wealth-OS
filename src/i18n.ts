@@ -1,0 +1,46 @@
+import { formatMoney, type Currency, type WealthState } from './domain'
+import { FR } from './fr'
+
+export type Locale = WealthState['preferences']['locale']
+/** English source text. A string without a translation is a type error. */
+export type Text = keyof typeof FR
+type Params = Record<string, string | number>
+
+const TRANSLATIONS: Record<Exclude<Locale, 'en'>, Record<Text, string>> = { fr: FR }
+
+export function createI18n(locale: Locale) {
+  const intlLocale = locale === 'fr' ? 'fr-FR' : 'en-GB'
+  const tr = (text: Text, params: Params = {}) => {
+    const template: string = locale === 'en' ? text : TRANSLATIONS[locale][text]
+    return template.replace(/\{(\w+)\}/g, (match, name: string) => String(params[name] ?? match))
+  }
+  const isText = (value: string): value is Text => Object.hasOwn(FR, value)
+  return {
+    locale,
+    intlLocale,
+    tr,
+    /** Translates a stored value such as a category; user-defined values are returned unchanged. */
+    label: (value: string) => (isText(value) ? tr(value) : value),
+    fmt: (minor: number, currency: Currency) => formatMoney(minor, currency, locale),
+    percent: (ratio: number, digits = 0) =>
+      new Intl.NumberFormat(intlLocale, {
+        style: 'percent',
+        minimumFractionDigits: digits,
+        maximumFractionDigits: digits,
+        useGrouping: false,
+      }).format(ratio),
+    num: (value: number, minDigits = 0, maxDigits = minDigits) =>
+      new Intl.NumberFormat(intlLocale, {
+        minimumFractionDigits: minDigits,
+        maximumFractionDigits: maxDigits,
+        useGrouping: false,
+      }).format(value),
+    errorText: (error: unknown, fallback: Text) => {
+      if (error instanceof SyntaxError) return tr('The file is not valid JSON.')
+      if (!(error instanceof Error)) return tr(fallback)
+      if (isText(error.message)) return tr(error.message)
+      const detail = /^Invalid backup: (.*)$/.exec(error.message)?.[1]
+      return detail ? tr('The backup contains invalid data ({detail})', { detail }) : error.message
+    },
+  }
+}

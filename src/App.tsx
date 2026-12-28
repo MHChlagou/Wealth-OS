@@ -1,4 +1,13 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import {
+  createContext,
+  use,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from 'react'
 import {
   Activity,
   Sparkles,
@@ -27,7 +36,6 @@ import {
   ASSET_CLASSES,
   CATEGORIES,
   CURRENCIES,
-  formatMoney,
   fromMinor,
   makeId,
   minorStep,
@@ -62,6 +70,7 @@ import {
   saveState,
 } from './storage'
 import { equityCurve, groupByStrategy } from './analytics'
+import { createI18n, type Locale, type Text } from './i18n'
 import { buildFinancialInsights } from './insights'
 import { calculatePositionSize } from './risk'
 
@@ -75,7 +84,7 @@ type Page =
   | 'trading'
   | 'markets'
   | 'settings'
-const nav: { id: Page; label: string; icon: typeof Wallet; group: string }[] = [
+const nav: { id: Page; label: Text; icon: typeof Wallet; group: Text }[] = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard, group: 'Workspace' },
   { id: 'insights', label: 'Financial insights', icon: Sparkles, group: 'Workspace' },
   { id: 'finance', label: 'Cash flow', icon: ArrowDownLeft, group: 'Workspace' },
@@ -92,7 +101,8 @@ const shiftMonth = (s: string, d: number) => {
   const x = new Date(y, m - 1 + d, 1)
   return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0')
 }
-const money = (n: number, s: WealthState) => formatMoney(n, s.preferences.currency, s.preferences.locale)
+const navGroups: Text[] = ['Workspace', 'Wealth', 'Intelligence', 'System']
+const I18nContext = createContext(createI18n('en'))
 
 export default function App() {
   const [state, setState] = useState<WealthState>(() => loadState()),
@@ -102,6 +112,12 @@ export default function App() {
     [mobile, setMobile] = useState(false),
     [notice, setNotice] = useState(''),
     [search, setSearch] = useState('')
+  const locale = state.preferences.locale,
+    i18n = useMemo(() => createI18n(locale), [locale]),
+    { tr, label, fmt, percent, num, errorText } = i18n
+  useEffect(() => {
+    document.documentElement.lang = locale
+  }, [locale])
   const [encryptedMode, setEncryptedMode] = useState<'export' | 'import' | null>(null)
   const [modal, setModal] = useState<
     'transaction' | 'asset' | 'liability' | 'budget' | 'trade' | 'note' | 'recurring' | null
@@ -114,7 +130,7 @@ export default function App() {
     try {
       saveState(state)
     } catch {
-      setNotice('Storage unavailable or full. Export a backup immediately.')
+      setNotice(tr('Storage unavailable or full. Export a backup immediately.'))
     }
   }, [state])
   useEffect(() => {
@@ -146,26 +162,27 @@ export default function App() {
   const historyPath = chartPoints
     .map((point, index) => (index ? 'L' : 'M') + point.x + ',' + point.y)
     .join(' ')
+  const money = (minor: number) => fmt(minor, currency)
   const update = (patch: Partial<WealthState>) => setState(s => ({ ...s, ...patch }))
-  const activeTitle = nav.find(n => n.id === page)?.label ?? 'Overview'
+  const activeTitle = tr(nav.find(n => n.id === page)?.label ?? 'Overview')
   const save = (
     key: 'transactions' | 'assets' | 'liabilities' | 'budgets' | 'trades' | 'marketNotes' | 'recurring',
     value: Transaction | Asset | Liability | Budget | Trade | MarketNote | RecurringPayment,
   ) => {
     setState(s => ({ ...s, [key]: [value, ...(s[key] as (typeof value)[])] }) as WealthState)
     setModal(null)
-    setNotice('Record saved.')
+    setNotice(tr('Record saved.'))
   }
   async function doBackup(file?: File) {
     if (!file) return
     try {
       const next = await importBackup(file)
-      if (confirm('Replace all current Wealth OS records with this backup? Export first if needed.')) {
+      if (confirm(tr('Replace all current Wealth OS records with this backup? Export first if needed.'))) {
         setState(next)
-        setNotice('Backup imported.')
+        setNotice(tr('Backup imported.'))
       }
     } catch (e) {
-      setNotice(e instanceof Error ? e.message : 'Import failed.')
+      setNotice(errorText(e, 'Import failed.'))
     } finally {
       if (backupRef.current) backupRef.current.value = ''
     }
@@ -176,14 +193,16 @@ export default function App() {
       const next = await importReserveBackup(file, currency)
       if (
         confirm(
-          'Import Reserve data and replace the current Wealth OS dataset? Export your current data first.',
+          tr(
+            'Import Reserve data and replace the current Wealth OS dataset? Export your current data first.',
+          ),
         )
       ) {
         setState(next)
-        setNotice('Reserve backup imported. Review the imported records and totals.')
+        setNotice(tr('Reserve backup imported. Review the imported records and totals.'))
       }
     } catch (e) {
-      setNotice(e instanceof Error ? e.message : 'Reserve import failed.')
+      setNotice(errorText(e, 'Reserve import failed.'))
     } finally {
       if (reserveRef.current) reserveRef.current.value = ''
     }
@@ -191,14 +210,14 @@ export default function App() {
   async function doTransactionCsv(file?: File) {
     if (!file) return
     try {
-      if (file.size > 10 * 1024 * 1024) throw new Error('CSV exceeds 10 MB')
+      if (file.size > 10 * 1024 * 1024) throw new Error(tr('CSV exceeds 10 MB'))
       const rows = parseCsv(await file.text()),
         head = (rows.shift() ?? []).map(x => x.toLowerCase().trim())
       const ix = (k: string) => head.indexOf(k)
       for (const k of ['date', 'kind', 'amount', 'description'])
         if (ix(k) < 0)
           throw new Error(
-            'Required headers: date,kind,amount,description. Optional: category,account,currency.',
+            tr('Required headers: date,kind,amount,description. Optional: category,account,currency.'),
           )
       const imported: Transaction[] = rows.map((r, i) => {
         const v = (k: string, d = '') => r[ix(k)] ?? d
@@ -212,15 +231,17 @@ export default function App() {
           !Number.isFinite(amount) ||
           amount <= 0
         )
-          throw new Error('Invalid date or amount on CSV row ' + (i + 2))
+          throw new Error(tr('Invalid date or amount on CSV row {row}', { row: i + 2 }))
         if (
           !['income', 'expense', 'transfer'].includes(kind) ||
           !CURRENCIES.includes(c) ||
           !v('description').trim()
         )
-          throw new Error('Invalid kind, currency or description on CSV row ' + (i + 2))
+          throw new Error(tr('Invalid kind, currency or description on CSV row {row}', { row: i + 2 }))
         if (toMinor(amount, c) <= 0)
-          throw new Error('Amount is below the smallest ' + c + ' unit on CSV row ' + (i + 2))
+          throw new Error(
+            tr('Amount is below the smallest {currency} unit on CSV row {row}', { currency: c, row: i + 2 }),
+          )
         return {
           id: makeId(),
           date,
@@ -244,13 +265,15 @@ export default function App() {
         keys.add(k)
         return true
       })
-      if (!unique.length) throw new Error('No new transactions to import (all rows were duplicates).')
-      if (confirm('Import ' + unique.length + ' new transactions? Duplicate rows were skipped.')) {
+      if (!unique.length) throw new Error(tr('No new transactions to import (all rows were duplicates).'))
+      if (
+        confirm(tr('Import {count} new transactions? Duplicate rows were skipped.', { count: unique.length }))
+      ) {
         update({ transactions: [...unique, ...state.transactions] })
-        setNotice(unique.length + ' transactions imported.')
+        setNotice(tr('{count} transactions imported.', { count: unique.length }))
       }
     } catch (e) {
-      setNotice(e instanceof Error ? e.message : 'Transaction CSV import failed.')
+      setNotice(errorText(e, 'Transaction CSV import failed.'))
     } finally {
       if (txCsvRef.current) txCsvRef.current.value = ''
     }
@@ -258,14 +281,14 @@ export default function App() {
   async function doCsv(file?: File) {
     if (!file) return
     try {
-      if (file.size > 10 * 1024 * 1024) throw new Error('CSV exceeds 10 MB')
+      if (file.size > 10 * 1024 * 1024) throw new Error(tr('CSV exceeds 10 MB'))
       const rows = parseCsv(await file.text()),
         head = (rows.shift() ?? []).map(x => x.toLowerCase().trim())
       const ix = (k: string) => head.indexOf(k)
       for (const k of ['date', 'symbol', 'side', 'pnl'])
         if (ix(k) < 0)
           throw new Error(
-            'Required CSV headers: date,symbol,side,pnl. Optional: strategy,fees,currency,environment.',
+            tr('Required CSV headers: date,symbol,side,pnl. Optional: strategy,fees,currency,environment.'),
           )
       const imported: Trade[] = rows.map((r, i) => {
         const v = (k: string, d = '') => r[ix(k)] ?? d
@@ -280,13 +303,13 @@ export default function App() {
           !Number.isFinite(fee) ||
           fee < 0
         )
-          throw new Error('Invalid date or amount on CSV row ' + (i + 2))
+          throw new Error(tr('Invalid date or amount on CSV row {row}', { row: i + 2 }))
         if (
           !['buy', 'sell'].includes(side) ||
           !CURRENCIES.includes(c) ||
           !['backtest', 'paper', 'live'].includes(env)
         )
-          throw new Error('Invalid side, currency or environment on CSV row ' + (i + 2))
+          throw new Error(tr('Invalid side, currency or environment on CSV row {row}', { row: i + 2 }))
         return {
           id: makeId(),
           date: v('date'),
@@ -299,7 +322,7 @@ export default function App() {
           environment: env,
         }
       })
-      if (!imported.length) throw new Error('No trade rows found.')
+      if (!imported.length) throw new Error(tr('No trade rows found.'))
       const keys = new Set(
         state.trades.map(t =>
           [t.date, t.symbol, t.side, t.pnlMinor, t.feesMinor, t.currency, t.environment, t.strategy].join(
@@ -322,13 +345,13 @@ export default function App() {
         keys.add(k)
         return true
       })
-      if (!unique.length) throw new Error('No new trades to import (all rows were duplicates).')
-      if (confirm('Import ' + unique.length + ' new trades? Duplicate rows were skipped.')) {
+      if (!unique.length) throw new Error(tr('No new trades to import (all rows were duplicates).'))
+      if (confirm(tr('Import {count} new trades? Duplicate rows were skipped.', { count: unique.length }))) {
         update({ trades: [...unique, ...state.trades] })
-        setNotice(unique.length + ' trades imported.')
+        setNotice(tr('{count} trades imported.', { count: unique.length }))
       }
     } catch (e) {
-      setNotice(e instanceof Error ? e.message : 'CSV import failed.')
+      setNotice(errorText(e, 'CSV import failed.'))
     } finally {
       if (csvRef.current) csvRef.current.value = ''
     }
@@ -337,10 +360,10 @@ export default function App() {
     key: 'transactions' | 'assets' | 'liabilities' | 'budgets' | 'trades' | 'marketNotes' | 'recurring',
     id: string,
   ) => {
-    if (confirm('Delete this record?'))
+    if (confirm(tr('Delete this record?')))
       update({ [key]: state[key].filter((x: { id: string }) => x.id !== id) } as Partial<WealthState>)
   }
-  return (
+  const shell = (
     <div className="shell">
       <aside className={'sidebar ' + (mobile ? 'open' : '')}>
         <div className="brand">
@@ -351,18 +374,18 @@ export default function App() {
             <b>
               WEALTH<span>OS</span>
             </b>
-            <small>PERSONAL INTELLIGENCE</small>
+            <small>{tr('PERSONAL INTELLIGENCE')}</small>
           </div>
           <button className="icon mobile-close" onClick={() => setMobile(false)}>
             <X size={18} />
           </button>
         </div>
         <div className="private-tag">
-          <i /> Private workspace <LockKeyhole size={13} />
+          <i /> {tr('Private workspace')} <LockKeyhole size={13} />
         </div>
-        {['Workspace', 'Wealth', 'Intelligence', 'System'].map(g => (
+        {navGroups.map(g => (
           <div className="nav-group" key={g}>
-            <label>{g}</label>
+            <label>{tr(g)}</label>
             {nav
               .filter(n => n.group === g)
               .map(n => {
@@ -377,8 +400,8 @@ export default function App() {
                     }}
                   >
                     <I size={17} />
-                    {n.label}
-                    {n.id === 'trading' && <small>LAB</small>}
+                    {tr(n.label)}
+                    {n.id === 'trading' && <small>{tr('LAB')}</small>}
                   </button>
                 )
               })}
@@ -388,8 +411,8 @@ export default function App() {
           <div>
             <ShieldCheck size={17} />
             <span>
-              <b>Local-first storage</b>
-              <small>No bank or broker connection</small>
+              <b>{tr('Local-first storage')}</b>
+              <small>{tr('No bank or broker connection')}</small>
             </span>
           </div>
           <small>WEALTH OS · 0.1.0</small>
@@ -408,11 +431,15 @@ export default function App() {
           </div>
           <div className="top-right">
             <small>
-              <i /> LOCAL DATA
+              <i /> {tr('LOCAL DATA')}
             </small>
             <span>
               <CalendarDays size={14} />
-              {new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
+              {new Date().toLocaleDateString(i18n.intlLocale, {
+                day: '2-digit',
+                month: 'short',
+                year: 'numeric',
+              })}
             </span>
             <button className="avatar" onClick={() => setPage('settings')}>
               {state.preferences.displayName.trim().slice(0, 1).toUpperCase() || 'W'}
@@ -422,20 +449,20 @@ export default function App() {
         <div className="page">
           <div className="page-title">
             <div>
-              <small>PERSONAL WEALTH INTELLIGENCE</small>
+              <small>{tr('PERSONAL WEALTH INTELLIGENCE')}</small>
               <h1>{activeTitle}</h1>
               <p>
                 {page === 'overview'
-                  ? 'A clear view of your money, assets and financial activity.'
+                  ? tr('A clear view of your money, assets and financial activity.')
                   : page === 'trading'
-                    ? 'Measure system performance. Keep research separate from real capital.'
+                    ? tr('Measure system performance. Keep research separate from real capital.')
                     : page === 'markets'
-                      ? 'Record hypotheses and evidence, not signals.'
-                      : 'Manage your financial data with transparent records.'}
+                      ? tr('Record hypotheses and evidence, not signals.')
+                      : tr('Manage your financial data with transparent records.')}
               </p>
             </div>
             <button className="btn ghost" onClick={() => exportBackup(state)}>
-              <Download size={15} /> Export backup
+              <Download size={15} /> {tr('Export backup')}
             </button>
           </div>
           {notice && (
@@ -454,61 +481,65 @@ export default function App() {
                   <b>{month}</b>
                   <button onClick={() => setMonth(m => shiftMonth(m, 1))}>›</button>
                 </div>
-                <small>Based only on records you enter.</small>
+                <small>{tr('Based only on records you enter.')}</small>
               </div>
               <div className="stats">
                 <Stat
-                  label="Monthly income"
-                  value={money(summary.income, state)}
+                  label={tr('Monthly income')}
+                  value={money(summary.income)}
                   icon={ArrowDownLeft}
                   tone="green"
                 />
                 <Stat
-                  label="Monthly expenses"
-                  value={money(summary.expenses, state)}
+                  label={tr('Monthly expenses')}
+                  value={money(summary.expenses)}
                   icon={ArrowUpRight}
                   tone="orange"
                 />
                 <Stat
-                  label="Net worth"
-                  value={money(wealth.netWorth, state)}
+                  label={tr('Net worth')}
+                  value={money(wealth.netWorth)}
                   icon={BriefcaseBusiness}
                   tone="violet"
                 />
                 <Stat
-                  label="Goal progress"
-                  value={Math.round((eligible / Math.max(1, state.goal.targetMinor)) * 100) + '%'}
+                  label={tr('Goal progress')}
+                  value={percent(eligible / Math.max(1, state.goal.targetMinor))}
                   icon={Target}
                   tone="blue"
                 />
               </div>
               {(wealth.staleAssetIds.length > 0 || wealth.futureValuationAssetIds.length > 0) && (
                 <div className="hint warning" role="status">
-                  <b>Asset valuations need attention.</b>{' '}
+                  <b>{tr('Asset valuations need attention.')}</b>{' '}
                   {wealth.staleAssetIds.length > 0 &&
-                    wealth.staleAssetIds.length + ' valuation(s) are older than 30 days. '}
+                    tr('{count} valuation(s) are older than 30 days.', {
+                      count: wealth.staleAssetIds.length,
+                    }) + ' '}
                   {wealth.futureValuationAssetIds.length > 0 &&
-                    wealth.futureValuationAssetIds.length + ' valuation date(s) are in the future. '}
+                    tr('{count} valuation date(s) are in the future.', {
+                      count: wealth.futureValuationAssetIds.length,
+                    }) + ' '}
                   <button className="link-btn" onClick={() => setPage('wealth')}>
-                    Review assets →
+                    {tr('Review assets →')}
                   </button>
                 </div>
               )}
               <section className="panel history-panel">
                 <div className="head">
                   <div>
-                    <h2>Net worth history</h2>
-                    <small>Manual snapshots · {currency} only</small>
+                    <h2>{tr('Net worth history')}</h2>
+                    <small>{tr('Manual snapshots · {currency} only', { currency })}</small>
                   </div>
                   <button
                     className="btn ghost"
                     onClick={() => {
                       const snapshot = captureWealthHistory(state, currency, todayISO())
                       update({ wealthHistory: upsertWealthHistory(state.wealthHistory, snapshot) })
-                      setNotice('Net worth snapshot saved for ' + snapshot.date + '.')
+                      setNotice(tr('Net worth snapshot saved for {date}.', { date: snapshot.date }))
                     }}
                   >
-                    <Plus size={14} /> Capture today
+                    <Plus size={14} /> {tr('Capture today')}
                   </button>
                 </div>
                 {chartPoints.length > 0 && (
@@ -517,9 +548,10 @@ export default function App() {
                       className="history-chart"
                       viewBox="0 0 680 170"
                       role="img"
-                      aria-label={
-                        'Net worth history in ' + currency + ', ' + chartPoints.length + ' captured snapshots'
-                      }
+                      aria-label={tr('Net worth history in {currency}, {count} captured snapshots', {
+                        currency,
+                        count: chartPoints.length,
+                      })}
                     >
                       <line x1="28" y1="138" x2="652" y2="138" stroke="#30445f" strokeWidth="1" />
                       <line x1="28" y1="82" x2="652" y2="82" stroke="#26364d" strokeDasharray="4 5" />
@@ -545,7 +577,7 @@ export default function App() {
                           strokeWidth="2"
                         >
                           <title>
-                            {point.date}: {formatMoney(point.netWorth, currency, state.preferences.locale)}
+                            {point.date}: {fmt(point.netWorth, currency)}
                           </title>
                         </circle>
                       ))}
@@ -553,7 +585,9 @@ export default function App() {
                     <div className="history-chart-labels">
                       <small>{chartPoints[0].date}</small>
                       <small>
-                        {chartPoints.length > 1 ? chartPoints[chartPoints.length - 1].date : 'One snapshot'}
+                        {chartPoints.length > 1
+                          ? chartPoints[chartPoints.length - 1].date
+                          : tr('One snapshot')}
                       </small>
                     </div>
                   </div>
@@ -568,84 +602,84 @@ export default function App() {
                         <div>
                           <b>{item.date}</b>
                           <small>
-                            Assets {formatMoney(item.totalAssets, currency, state.preferences.locale)} ·
-                            Liabilities{' '}
-                            {formatMoney(item.totalLiabilities, currency, state.preferences.locale)}
+                            {tr('Assets {assets} · Liabilities {liabilities}', {
+                              assets: fmt(item.totalAssets, currency),
+                              liabilities: fmt(item.totalLiabilities, currency),
+                            })}
                           </small>
                         </div>
-                        <strong>{formatMoney(item.netWorth, currency, state.preferences.locale)}</strong>
+                        <strong>{fmt(item.netWorth, currency)}</strong>
                       </div>
                     ))
                 ) : (
                   <Empty
-                    title="No historical snapshots yet"
-                    text="Capture a snapshot after reviewing your asset and liability valuations. Past values are never reconstructed."
+                    title={tr('No historical snapshots yet')}
+                    text={tr(
+                      'Capture a snapshot after reviewing your asset and liability valuations. Past values are never reconstructed.',
+                    )}
                   />
                 )}
                 <p className="safe-note">
-                  Snapshots are point-in-time records of entered values. Capturing again on the same date
-                  replaces that date's snapshot.
+                  {tr(
+                    "Snapshots are point-in-time records of entered values. Capturing again on the same date replaces that date's snapshot.",
+                  )}
                 </p>
               </section>
               <div className="two-col">
                 <section className="panel">
-                  <Head title="2027 savings objective" sub="Liquid savings only · no speculative returns" />
+                  <Head
+                    title={tr('2027 savings objective')}
+                    sub={tr('Liquid savings only · no speculative returns')}
+                  />
                   <div className="goal-number">
-                    {formatMoney(eligible, state.goal.currency, state.preferences.locale)}{' '}
-                    <span>
-                      / {formatMoney(state.goal.targetMinor, state.goal.currency, state.preferences.locale)}
-                    </span>
+                    {fmt(eligible, state.goal.currency)}{' '}
+                    <span>/ {fmt(state.goal.targetMinor, state.goal.currency)}</span>
                   </div>
-                  <Progress value={eligible / state.goal.targetMinor} label="Progress to target" />
+                  <Progress value={eligible / state.goal.targetMinor} label={tr('Progress to target')} />
                   <div className="goal-meta">
                     <div>
-                      <small>Still to save</small>
-                      <b>
-                        {formatMoney(
-                          Math.max(0, state.goal.targetMinor - eligible),
-                          state.goal.currency,
-                          state.preferences.locale,
-                        )}
-                      </b>
+                      <small>{tr('Still to save')}</small>
+                      <b>{fmt(Math.max(0, state.goal.targetMinor - eligible), state.goal.currency)}</b>
                     </div>
                     <div>
-                      <small>Monthly pace needed</small>
-                      <b>{formatMoney(required, state.goal.currency, state.preferences.locale)}</b>
+                      <small>{tr('Monthly pace needed')}</small>
+                      <b>{fmt(required, state.goal.currency)}</b>
                     </div>
                     <div>
-                      <small>Deadline</small>
+                      <small>{tr('Deadline')}</small>
                       <b>{state.goal.deadline}</b>
                     </div>
                   </div>
                   <p className="safe-note">
-                    <ShieldCheck size={14} /> Trading gains and unrealized market returns are excluded.
+                    <ShieldCheck size={14} />{' '}
+                    {tr('Trading gains and unrealized market returns are excluded.')}
                   </p>
                 </section>
                 <section className="panel">
-                  <Head title="Monthly cash flow" sub="Income less expenses" />
-                  <div className="cash-number">{money(summary.net, state)}</div>
+                  <Head title={tr('Monthly cash flow')} sub={tr('Income less expenses')} />
+                  <div className="cash-number">{money(summary.net)}</div>
                   <Bar
-                    label="Income"
+                    label={tr('Income')}
                     value={summary.income}
-                    display={money(summary.income, state)}
+                    display={money(summary.income)}
                     max={Math.max(summary.income, summary.expenses, 1)}
                     tone="green"
                   />
                   <Bar
-                    label="Expenses"
+                    label={tr('Expenses')}
                     value={summary.expenses}
-                    display={money(summary.expenses, state)}
+                    display={money(summary.expenses)}
                     max={Math.max(summary.income, summary.expenses, 1)}
                     tone="orange"
                   />
                   <button className="link-btn" onClick={() => setPage('finance')}>
-                    View transactions →
+                    {tr('View transactions →')}
                   </button>
                 </section>
               </div>
               <div className="two-col">
                 <section className="panel">
-                  <Head title="Recent activity" sub={'Transactions in ' + month} />
+                  <Head title={tr('Recent activity')} sub={tr('Transactions in {month}', { month })} />
                   {state.transactions.filter(t => t.date.startsWith(month)).slice(0, 5).length ? (
                     state.transactions
                       .filter(t => t.date.startsWith(month))
@@ -655,7 +689,7 @@ export default function App() {
                           <div>
                             <b>{t.description}</b>
                             <small>
-                              {t.category} · {t.date}
+                              {label(t.category)} · {t.date}
                             </small>
                           </div>
                           <strong
@@ -664,19 +698,19 @@ export default function App() {
                             }
                           >
                             {t.kind === 'expense' ? '−' : ''}
-                            {formatMoney(t.amountMinor, t.currency)}
+                            {fmt(t.amountMinor, t.currency)}
                           </strong>
                         </div>
                       ))
                   ) : (
                     <Empty
-                      title="No activity recorded"
-                      text="Add your first income or expense in Cash flow."
+                      title={tr('No activity recorded')}
+                      text={tr('Add your first income or expense in Cash flow.')}
                     />
                   )}
                 </section>
                 <section className="panel">
-                  <Head title="Wealth allocation" sub="Manually recorded asset values" />
+                  <Head title={tr('Wealth allocation')} sub={tr('Manually recorded asset values')} />
                   {state.assets.length ? (
                     ASSET_CLASSES.map(c => {
                       const n = state.assets
@@ -685,31 +719,37 @@ export default function App() {
                       return n > 0 ? (
                         <Bar
                           key={c}
-                          label={c}
+                          label={label(c)}
                           value={n}
-                          display={money(n, state)}
+                          display={money(n)}
                           max={Math.max(assets, 1)}
                           tone="blue"
                         />
                       ) : null
                     })
                   ) : (
-                    <Empty title="No assets tracked" text="Add cash, savings or investment holdings." />
+                    <Empty
+                      title={tr('No assets tracked')}
+                      text={tr('Add cash, savings or investment holdings.')}
+                    />
                   )}
                   <button className="link-btn" onClick={() => setPage('wealth')}>
-                    Open wealth →
+                    {tr('Open wealth →')}
                   </button>
                 </section>
               </div>
               <div className="two-col">
                 <Mini
-                  title="Trading performance"
-                  text={trading.count + ' trades · net ' + money(trading.net, state)}
+                  title={tr('Trading performance')}
+                  text={tr('{count} trades · net {amount}', {
+                    count: trading.count,
+                    amount: money(trading.net),
+                  })}
                   onClick={() => setPage('trading')}
                 />
                 <Mini
-                  title="Privacy by design"
-                  text="Your records remain in this browser profile."
+                  title={tr('Privacy by design')}
+                  text={tr('Your records remain in this browser profile.')}
                   onClick={() => setPage('settings')}
                 />
               </div>
@@ -726,52 +766,66 @@ export default function App() {
                 </div>
                 <div className="actions">
                   <button className="btn ghost" onClick={() => txCsvRef.current?.click()}>
-                    <FileUp size={14} /> Import CSV
+                    <FileUp size={14} /> {tr('Import CSV')}
                   </button>
                   <button className="btn primary" onClick={() => setModal('transaction')}>
-                    <Plus size={15} /> Add transaction
+                    <Plus size={15} /> {tr('Add transaction')}
                   </button>
                 </div>
               </div>
               <div className="stats three">
-                <Stat label="Income" value={money(summary.income, state)} icon={ArrowDownLeft} tone="green" />
+                <Stat label={tr('Income')} value={money(summary.income)} icon={ArrowDownLeft} tone="green" />
                 <Stat
-                  label="Expenses"
-                  value={money(summary.expenses, state)}
+                  label={tr('Expenses')}
+                  value={money(summary.expenses)}
                   icon={ArrowUpRight}
                   tone="orange"
                 />
-                <Stat label="Net cash flow" value={money(summary.net, state)} icon={Wallet} tone="blue" />
+                <Stat label={tr('Net cash flow')} value={money(summary.net)} icon={Wallet} tone="blue" />
               </div>
               <section className="panel">
                 <div className="table-head">
                   <div>
-                    <h2>Transactions</h2>
-                    <small>{state.transactions.filter(t => t.date.startsWith(month)).length} records</small>
+                    <h2>{tr('Transactions')}</h2>
+                    <small>
+                      {tr('{count} records', {
+                        count: state.transactions.filter(t => t.date.startsWith(month)).length,
+                      })}
+                    </small>
                   </div>
                   <input
                     className="search"
                     value={search}
                     onChange={e => setSearch(e.target.value)}
-                    placeholder="Search description, category…"
+                    placeholder={tr('Search description, category…')}
                   />
                 </div>
                 <Table
-                  headers={['Date', 'Description', 'Category', 'Account', 'Type', 'Amount', '']}
+                  headers={[
+                    tr('Date'),
+                    tr('Description'),
+                    tr('Category'),
+                    tr('Account'),
+                    tr('Type'),
+                    tr('Amount'),
+                    '',
+                  ]}
                   rows={state.transactions
                     .filter(
                       t =>
                         t.date.startsWith(month) &&
-                        (t.description + t.category + t.account).toLowerCase().includes(search.toLowerCase()),
+                        (t.description + t.category + label(t.category) + t.account)
+                          .toLowerCase()
+                          .includes(search.toLowerCase()),
                     )
                     .sort((a, b) => b.date.localeCompare(a.date))
                     .map(t => [
                       t.date,
                       t.description,
-                      t.category,
-                      t.account,
-                      t.kind,
-                      formatMoney(t.amountMinor, t.currency),
+                      label(t.category),
+                      label(t.account),
+                      label(t.kind),
+                      fmt(t.amountMinor, t.currency),
                       <button className="icon danger" onClick={() => remove('transactions', t.id)}>
                         <Trash2 size={14} />
                       </button>,
@@ -779,8 +833,8 @@ export default function App() {
                 />
               </section>
               <p className="hint">
-                <ShieldCheck size={15} /> Transfers are excluded from income and expense totals to avoid
-                double counting.
+                <ShieldCheck size={15} />{' '}
+                {tr('Transfers are excluded from income and expense totals to avoid double counting.')}
               </p>
             </>
           )}
@@ -800,11 +854,11 @@ export default function App() {
             <>
               <div className="section-title">
                 <div>
-                  <h2>Monthly spending limits</h2>
-                  <small>Compare actual expenses with category budgets.</small>
+                  <h2>{tr('Monthly spending limits')}</h2>
+                  <small>{tr('Compare actual expenses with category budgets.')}</small>
                 </div>
                 <button className="btn primary" onClick={() => setModal('budget')}>
-                  <Plus size={15} /> Create budget
+                  <Plus size={15} /> {tr('Create budget')}
                 </button>
               </div>
               <div className="budget-grid">
@@ -825,20 +879,21 @@ export default function App() {
                         <div className="budget-title">
                           <div>
                             <small>{b.month}</small>
-                            <h3>{b.category}</h3>
+                            <h3>{label(b.category)}</h3>
                           </div>
                           <button className="icon danger" onClick={() => remove('budgets', b.id)}>
                             <Trash2 size={14} />
                           </button>
                         </div>
                         <h2>
-                          {formatMoney(spent, b.currency)}{' '}
-                          <small>of {formatMoney(b.limitMinor, b.currency)}</small>
+                          {fmt(spent, b.currency)}{' '}
+                          <small>{tr('of {amount}', { amount: fmt(b.limitMinor, b.currency) })}</small>
                         </h2>
-                        <Progress value={ratio} label={Math.round(ratio * 100) + '% used'} />
+                        <Progress value={ratio} label={tr('{percent} used', { percent: percent(ratio) })} />
                         <small className={spent > b.limitMinor ? 'orange-text' : 'green-text'}>
-                          {formatMoney(b.limitMinor - spent, b.currency)}{' '}
-                          {spent > b.limitMinor ? 'over' : 'remaining'}
+                          {tr(spent > b.limitMinor ? '{amount} over' : '{amount} remaining', {
+                            amount: fmt(Math.abs(b.limitMinor - spent), b.currency),
+                          })}
                         </small>
                       </section>
                     )
@@ -846,11 +901,11 @@ export default function App() {
                 ) : (
                   <section className="panel">
                     <Empty
-                      title="No budgets yet"
-                      text="Create a monthly category limit to monitor spending."
+                      title={tr('No budgets yet')}
+                      text={tr('Create a monthly category limit to monitor spending.')}
                     />
                     <button className="btn primary" onClick={() => setModal('budget')}>
-                      Create first budget
+                      {tr('Create first budget')}
                     </button>
                   </section>
                 )}
@@ -860,41 +915,41 @@ export default function App() {
           {page === 'wealth' && (
             <>
               <div className="stats three">
-                <Stat label="Assets" value={money(assets, state)} icon={TrendingUp} tone="green" />
-                <Stat label="Liabilities" value={money(debts, state)} icon={TrendingDown} tone="orange" />
+                <Stat label={tr('Assets')} value={money(assets)} icon={TrendingUp} tone="green" />
+                <Stat label={tr('Liabilities')} value={money(debts)} icon={TrendingDown} tone="orange" />
                 <Stat
-                  label="Net worth"
-                  value={money(assets - debts, state)}
+                  label={tr('Net worth')}
+                  value={money(assets - debts)}
                   icon={BriefcaseBusiness}
                   tone="violet"
                 />
               </div>
               <section className="panel">
-                <Head title="Assets" sub="Manual valuations · no live price feed" />
+                <Head title={tr('Assets')} sub={tr('Manual valuations · no live price feed')} />
                 <button className="btn primary" onClick={() => setModal('asset')}>
-                  <Plus size={15} /> Add asset
+                  <Plus size={15} /> {tr('Add asset')}
                 </button>
                 <Table
                   headers={[
-                    'Asset',
-                    'Class',
-                    'Quantity',
-                    'Cost basis',
-                    'Market value',
-                    'Unrealized P/L',
-                    'Valuation',
-                    'Goal eligible',
+                    tr('Asset'),
+                    tr('Class'),
+                    tr('Quantity'),
+                    tr('Cost basis'),
+                    tr('Market value'),
+                    tr('Unrealized P/L'),
+                    tr('Valuation'),
+                    tr('Goal eligible'),
                     '',
                   ]}
                   rows={state.assets.map(a => [
                     a.name + ' ' + a.symbol,
-                    a.assetClass,
-                    String(a.quantity),
-                    formatMoney(a.costBasisMinor, a.currency),
-                    formatMoney(a.marketValueMinor, a.currency),
-                    formatMoney(a.marketValueMinor - a.costBasisMinor, a.currency),
+                    label(a.assetClass),
+                    num(a.quantity, 0, 20),
+                    fmt(a.costBasisMinor, a.currency),
+                    fmt(a.marketValueMinor, a.currency),
+                    fmt(a.marketValueMinor - a.costBasisMinor, a.currency),
                     a.valuationDate,
-                    a.includeInLiquidGoal ? 'Yes' : 'No',
+                    a.includeInLiquidGoal ? tr('Yes') : tr('No'),
                     <button className="icon danger" onClick={() => remove('assets', a.id)}>
                       <Trash2 size={14} />
                     </button>,
@@ -902,15 +957,15 @@ export default function App() {
                 />
               </section>
               <section className="panel">
-                <Head title="Liabilities" sub="Outstanding balances, not monthly payments" />
+                <Head title={tr('Liabilities')} sub={tr('Outstanding balances, not monthly payments')} />
                 <button className="btn ghost" onClick={() => setModal('liability')}>
-                  <Plus size={15} /> Add liability
+                  <Plus size={15} /> {tr('Add liability')}
                 </button>
                 <Table
-                  headers={['Liability', 'Balance', 'Updated', '']}
+                  headers={[tr('Liability'), tr('Balance'), tr('Updated'), '']}
                   rows={state.liabilities.map(l => [
                     l.name,
-                    formatMoney(l.balanceMinor, l.currency),
+                    fmt(l.balanceMinor, l.currency),
                     l.updatedAt,
                     <button className="icon danger" onClick={() => remove('liabilities', l.id)}>
                       <Trash2 size={14} />
@@ -919,7 +974,7 @@ export default function App() {
                 />
               </section>
               <p className="hint">
-                Currencies are not converted or combined. Asset values are manual and may be stale.
+                {tr('Currencies are not converted or combined. Asset values are manual and may be stale.')}
               </p>
             </>
           )}
@@ -928,28 +983,28 @@ export default function App() {
               <div className="lab">
                 <Activity size={20} />
                 <div>
-                  <b>Research & validation environment</b>
-                  <small>Analytics only. No broker connection or order execution.</small>
+                  <b>{tr('Research & validation environment')}</b>
+                  <small>{tr('Analytics only. No broker connection or order execution.')}</small>
                 </div>
-                <span>READ ONLY</span>
+                <span>{tr('READ ONLY')}</span>
               </div>
               <div className="stats">
-                <Stat label="Trades recorded" value={String(trading.count)} icon={Activity} tone="blue" />
                 <Stat
-                  label="Win rate"
-                  value={(trading.winRate * 100).toFixed(1) + '%'}
-                  icon={Target}
-                  tone="green"
+                  label={tr('Trades recorded')}
+                  value={String(trading.count)}
+                  icon={Activity}
+                  tone="blue"
                 />
+                <Stat label={tr('Win rate')} value={percent(trading.winRate, 1)} icon={Target} tone="green" />
                 <Stat
-                  label="Net P/L after fees"
-                  value={money(trading.net, state)}
+                  label={tr('Net P/L after fees')}
+                  value={money(trading.net)}
                   icon={Wallet}
                   tone="violet"
                 />
                 <Stat
-                  label="Profit factor"
-                  value={trading.profitFactor === null ? '∞*' : trading.profitFactor.toFixed(2)}
+                  label={tr('Profit factor')}
+                  value={trading.profitFactor === null ? '∞*' : num(trading.profitFactor, 2)}
                   icon={BarChart3}
                   tone="orange"
                 />
@@ -957,18 +1012,24 @@ export default function App() {
               <RiskCalculator currency={currency} />
               <div className="two-col">
                 <section className="panel">
-                  <Head title="Cumulative P/L" sub="Imported trade results, not account balance" />
+                  <Head
+                    title={tr('Cumulative P/L')}
+                    sub={tr('Imported trade results, not account balance')}
+                  />
                   <Equity trades={state.trades.filter(t => t.currency === currency)} />
                 </section>
                 <section className="panel">
-                  <Head title="Performance metrics" sub="Based on closed trades and recorded fees" />
-                  <Metric label="Gross profit" value={money(trading.grossProfit, state)} />
-                  <Metric label="Gross loss" value={money(trading.grossLoss, state)} />
-                  <Metric label="Expectancy / trade" value={money(trading.expectancy, state)} />
-                  <Metric label="Average win" value={money(trading.averageWin, state)} />
-                  <Metric label="Average loss" value={money(trading.averageLoss, state)} />
+                  <Head
+                    title={tr('Performance metrics')}
+                    sub={tr('Based on closed trades and recorded fees')}
+                  />
+                  <Metric label={tr('Gross profit')} value={money(trading.grossProfit)} />
+                  <Metric label={tr('Gross loss')} value={money(trading.grossLoss)} />
+                  <Metric label={tr('Expectancy / trade')} value={money(trading.expectancy)} />
+                  <Metric label={tr('Average win')} value={money(trading.averageWin)} />
+                  <Metric label={tr('Average loss')} value={money(trading.averageLoss)} />
                   <Metric
-                    label="Max observed drawdown"
+                    label={tr('Max observed drawdown')}
                     value={money(
                       Math.max(
                         0,
@@ -976,51 +1037,58 @@ export default function App() {
                           p => p.drawdown,
                         ),
                       ),
-                      state,
                     )}
                   />
-                  <Metric label="Wins / losses" value={trading.wins + ' / ' + trading.losses} />
+                  <Metric label={tr('Wins / losses')} value={trading.wins + ' / ' + trading.losses} />
                 </section>
               </div>
               <section className="panel">
-                <Head title="Strategy breakdown" sub="Grouped by strategy" />
+                <Head title={tr('Strategy breakdown')} sub={tr('Grouped by strategy')} />
                 <Table
-                  headers={['Strategy', 'Trades', 'Win rate', 'Net P/L']}
+                  headers={[tr('Strategy'), tr('Trades'), tr('Win rate'), tr('Net P/L')]}
                   rows={groupByStrategy(state.trades.filter(t => t.currency === currency)).map(s => [
-                    s.strategy,
+                    label(s.strategy),
                     String(s.count),
-                    (s.winRate * 100).toFixed(1) + '%',
-                    formatMoney(s.net, currency),
+                    percent(s.winRate, 1),
+                    fmt(s.net, currency),
                   ])}
                 />
               </section>
               <section className="panel">
                 <div className="section-title">
                   <div>
-                    <h2>Trade journal</h2>
-                    <small>Backtest, paper and live results are labelled separately.</small>
+                    <h2>{tr('Trade journal')}</h2>
+                    <small>{tr('Backtest, paper and live results are labelled separately.')}</small>
                   </div>
                   <div className="actions">
                     <button className="btn ghost" onClick={() => csvRef.current?.click()}>
-                      <FileUp size={14} /> Import CSV
+                      <FileUp size={14} /> {tr('Import CSV')}
                     </button>
                     <button className="btn primary" onClick={() => setModal('trade')}>
-                      <Plus size={14} /> Add trade
+                      <Plus size={14} /> {tr('Add trade')}
                     </button>
                   </div>
                 </div>
                 <Table
-                  headers={['Date', 'Symbol', 'Strategy', 'Side', 'Environment', 'Net P/L', '']}
+                  headers={[
+                    tr('Date'),
+                    tr('Symbol'),
+                    tr('Strategy'),
+                    tr('Side'),
+                    tr('Environment'),
+                    tr('Net P/L'),
+                    '',
+                  ]}
                   rows={state.trades
                     .slice()
                     .sort((a, b) => b.date.localeCompare(a.date))
                     .map(t => [
                       t.date,
                       t.symbol,
-                      t.strategy,
-                      t.side,
-                      t.environment,
-                      formatMoney(t.pnlMinor - t.feesMinor, t.currency),
+                      label(t.strategy),
+                      label(t.side),
+                      label(t.environment),
+                      fmt(t.pnlMinor - t.feesMinor, t.currency),
                       <button className="icon danger" onClick={() => remove('trades', t.id)}>
                         <Trash2 size={14} />
                       </button>,
@@ -1028,8 +1096,9 @@ export default function App() {
                 />
               </section>
               <p className="hint warning">
-                Past performance does not predict future results. Backtests can be overfit. Do not use win
-                rate or profit factor alone as proof of a durable edge.
+                {tr(
+                  'Past performance does not predict future results. Backtests can be overfit. Do not use win rate or profit factor alone as proof of a durable edge.',
+                )}
               </p>
             </>
           )}
@@ -1038,11 +1107,11 @@ export default function App() {
               <section className="panel">
                 <div className="section-title">
                   <div>
-                    <h2>Market hypotheses</h2>
-                    <small>No live prices, news feed, calendar or signals are connected.</small>
+                    <h2>{tr('Market hypotheses')}</h2>
+                    <small>{tr('No live prices, news feed, calendar or signals are connected.')}</small>
                   </div>
                   <button className="btn primary" onClick={() => setModal('note')}>
-                    <Plus size={15} /> New note
+                    <Plus size={15} /> {tr('New note')}
                   </button>
                 </div>
                 <div className="note-grid">
@@ -1050,7 +1119,7 @@ export default function App() {
                     <article className="note" key={n.id}>
                       <div>
                         <b>{n.symbol}</b>
-                        <span className={'bias ' + n.bias}>{n.bias}</span>
+                        <span className={'bias ' + n.bias}>{label(n.bias)}</span>
                       </div>
                       <p>{n.thesis}</p>
                       <small>
@@ -1064,23 +1133,24 @@ export default function App() {
                 </div>
                 {!state.marketNotes.length && (
                   <Empty
-                    title="Your market journal is empty"
-                    text="Record a hypothesis, evidence, source and invalidation condition."
+                    title={tr('Your market journal is empty')}
+                    text={tr('Record a hypothesis, evidence, source and invalidation condition.')}
                   />
                 )}
               </section>
               <p className="hint">
-                Record provider, timestamp and timezone in each note. This journal does not imply live market
-                data.
+                {tr(
+                  'Record provider, timestamp and timezone in each note. This journal does not imply live market data.',
+                )}
               </p>
             </>
           )}
           {page === 'settings' && (
             <>
               <section className="panel">
-                <Head title="Preferences" sub="Local workspace settings" />
+                <Head title={tr('Preferences')} sub={tr('Local workspace settings')} />
                 <div className="form-grid">
-                  <Field label="Display name">
+                  <Field label={tr('Display name')}>
                     <input
                       maxLength={60}
                       value={state.preferences.displayName}
@@ -1089,32 +1159,32 @@ export default function App() {
                       }
                     />
                   </Field>
-                  <Field label="Primary currency">
+                  <Field label={tr('Primary currency')}>
                     <CurrencySelect
                       value={currency}
                       locale={state.preferences.locale}
                       onChange={c => update({ preferences: { ...state.preferences, currency: c } })}
                     />
                   </Field>
-                  <Field label="Language">
+                  <Field label={tr('Language')}>
                     <select
                       value={state.preferences.locale}
                       onChange={e =>
                         update({
-                          preferences: { ...state.preferences, locale: e.target.value as 'en' | 'fr' },
+                          preferences: { ...state.preferences, locale: e.target.value as Locale },
                         })
                       }
                     >
                       <option value="en">English</option>
-                      <option value="fr">Français (partial UI)</option>
+                      <option value="fr">Français</option>
                     </select>
                   </Field>
                 </div>
               </section>
               <section className="panel">
-                <Head title="Savings objective" sub="Planning target, not a forecast" />
+                <Head title={tr('Savings objective')} sub={tr('Planning target, not a forecast')} />
                 <div className="form-grid">
-                  <Field label="Goal currency (amounts are not converted)">
+                  <Field label={tr('Goal currency (amounts are not converted)')}>
                     <CurrencySelect
                       value={state.goal.currency}
                       locale={state.preferences.locale}
@@ -1133,7 +1203,7 @@ export default function App() {
                       }
                     />
                   </Field>
-                  <Field label="Target amount">
+                  <Field label={tr('Target amount')}>
                     <input
                       type="number"
                       min="0"
@@ -1152,7 +1222,7 @@ export default function App() {
                       }
                     />
                   </Field>
-                  <Field label="Starting liquid savings">
+                  <Field label={tr('Starting liquid savings')}>
                     <input
                       type="number"
                       min="0"
@@ -1171,7 +1241,7 @@ export default function App() {
                       }
                     />
                   </Field>
-                  <Field label="Deadline">
+                  <Field label={tr('Deadline')}>
                     <input
                       type="date"
                       value={state.goal.deadline}
@@ -1181,75 +1251,76 @@ export default function App() {
                 </div>
               </section>
               <section className="panel">
-                <Head title="Backup & portability" sub="Stored in this browser profile" />
+                <Head title={tr('Backup & portability')} sub={tr('Stored in this browser profile')} />
                 <div className="actions">
                   <button className="btn primary" onClick={() => exportBackup(state)}>
-                    <Download size={15} /> Export JSON backup
+                    <Download size={15} /> {tr('Export JSON backup')}
                   </button>
                   <button className="btn ghost" onClick={() => backupRef.current?.click()}>
-                    <FileUp size={15} /> Import Wealth OS backup
+                    <FileUp size={15} /> {tr('Import Wealth OS backup')}
                   </button>
                   <button className="btn ghost" onClick={() => reserveRef.current?.click()}>
-                    <FileUp size={15} /> Import Reserve backup
+                    <FileUp size={15} /> {tr('Import Reserve backup')}
                   </button>
                   <button className="btn ghost" onClick={() => setEncryptedMode('export')}>
-                    <LockKeyhole size={15} /> Export encrypted backup
+                    <LockKeyhole size={15} /> {tr('Export encrypted backup')}
                   </button>
                   <button className="btn ghost" onClick={() => setEncryptedMode('import')}>
-                    <LockKeyhole size={15} /> Import encrypted backup
+                    <LockKeyhole size={15} /> {tr('Import encrypted backup')}
                   </button>
                   {recoveryAvailable && (
                     <button className="btn ghost" onClick={() => exportRecoverySnapshot()}>
-                      <Download size={15} /> Download preserved recovery data
+                      <Download size={15} /> {tr('Download preserved recovery data')}
                     </button>
                   )}
                 </div>
                 <small className="muted">
-                  Backups contain sensitive data. Store them encrypted. Import replaces the current dataset
-                  after confirmation.
+                  {tr(
+                    'Backups contain sensitive data. Store them encrypted. Import replaces the current dataset after confirmation.',
+                  )}
                 </small>
               </section>
               <section className="panel">
-                <Head title="Privacy & security" sub="Local-first by design" />
+                <Head title={tr('Privacy & security')} sub={tr('Local-first by design')} />
                 <div className="security-grid">
                   <p>
-                    <ShieldCheck /> <b>No bank credentials</b>
-                    <small>No online banking passwords are requested.</small>
+                    <ShieldCheck /> <b>{tr('No bank credentials')}</b>
+                    <small>{tr('No online banking passwords are requested.')}</small>
                   </p>
                   <p>
-                    <LockKeyhole /> <b>No broker connection</b>
-                    <small>No broker APIs or live orders.</small>
+                    <LockKeyhole /> <b>{tr('No broker connection')}</b>
+                    <small>{tr('No broker APIs or live orders.')}</small>
                   </p>
                   <p>
-                    <Download /> <b>Back up regularly</b>
-                    <small>Browser storage can be cleared.</small>
+                    <Download /> <b>{tr('Back up regularly')}</b>
+                    <small>{tr('Browser storage can be cleared.')}</small>
                   </p>
                   <p>
-                    <Activity /> <b>No remote sync</b>
-                    <small>Records stay in this browser.</small>
+                    <Activity /> <b>{tr('No remote sync')}</b>
+                    <small>{tr('Records stay in this browser.')}</small>
                   </p>
                 </div>
               </section>
               <section className="panel danger-panel">
-                <Head title="Danger zone" sub="This action cannot be undone" />
+                <Head title={tr('Danger zone')} sub={tr('This action cannot be undone')} />
                 <button
                   className="btn danger-btn"
                   onClick={() => {
-                    if (confirm('Permanently delete all local Wealth OS data? Export a backup first.')) {
+                    if (confirm(tr('Permanently delete all local Wealth OS data? Export a backup first.'))) {
                       localStorage.removeItem('wealth-os:v1')
                       location.reload()
                     }
                   }}
                 >
-                  <Trash2 size={15} /> Delete all local data
+                  <Trash2 size={15} /> {tr('Delete all local data')}
                 </button>
               </section>
             </>
           )}
         </div>
         <footer>
-          WEALTH OS · LOCAL-FIRST FINANCIAL WORKSPACE{' '}
-          <span>Educational analytics · Not investment advice</span>
+          {tr('WEALTH OS · LOCAL-FIRST FINANCIAL WORKSPACE')}{' '}
+          <span>{tr('Educational analytics · Not investment advice')}</span>
         </footer>
       </main>
       <input
@@ -1287,18 +1358,20 @@ export default function App() {
           onClose={() => setEncryptedMode(null)}
           onExport={async password => {
             await exportEncryptedBackup(state, password)
-            setNotice('Encrypted backup downloaded. Keep the password safe; it cannot be recovered.')
+            setNotice(tr('Encrypted backup downloaded. Keep the password safe; it cannot be recovered.'))
             setEncryptedMode(null)
           }}
           onImport={async (file, password) => {
             const next = await decryptBackup(file, password)
             if (
               confirm(
-                'Replace the current Wealth OS dataset with this encrypted backup? Export your current data first.',
+                tr(
+                  'Replace the current Wealth OS dataset with this encrypted backup? Export your current data first.',
+                ),
               )
             ) {
               setState(next)
-              setNotice('Encrypted backup imported.')
+              setNotice(tr('Encrypted backup imported.'))
               setEncryptedMode(null)
             }
           }}
@@ -1306,8 +1379,10 @@ export default function App() {
       )}
     </div>
   )
+  return <I18nContext value={i18n}>{shell}</I18nContext>
 }
 function RiskCalculator({ currency }: { currency: Currency }) {
+  const { tr, fmt, num } = use(I18nContext)
   const [balance, setBalance] = useState('')
   const [riskPercent, setRiskPercent] = useState('1')
   const [stopDistance, setStopDistance] = useState('')
@@ -1320,19 +1395,19 @@ function RiskCalculator({ currency }: { currency: Currency }) {
   const result = valid ? calculatePositionSize(values[0], values[1], values[2], values[3]) : null
   return (
     <section className="panel">
-      <Head title="Position sizing calculator" sub="Manual risk estimate · no order execution" />
+      <Head title={tr('Position sizing calculator')} sub={tr('Manual risk estimate · no order execution')} />
       <div className="form-grid">
-        <Field label={'Account equity (' + currency + ')'}>
+        <Field label={tr('Account equity') + ' (' + currency + ')'}>
           <input
             type="number"
             min="0.01"
             step="any"
             value={balance}
             onChange={e => setBalance(e.target.value)}
-            placeholder="Account equity"
+            placeholder={tr('Account equity')}
           />
         </Field>
-        <Field label="Risk per trade (%)">
+        <Field label={tr('Risk per trade (%)')}>
           <input
             type="number"
             min="0.01"
@@ -1342,102 +1417,101 @@ function RiskCalculator({ currency }: { currency: Currency }) {
             onChange={e => setRiskPercent(e.target.value)}
           />
         </Field>
-        <Field label="Stop distance (price units)">
+        <Field label={tr('Stop distance (price units)')}>
           <input
             type="number"
             min="0.00000001"
             step="any"
             value={stopDistance}
             onChange={e => setStopDistance(e.target.value)}
-            placeholder="e.g. 0.0020"
+            placeholder={tr('e.g. 0.0020')}
           />
         </Field>
-        <Field label={'Value per 1 price unit / 1 position unit (' + currency + ')'}>
+        <Field label={tr('Value per 1 price unit / 1 position unit') + ' (' + currency + ')'}>
           <input
             type="number"
             min="0.00000001"
             step="any"
             value={valuePerUnit}
             onChange={e => setValuePerUnit(e.target.value)}
-            placeholder="Enter contract-specific value"
+            placeholder={tr('Enter contract-specific value')}
           />
         </Field>
       </div>
       {result ? (
         <div className="risk-results">
           <div>
-            <small>Planned loss at stop</small>
-            <b>{formatMoney(toMinor(result.riskAmount, currency), currency)}</b>
+            <small>{tr('Planned loss at stop')}</small>
+            <b>{fmt(toMinor(result.riskAmount, currency), currency)}</b>
           </div>
           <div>
-            <small>Loss per position unit</small>
-            <b>{formatMoney(toMinor(result.lossPerUnit, currency), currency)}</b>
+            <small>{tr('Loss per position unit')}</small>
+            <b>{fmt(toMinor(result.lossPerUnit, currency), currency)}</b>
           </div>
           <div>
-            <small>Estimated position size</small>
-            <b>{result.positionSize.toFixed(4)} units</b>
+            <small>{tr('Estimated position size')}</small>
+            <b>{tr('{size} units', { size: num(result.positionSize, 4) })}</b>
           </div>
         </div>
       ) : (
         <p className="muted small">
-          Enter positive values for all fields. The calculator does not fetch contract specifications or pip
-          values.
+          {tr(
+            'Enter positive values for all fields. The calculator does not fetch contract specifications or pip values.',
+          )}
         </p>
       )}
       <p className="hint warning">
-        Estimates exclude spread, commissions, slippage, gaps and execution differences. Actual losses can
-        exceed the planned amount. Verify contract specifications with your broker.
+        {tr(
+          'Estimates exclude spread, commissions, slippage, gaps and execution differences. Actual losses can exceed the planned amount. Verify contract specifications with your broker.',
+        )}
       </p>
     </section>
   )
 }
 function InsightsPage({ state }: { state: WealthState }) {
+  const { tr, label, fmt, percent } = use(I18nContext)
   const report = buildFinancialInsights(state, state.preferences.currency)
   return (
     <div className="page-content">
       <div className="lab">
         <Sparkles size={20} />
         <div>
-          <b>Deterministic financial insights</b>
-          <small>Rule-based summaries from your records. No AI provider or external data is connected.</small>
+          <b>{tr('Deterministic financial insights')}</b>
+          <small>
+            {tr('Rule-based summaries from your records. No AI provider or external data is connected.')}
+          </small>
         </div>
-        <span>DATA ONLY</span>
+        <span>{tr('DATA ONLY')}</span>
       </div>
       <div className="stats three">
         <Stat
-          label="Average monthly expenses"
-          value={formatMoney(
-            report.averageMonthlyExpenses,
-            state.preferences.currency,
-            state.preferences.locale,
-          )}
+          label={tr('Average monthly expenses')}
+          value={fmt(report.averageMonthlyExpenses, state.preferences.currency)}
           icon={TrendingDown}
           tone="orange"
         />
         <Stat
-          label="Recurring monthly run-rate"
-          value={formatMoney(report.recurringMonthly, state.preferences.currency, state.preferences.locale)}
+          label={tr('Recurring monthly run-rate')}
+          value={fmt(report.recurringMonthly, state.preferences.currency)}
           icon={CalendarDays}
           tone="violet"
         />
         <Stat
-          label="Average savings rate"
-          value={(report.averageSavingsRate * 100).toFixed(1) + '%'}
+          label={tr('Average savings rate')}
+          value={percent(report.averageSavingsRate, 1)}
           icon={Target}
           tone="green"
         />
       </div>
       <div className="two-col">
         <section className="panel">
-          <Head title="Six-month cash flow" sub="Recorded income and expenses only" />
+          <Head title={tr('Six-month cash flow')} sub={tr('Recorded income and expenses only')} />
           {report.history.length ? (
             report.history.map(x => (
               <div className="history-row" key={x.month}>
                 <div>
                   <b>{x.month}</b>
-                  <small>
-                    {formatMoney(x.net, state.preferences.currency, state.preferences.locale)} net
-                  </small>
+                  <small>{tr('{amount} net', { amount: fmt(x.net, state.preferences.currency) })}</small>
                 </div>
                 <div className="history-bars">
                   <i>
@@ -1456,34 +1530,37 @@ function InsightsPage({ state }: { state: WealthState }) {
               </div>
             ))
           ) : (
-            <Empty title="No financial history" text="Add transactions to generate cash-flow insights." />
+            <Empty
+              title={tr('No financial history')}
+              text={tr('Add transactions to generate cash-flow insights.')}
+            />
           )}
         </section>
         <section className="panel">
-          <Head title="Top spending categories" sub="Current month · recorded expenses" />
+          <Head title={tr('Top spending categories')} sub={tr('Current month · recorded expenses')} />
           {report.categories.length ? (
             report.categories.map(x => (
               <div className="bar-row" key={x.category}>
-                <small>{x.category}</small>
+                <small>{label(x.category)}</small>
                 <i>
                   <span
                     className="orange"
                     style={{ width: Math.max(0, (x.amount / report.maxCategory) * 100) + '%' }}
                   />
                 </i>
-                <b>{formatMoney(x.amount, state.preferences.currency, state.preferences.locale)}</b>
+                <b>{fmt(x.amount, state.preferences.currency)}</b>
               </div>
             ))
           ) : (
             <Empty
-              title="No category data"
-              text="Expense categories will appear when you record transactions."
+              title={tr('No category data')}
+              text={tr('Expense categories will appear when you record transactions.')}
             />
           )}
         </section>
       </div>
       <section className="panel">
-        <Head title="Observations & actions" sub="Transparent rules, not predictions" />
+        <Head title={tr('Observations & actions')} sub={tr('Transparent rules, not predictions')} />
         {report.observations.length ? (
           report.observations.map((x, i) => (
             <div className="insight-row" key={i}>
@@ -1493,14 +1570,15 @@ function InsightsPage({ state }: { state: WealthState }) {
           ))
         ) : (
           <Empty
-            title="Nothing to flag"
-            text="There is not enough recorded data to generate observations yet."
+            title={tr('Nothing to flag')}
+            text={tr('There is not enough recorded data to generate observations yet.')}
           />
         )}
       </section>
       <p className="hint">
-        Insights are descriptive, not financial advice. Missing transactions, manual valuations and unrecorded
-        accounts can materially change the picture.
+        {tr(
+          'Insights are descriptive, not financial advice. Missing transactions, manual valuations and unrecorded accounts can materially change the picture.',
+        )}
       </p>
     </div>
   )
@@ -1516,32 +1594,33 @@ function RecurringPage({
   onDelete: (id: string) => void
   onToggle: (id: string) => void
 }) {
+  const { tr, label, fmt } = use(I18nContext)
   const active = state.recurring.filter(x => x.active && x.currency === state.preferences.currency)
   const monthly = active.reduce((n, x) => n + monthlyEquivalentMinor(x), 0)
   const annual = active.reduce((n, x) => n + Math.round((x.amountMinor * 12) / x.intervalMonths), 0)
   const frequency = (n: number) =>
     n === 1
-      ? 'Monthly'
+      ? tr('Monthly')
       : n === 2
-        ? 'Every 2 months'
+        ? tr('Every 2 months')
         : n === 3
-          ? 'Quarterly'
+          ? tr('Quarterly')
           : n === 6
-            ? 'Every 6 months'
-            : 'Yearly'
+            ? tr('Every 6 months')
+            : tr('Yearly')
   return (
     <div className="page-content">
       <div className="stats three">
-        <Stat label="Active payments" value={String(active.length)} icon={CalendarDays} tone="blue" />
+        <Stat label={tr('Active payments')} value={String(active.length)} icon={CalendarDays} tone="blue" />
         <Stat
-          label="Monthly equivalent"
-          value={formatMoney(monthly, state.preferences.currency, state.preferences.locale)}
+          label={tr('Monthly equivalent')}
+          value={fmt(monthly, state.preferences.currency)}
           icon={Wallet}
           tone="violet"
         />
         <Stat
-          label="Annual run-rate"
-          value={formatMoney(annual, state.preferences.currency, state.preferences.locale)}
+          label={tr('Annual run-rate')}
+          value={fmt(annual, state.preferences.currency)}
           icon={BarChart3}
           tone="orange"
         />
@@ -1549,22 +1628,22 @@ function RecurringPage({
       <section className="panel">
         <div className="section-title">
           <div>
-            <h2>Recurring bills & subscriptions</h2>
-            <small>Planned commitments, separate from posted transactions.</small>
+            <h2>{tr('Recurring bills & subscriptions')}</h2>
+            <small>{tr('Planned commitments, separate from posted transactions.')}</small>
           </div>
           <button className="btn primary" onClick={onAdd}>
-            <Plus size={15} /> Add recurring item
+            <Plus size={15} /> {tr('Add recurring item')}
           </button>
         </div>
         <Table
           headers={[
-            'Name',
-            'Category',
-            'Frequency',
-            'Amount',
-            'Monthly equivalent',
-            'Next due',
-            'Status',
+            tr('Name'),
+            tr('Category'),
+            tr('Frequency'),
+            tr('Amount'),
+            tr('Monthly equivalent'),
+            tr('Next due'),
+            tr('Status'),
             '',
           ]}
           rows={state.recurring
@@ -1572,15 +1651,15 @@ function RecurringPage({
             .sort((a, b) => a.nextDue.localeCompare(b.nextDue))
             .map(x => [
               x.name,
-              x.category,
+              label(x.category),
               frequency(x.intervalMonths),
-              formatMoney(x.amountMinor, x.currency),
-              formatMoney(monthlyEquivalentMinor(x), x.currency),
+              fmt(x.amountMinor, x.currency),
+              fmt(monthlyEquivalentMinor(x), x.currency),
               x.nextDue,
-              x.active ? 'Active' : 'Paused',
+              x.active ? tr('Active') : tr('Paused'),
               <>
                 <button className="text-btn" onClick={() => onToggle(x.id)}>
-                  {x.active ? 'Pause' : 'Resume'}
+                  {x.active ? tr('Pause') : tr('Resume')}
                 </button>
                 <button className="icon danger" onClick={() => onDelete(x.id)}>
                   <Trash2 size={14} />
@@ -1590,8 +1669,9 @@ function RecurringPage({
         />
       </section>
       <p className="hint">
-        Recurring items are planning records only. They do not automatically create expenses or change cash
-        balances. Update next due dates after each payment.
+        {tr(
+          'Recurring items are planning records only. They do not automatically create expenses or change cash balances. Update next due dates after each payment.',
+        )}
       </p>
     </div>
   )
@@ -1638,11 +1718,12 @@ function Empty({ title, text }: { title: string; text: string }) {
   )
 }
 function Progress({ value, label }: { value: number; label: string }) {
+  const { percent } = use(I18nContext)
   return (
     <div className="progress">
       <div>
         <small>{label}</small>
-        <b>{Math.round(Math.max(0, Math.min(1, value)) * 100)}%</b>
+        <b>{percent(Math.max(0, Math.min(1, value)))}</b>
       </div>
       <i>
         <span style={{ width: Math.max(0, Math.min(1, value)) * 100 + '%' }} />
@@ -1714,8 +1795,10 @@ function Metric({ label, value }: { label: string; value: string }) {
   )
 }
 function Equity({ trades }: { trades: Trade[] }) {
+  const { tr } = use(I18nContext)
   const data = equityCurve(trades)
-  if (!data.length) return <Empty title="No trade history" text="Import a CSV or add a closed trade." />
+  if (!data.length)
+    return <Empty title={tr('No trade history')} text={tr('Import a CSV or add a closed trade.')} />
   const min = Math.min(0, ...data.map(x => x.equity)),
     max = Math.max(1, ...data.map(x => x.equity))
   const pts = data
@@ -1732,13 +1815,14 @@ function Equity({ trades }: { trades: Trade[] }) {
       viewBox="0 0 640 180"
       preserveAspectRatio="none"
       role="img"
-      aria-label="Cumulative profit and loss"
+      aria-label={tr('Cumulative profit and loss')}
     >
       <polyline points={pts} fill="none" stroke="#7daeff" strokeWidth="3" />
     </svg>
   )
 }
 function Table({ headers, rows }: { headers: string[]; rows: (string | ReactNode)[][] }) {
+  const { tr } = use(I18nContext)
   return rows.length ? (
     <div className="table-scroll">
       <table>
@@ -1761,7 +1845,7 @@ function Table({ headers, rows }: { headers: string[]; rows: (string | ReactNode
       </table>
     </div>
   ) : (
-    <Empty title="Nothing here yet" text="Add your first record to get started." />
+    <Empty title={tr('Nothing here yet')} text={tr('Add your first record to get started.')} />
   )
 }
 function Field({ label, children }: { label: string; children: ReactNode }) {
@@ -1786,6 +1870,7 @@ function RecordModal({
     value: Transaction | Asset | Liability | Budget | Trade | MarketNote | RecurringPayment,
   ) => void
 }) {
+  const { tr, label } = use(I18nContext)
   const [date, setDate] = useState(todayISO()),
     [name, setName] = useState(''),
     [symbol, setSymbol] = useState(''),
@@ -1793,7 +1878,7 @@ function RecordModal({
     [amount, setAmount] = useState(''),
     [second, setSecond] = useState(''),
     [kind, setKind] = useState('expense'),
-    [account, setAccount] = useState('Main account'),
+    [account, setAccount] = useState<string>(() => tr('Main account')),
     [assetClass, setAssetClass] = useState<AssetClass>('savings'),
     [eligible, setEligible] = useState(false),
     [strategy, setStrategy] = useState(''),
@@ -1805,13 +1890,13 @@ function RecordModal({
     [intervalMonths, setIntervalMonths] = useState(1),
     [quantity, setQuantity] = useState('1')
   const titles = {
-    transaction: 'Add transaction',
-    asset: 'Add asset',
-    liability: 'Add liability',
-    budget: 'Create monthly budget',
-    trade: 'Record closed trade',
-    note: 'New market hypothesis',
-    recurring: 'Add recurring payment',
+    transaction: tr('Add transaction'),
+    asset: tr('Add asset'),
+    liability: tr('Add liability'),
+    budget: tr('Create monthly budget'),
+    trade: tr('Record closed trade'),
+    note: tr('New market hypothesis'),
+    recurring: tr('Add recurring payment'),
   }
   function submit(e: FormEvent) {
     e.preventDefault()
@@ -1923,17 +2008,17 @@ function RecordModal({
         <div className="modal-body">
           {type === 'transaction' && (
             <>
-              <Field label="Type">
+              <Field label={tr('Type')}>
                 <select value={kind} onChange={e => setKind(e.target.value)}>
-                  <option value="expense">Expense</option>
-                  <option value="income">Income</option>
-                  <option value="transfer">Transfer</option>
+                  <option value="expense">{tr('Expense')}</option>
+                  <option value="income">{tr('Income')}</option>
+                  <option value="transfer">{tr('Transfer')}</option>
                 </select>
               </Field>
-              <Field label="Date">
+              <Field label={tr('Date')}>
                 <input type="date" value={date} onChange={e => setDate(e.target.value)} required />
               </Field>
-              <Field label={'Amount (' + currency + ')'}>
+              <Field label={tr('Amount') + ' (' + currency + ')'}>
                 <input
                   type="number"
                   min={minorStep(currency)}
@@ -1943,37 +2028,41 @@ function RecordModal({
                   required
                 />
               </Field>
-              <Field label="Category">
+              <Field label={tr('Category')}>
                 <select value={category} onChange={e => setCategory(e.target.value)}>
                   {CATEGORIES.map(c => (
-                    <option key={c}>{c}</option>
+                    <option key={c} value={c}>
+                      {label(c)}
+                    </option>
                   ))}
                 </select>
               </Field>
-              <Field label="Description">
+              <Field label={tr('Description')}>
                 <input value={name} onChange={e => setName(e.target.value)} maxLength={120} required />
               </Field>
-              <Field label="Account">
+              <Field label={tr('Account')}>
                 <input value={account} onChange={e => setAccount(e.target.value)} />
               </Field>
             </>
           )}
           {type === 'asset' && (
             <>
-              <Field label="Asset name">
+              <Field label={tr('Asset name')}>
                 <input value={name} onChange={e => setName(e.target.value)} required />
               </Field>
-              <Field label="Symbol">
+              <Field label={tr('Symbol')}>
                 <input value={symbol} onChange={e => setSymbol(e.target.value)} />
               </Field>
-              <Field label="Asset class">
+              <Field label={tr('Asset class')}>
                 <select value={assetClass} onChange={e => setAssetClass(e.target.value as AssetClass)}>
                   {ASSET_CLASSES.map(c => (
-                    <option key={c}>{c}</option>
+                    <option key={c} value={c}>
+                      {label(c)}
+                    </option>
                   ))}
                 </select>
               </Field>
-              <Field label="Quantity">
+              <Field label={tr('Quantity')}>
                 <input
                   type="number"
                   min="0.00000001"
@@ -1982,7 +2071,7 @@ function RecordModal({
                   onChange={e => setQuantity(e.target.value)}
                 />
               </Field>
-              <Field label={'Current value (' + currency + ')'}>
+              <Field label={tr('Current value') + ' (' + currency + ')'}>
                 <input
                   type="number"
                   min="0"
@@ -1992,7 +2081,7 @@ function RecordModal({
                   required
                 />
               </Field>
-              <Field label={'Cost basis (' + currency + ')'}>
+              <Field label={tr('Cost basis') + ' (' + currency + ')'}>
                 <input
                   type="number"
                   min="0"
@@ -2002,21 +2091,21 @@ function RecordModal({
                   required
                 />
               </Field>
-              <Field label="Valuation date">
+              <Field label={tr('Valuation date')}>
                 <input type="date" value={date} onChange={e => setDate(e.target.value)} />
               </Field>
               <label className="check">
                 <input type="checkbox" checked={eligible} onChange={e => setEligible(e.target.checked)} />{' '}
-                Include as liquid goal savings (cash / eligible savings only)
+                {tr('Include as liquid goal savings (cash / eligible savings only)')}
               </label>
             </>
           )}
           {type === 'liability' && (
             <>
-              <Field label="Liability name">
+              <Field label={tr('Liability name')}>
                 <input value={name} onChange={e => setName(e.target.value)} required />
               </Field>
-              <Field label={'Outstanding balance (' + currency + ')'}>
+              <Field label={tr('Outstanding balance') + ' (' + currency + ')'}>
                 <input
                   type="number"
                   min="0"
@@ -2026,28 +2115,30 @@ function RecordModal({
                   required
                 />
               </Field>
-              <Field label="Updated date">
+              <Field label={tr('Updated date')}>
                 <input type="date" value={date} onChange={e => setDate(e.target.value)} />
               </Field>
             </>
           )}
           {type === 'budget' && (
             <>
-              <Field label="Month">
+              <Field label={tr('Month')}>
                 <input
                   type="month"
                   value={date.slice(0, 7)}
                   onChange={e => setDate(e.target.value + '-01')}
                 />
               </Field>
-              <Field label="Category">
+              <Field label={tr('Category')}>
                 <select value={category} onChange={e => setCategory(e.target.value)}>
                   {CATEGORIES.map(c => (
-                    <option key={c}>{c}</option>
+                    <option key={c} value={c}>
+                      {label(c)}
+                    </option>
                   ))}
                 </select>
               </Field>
-              <Field label={'Limit (' + currency + ')'}>
+              <Field label={tr('Limit') + ' (' + currency + ')'}>
                 <input
                   type="number"
                   min={minorStep(currency)}
@@ -2061,22 +2152,22 @@ function RecordModal({
           )}
           {type === 'trade' && (
             <>
-              <Field label="Date">
+              <Field label={tr('Date')}>
                 <input type="date" value={date} onChange={e => setDate(e.target.value)} />
               </Field>
-              <Field label="Symbol">
+              <Field label={tr('Symbol')}>
                 <input value={symbol} onChange={e => setSymbol(e.target.value)} required />
               </Field>
-              <Field label="Strategy">
+              <Field label={tr('Strategy')}>
                 <input value={strategy} onChange={e => setStrategy(e.target.value)} />
               </Field>
-              <Field label="Side">
+              <Field label={tr('Side')}>
                 <select value={side} onChange={e => setSide(e.target.value as Trade['side'])}>
-                  <option value="buy">Buy</option>
-                  <option value="sell">Sell</option>
+                  <option value="buy">{tr('Buy')}</option>
+                  <option value="sell">{tr('Sell')}</option>
                 </select>
               </Field>
-              <Field label={'Gross P/L (' + currency + ')'}>
+              <Field label={tr('Gross P/L') + ' (' + currency + ')'}>
                 <input
                   type="number"
                   step={minorStep(currency)}
@@ -2085,7 +2176,7 @@ function RecordModal({
                   required
                 />
               </Field>
-              <Field label={'Fees (' + currency + ')'}>
+              <Field label={tr('Fees') + ' (' + currency + ')'}>
                 <input
                   type="number"
                   min="0"
@@ -2094,30 +2185,30 @@ function RecordModal({
                   onChange={e => setSecond(e.target.value)}
                 />
               </Field>
-              <Field label="Environment">
+              <Field label={tr('Environment')}>
                 <select
                   value={environment}
                   onChange={e => setEnvironment(e.target.value as Trade['environment'])}
                 >
-                  <option value="backtest">Backtest</option>
-                  <option value="paper">Paper</option>
-                  <option value="live">Live</option>
+                  <option value="backtest">{tr('Backtest')}</option>
+                  <option value="paper">{tr('Paper')}</option>
+                  <option value="live">{tr('Live')}</option>
                 </select>
               </Field>
             </>
           )}
           {type === 'recurring' && (
             <>
-              <Field label="Payment or subscription name">
+              <Field label={tr('Payment or subscription name')}>
                 <input
                   value={name}
                   onChange={e => setName(e.target.value)}
                   required
                   maxLength={80}
-                  placeholder="Rent, internet, cloud hosting…"
+                  placeholder={tr('Rent, internet, cloud hosting…')}
                 />
               </Field>
-              <Field label={'Amount per occurrence (' + currency + ')'}>
+              <Field label={tr('Amount per occurrence') + ' (' + currency + ')'}>
                 <input
                   type="number"
                   min={minorStep(currency)}
@@ -2127,54 +2218,56 @@ function RecordModal({
                   required
                 />
               </Field>
-              <Field label="Category">
+              <Field label={tr('Category')}>
                 <select value={category} onChange={e => setCategory(e.target.value)}>
                   {CATEGORIES.map(c => (
-                    <option key={c}>{c}</option>
+                    <option key={c} value={c}>
+                      {label(c)}
+                    </option>
                   ))}
                 </select>
               </Field>
-              <Field label="Billing frequency">
+              <Field label={tr('Billing frequency')}>
                 <select value={intervalMonths} onChange={e => setIntervalMonths(Number(e.target.value))}>
-                  <option value={1}>Monthly</option>
-                  <option value={2}>Every 2 months</option>
-                  <option value={3}>Quarterly</option>
-                  <option value={6}>Every 6 months</option>
-                  <option value={12}>Yearly</option>
+                  <option value={1}>{tr('Monthly')}</option>
+                  <option value={2}>{tr('Every 2 months')}</option>
+                  <option value={3}>{tr('Quarterly')}</option>
+                  <option value={6}>{tr('Every 6 months')}</option>
+                  <option value={12}>{tr('Yearly')}</option>
                 </select>
               </Field>
-              <Field label="Next due date">
+              <Field label={tr('Next due date')}>
                 <input type="date" value={date} onChange={e => setDate(e.target.value)} required />
               </Field>
             </>
           )}
           {type === 'note' && (
             <>
-              <Field label="Instrument">
+              <Field label={tr('Instrument')}>
                 <input value={symbol} onChange={e => setSymbol(e.target.value)} required />
               </Field>
-              <Field label="Bias">
+              <Field label={tr('Bias')}>
                 <select value={bias} onChange={e => setBias(e.target.value as MarketNote['bias'])}>
-                  <option value="neutral">Neutral</option>
-                  <option value="bullish">Bullish</option>
-                  <option value="bearish">Bearish</option>
+                  <option value="neutral">{tr('Neutral')}</option>
+                  <option value="bullish">{tr('Bullish')}</option>
+                  <option value="bearish">{tr('Bearish')}</option>
                 </select>
               </Field>
-              <Field label="Time horizon">
+              <Field label={tr('Time horizon')}>
                 <select value={horizon} onChange={e => setHorizon(e.target.value)}>
                   {['15m', '1H', '4H', '1D', '1W', '1M'].map(x => (
                     <option key={x}>{x}</option>
                   ))}
                 </select>
               </Field>
-              <Field label="Thesis, evidence and source">
+              <Field label={tr('Thesis, evidence and source')}>
                 <textarea
                   rows={5}
                   maxLength={1200}
                   value={thesis}
                   onChange={e => setThesis(e.target.value)}
                   required
-                  placeholder="What supports it? What invalidates it? Record source and timestamp."
+                  placeholder={tr('What supports it? What invalidates it? Record source and timestamp.')}
                 />
               </Field>
             </>
@@ -2182,10 +2275,10 @@ function RecordModal({
         </div>
         <div className="modal-foot">
           <button type="button" className="btn ghost" onClick={close}>
-            Cancel
+            {tr('Cancel')}
           </button>
           <button type="submit" className="btn primary">
-            Save record
+            {tr('Save record')}
           </button>
         </div>
       </form>
@@ -2204,6 +2297,7 @@ function EncryptedBackupModal({
   onExport: (password: string) => Promise<void>
   onImport: (file: File, password: string) => Promise<void>
 }) {
+  const { tr, errorText } = use(I18nContext)
   const [password, setPassword] = useState('')
   const [confirmation, setConfirmation] = useState('')
   const [file, setFile] = useState<File | null>(null)
@@ -2214,15 +2308,15 @@ function EncryptedBackupModal({
     event.preventDefault()
     setError('')
     if (password.length < 12) {
-      setError('Use at least 12 characters for the backup password.')
+      setError(tr('Use at least 12 characters for the backup password.'))
       return
     }
     if (mode === 'export' && password !== confirmation) {
-      setError('The password confirmation does not match.')
+      setError(tr('The password confirmation does not match.'))
       return
     }
     if (mode === 'import' && !file) {
-      setError('Choose an encrypted backup file.')
+      setError(tr('Choose an encrypted backup file.'))
       return
     }
     setBusy(true)
@@ -2230,7 +2324,7 @@ function EncryptedBackupModal({
       if (mode === 'export') await onExport(password)
       else if (file) await onImport(file, password)
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Encrypted backup operation failed.')
+      setError(errorText(reason, 'Encrypted backup operation failed.'))
     } finally {
       setBusy(false)
     }
@@ -2246,14 +2340,14 @@ function EncryptedBackupModal({
     >
       <form className="modal" onSubmit={event => void submit(event)}>
         <div className="modal-head">
-          <h2>{mode === 'export' ? 'Create encrypted backup' : 'Restore encrypted backup'}</h2>
+          <h2>{mode === 'export' ? tr('Create encrypted backup') : tr('Restore encrypted backup')}</h2>
           <button type="button" className="icon" onClick={onClose} disabled={busy}>
             <X size={17} />
           </button>
         </div>
         <div className="modal-body">
           {mode === 'import' && (
-            <Field label="Encrypted backup file">
+            <Field label={tr('Encrypted backup file')}>
               <input
                 type="file"
                 accept=".json,.wos.json,application/json"
@@ -2262,7 +2356,7 @@ function EncryptedBackupModal({
               />
             </Field>
           )}
-          <Field label="Backup password">
+          <Field label={tr('Backup password')}>
             <input
               type="password"
               autoComplete="new-password"
@@ -2273,7 +2367,7 @@ function EncryptedBackupModal({
             />
           </Field>
           {mode === 'export' && (
-            <Field label="Confirm password">
+            <Field label={tr('Confirm password')}>
               <input
                 type="password"
                 autoComplete="new-password"
@@ -2285,8 +2379,9 @@ function EncryptedBackupModal({
             </Field>
           )}
           <p className="muted small">
-            AES-256-GCM encryption with PBKDF2 key derivation. The password is never stored. If you lose it,
-            this backup cannot be decrypted.
+            {tr(
+              'AES-256-GCM encryption with PBKDF2 key derivation. The password is never stored. If you lose it, this backup cannot be decrypted.',
+            )}
           </p>
           {error && (
             <p className="error-text" role="alert">
@@ -2296,10 +2391,10 @@ function EncryptedBackupModal({
         </div>
         <div className="modal-foot">
           <button type="button" className="btn ghost" onClick={onClose} disabled={busy}>
-            Cancel
+            {tr('Cancel')}
           </button>
           <button type="submit" className="btn primary" disabled={busy}>
-            {busy ? 'Working…' : mode === 'export' ? 'Encrypt & export' : 'Decrypt & restore'}
+            {busy ? tr('Working…') : mode === 'export' ? tr('Encrypt & export') : tr('Decrypt & restore')}
           </button>
         </div>
       </form>

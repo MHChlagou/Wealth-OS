@@ -873,6 +873,7 @@ tbody tr:last-child td {
 }
 .actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 9px;
   margin-bottom: 12px;
 }
