@@ -104,6 +104,7 @@ export interface WealthState {
   }
 }
 export const STORAGE_KEY = 'wealth-os:v1'
+const DEVICE_TIMEZONE = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
 export const DEFAULT_STATE: WealthState = {
   schemaVersion: 1,
   transactions: [],
@@ -122,7 +123,7 @@ export const DEFAULT_STATE: WealthState = {
     theme: 'system',
     email: '',
     country: '',
-    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+    timezone: DEVICE_TIMEZONE,
   },
 }
 export const CATEGORIES = [
@@ -344,8 +345,24 @@ const MINOR_DIGITS: Partial<Record<Currency, number>> = {
 export function makeId() {
   return globalThis.crypto?.randomUUID?.() ?? 'wos-' + Date.now() + '-' + Math.random().toString(36).slice(2)
 }
-export function todayISO() {
-  return new Date().toISOString().slice(0, 10)
+function calendarFormat(timeZone: string) {
+  const options = { year: 'numeric', month: '2-digit', day: '2-digit' } as const
+  try {
+    return new Intl.DateTimeFormat('en', { ...options, timeZone })
+  } catch {
+    // A zone name from a backup can be unknown to this browser.
+    return new Intl.DateTimeFormat('en', { ...options, timeZone: DEVICE_TIMEZONE })
+  }
+}
+/** The calendar day in a timezone, as YYYY-MM-DD. */
+export function todayISO(timezone = DEVICE_TIMEZONE, now = new Date()) {
+  const parts = calendarFormat(timezone).formatToParts(now)
+  const part = (type: string) => parts.find(item => item.type === type)?.value
+  return [part('year'), part('month'), part('day')].join('-')
+}
+/** The same day as a date at noon UTC. Calculations read its UTC fields, so the device timezone has no effect. */
+export function currentDay(timezone: string, now = new Date()) {
+  return new Date(todayISO(timezone, now) + 'T12:00:00Z')
 }
 export function minorDigits(currency: Currency) {
   return MINOR_DIGITS[currency] ?? 2
@@ -443,12 +460,12 @@ export function tradingMetrics(trades: Trade[], c: Currency) {
     expectancy: rows.length ? net / rows.length : 0,
   }
 }
-export function requiredMonthlySaving(current: number, target: number, deadline: string, now = new Date()) {
+export function requiredMonthlySaving(current: number, target: number, deadline: string, now: Date) {
   const remaining = Math.max(0, target - current)
-  const end = new Date(deadline + 'T00:00:00')
+  const end = new Date(deadline + 'T00:00:00Z')
   const months = Math.max(
     1,
-    (end.getFullYear() - now.getFullYear()) * 12 + (end.getMonth() - now.getMonth()) + 1,
+    (end.getUTCFullYear() - now.getUTCFullYear()) * 12 + (end.getUTCMonth() - now.getUTCMonth()) + 1,
   )
   return Math.ceil(remaining / months)
 }

@@ -1,4 +1,4 @@
-import { type WealthState } from './domain'
+import { currentDay, type WealthState } from './domain'
 import { createI18n } from './i18n'
 import { buildFinancialInsights } from './insights'
 import { buildWealthSnapshot } from './wealth'
@@ -12,7 +12,11 @@ const TOPICS = [
 ] as const
 
 /** Answers a question from recorded data with fixed rules. Nothing leaves the browser. */
-export function answerQuestion(state: WealthState, question: string, now = new Date()): string {
+export function answerQuestion(
+  state: WealthState,
+  question: string,
+  now = currentDay(state.preferences.timezone),
+): string {
   const { currency, locale } = state.preferences
   const { tr, fmt, date, monthName } = createI18n(locale)
   const text = question

@@ -3,7 +3,6 @@ import {
   ASSET_CLASSES,
   CATEGORIES,
   makeId,
-  todayISO,
   toMinor,
   type AssetClass,
   type Currency,
@@ -19,7 +18,7 @@ import { FieldGrid, MoneyField, SelectField, TextField } from '../ui/fields'
 import { Dialog } from '../ui/overlay'
 
 export type RecordType = 'transaction' | 'asset' | 'liability' | 'budget' | 'trade' | 'note' | 'recurring'
-type FormProps = { formId: string; currency: Currency; onSave: SaveRecord }
+type FormProps = { formId: string; currency: Currency; today: string; onSave: SaveRecord }
 
 const FORMS: Record<RecordType, { title: Text; Form: (props: FormProps) => ReactNode }> = {
   transaction: { title: 'Add transaction', Form: TransactionForm },
@@ -35,12 +34,14 @@ export function RecordDialog({
   type,
   open,
   currency,
+  today,
   onSave,
   onClose,
 }: {
   type: RecordType
   open: boolean
   currency: Currency
+  today: string
   onSave: SaveRecord
   onClose: () => void
 }) {
@@ -62,7 +63,7 @@ export function RecordDialog({
         </>
       }
     >
-      <Form formId={formId} currency={currency} onSave={onSave} />
+      <Form formId={formId} currency={currency} today={today} onSave={onSave} />
     </Dialog>
   )
 }
@@ -99,10 +100,10 @@ function CategoryField({ value, onChange }: { value: string; onChange: (value: s
   )
 }
 
-function TransactionForm({ formId, currency, onSave }: FormProps) {
+function TransactionForm({ formId, currency, today, onSave }: FormProps) {
   const { tr } = use(I18nContext)
   const [kind, setKind] = useState<Transaction['kind']>('expense')
-  const [date, setDate] = useState(todayISO)
+  const [date, setDate] = useState(today)
   const [amount, setAmount] = useState('')
   const [category, setCategory] = useState(CATEGORIES[0])
   const [description, setDescription] = useState('')
@@ -155,7 +156,7 @@ function TransactionForm({ formId, currency, onSave }: FormProps) {
   )
 }
 
-function AssetForm({ formId, currency, onSave }: FormProps) {
+function AssetForm({ formId, currency, today, onSave }: FormProps) {
   const { tr, title } = use(I18nContext)
   const [name, setName] = useState('')
   const [symbol, setSymbol] = useState('')
@@ -163,7 +164,7 @@ function AssetForm({ formId, currency, onSave }: FormProps) {
   const [quantity, setQuantity] = useState('1')
   const [marketValue, setMarketValue] = useState('')
   const [costBasis, setCostBasis] = useState('')
-  const [date, setDate] = useState(todayISO)
+  const [date, setDate] = useState(today)
   const [countsTowardGoal, setCountsTowardGoal] = useState(false)
   const save = () => {
     const units = Number(quantity)
@@ -226,11 +227,11 @@ function AssetForm({ formId, currency, onSave }: FormProps) {
   )
 }
 
-function LiabilityForm({ formId, currency, onSave }: FormProps) {
+function LiabilityForm({ formId, currency, today, onSave }: FormProps) {
   const { tr } = use(I18nContext)
   const [name, setName] = useState('')
   const [balance, setBalance] = useState('')
-  const [date, setDate] = useState(todayISO)
+  const [date, setDate] = useState(today)
   const save = () => {
     if (!name.trim() || Number(balance) < 0) return false
     return onSave('liabilities', {
@@ -256,9 +257,9 @@ function LiabilityForm({ formId, currency, onSave }: FormProps) {
   )
 }
 
-function BudgetForm({ formId, currency, onSave }: FormProps) {
+function BudgetForm({ formId, currency, today, onSave }: FormProps) {
   const { tr } = use(I18nContext)
-  const [month, setMonth] = useState(() => todayISO().slice(0, 7))
+  const [month, setMonth] = useState(today.slice(0, 7))
   const [category, setCategory] = useState(CATEGORIES[0])
   const [limit, setLimit] = useState('')
   const save = () => {
@@ -296,9 +297,9 @@ function BudgetForm({ formId, currency, onSave }: FormProps) {
   )
 }
 
-function TradeForm({ formId, currency, onSave }: FormProps) {
+function TradeForm({ formId, currency, today, onSave }: FormProps) {
   const { tr } = use(I18nContext)
-  const [date, setDate] = useState(todayISO)
+  const [date, setDate] = useState(today)
   const [symbol, setSymbol] = useState('')
   const [strategy, setStrategy] = useState('')
   const [side, setSide] = useState<Trade['side']>('buy')
@@ -356,13 +357,13 @@ function TradeForm({ formId, currency, onSave }: FormProps) {
   )
 }
 
-function RecurringForm({ formId, currency, onSave }: FormProps) {
+function RecurringForm({ formId, currency, today, onSave }: FormProps) {
   const { tr } = use(I18nContext)
   const [name, setName] = useState('')
   const [amount, setAmount] = useState('')
   const [category, setCategory] = useState(CATEGORIES[0])
   const [intervalMonths, setIntervalMonths] = useState(1)
-  const [nextDue, setNextDue] = useState(todayISO)
+  const [nextDue, setNextDue] = useState(today)
   const save = () => {
     if (!name.trim() || Number(amount) <= 0) return false
     return onSave('recurring', {
@@ -413,7 +414,7 @@ function RecurringForm({ formId, currency, onSave }: FormProps) {
 }
 
 const HORIZONS = ['15m', '1H', '4H', '1D', '1W', '1M']
-function NoteForm({ formId, onSave }: FormProps) {
+function NoteForm({ formId, today, onSave }: FormProps) {
   const { tr } = use(I18nContext)
   const [symbol, setSymbol] = useState('')
   const [bias, setBias] = useState<MarketNote['bias']>('neutral')
@@ -427,7 +428,7 @@ function NoteForm({ formId, onSave }: FormProps) {
       thesis: thesis.slice(0, 1200),
       bias,
       horizon,
-      updatedAt: todayISO(),
+      updatedAt: today,
     })
   }
   return (

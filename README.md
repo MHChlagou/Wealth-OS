@@ -13,8 +13,8 @@ Wealth OS is a private, local-first personal wealth workspace. It brings cash fl
 - **Assets & liabilities:** manual holdings, quantity, cost basis, market value, unrealized P/L and debt balances. Currency totals are kept separate.
 - **Trading lab:** closed-trade journal, CSV import, strategy grouping, win rate, expectancy, average win/loss, profit factor, cumulative P/L and observed drawdown.
 - **Market journal:** manual hypotheses with instrument, directional bias, horizon and evidence notes.
-- **My account:** local profile with display name, email, country and timezone. No online account is created.
-- **Settings & data:** preferences, English or French interface, light, dark or system appearance, savings objective, JSON backup export/import and Reserve backup migration.
+- **My account:** local profile with display name, email and country, plus currency, English or French interface and timezone. No online account is created.
+- **Settings & data:** light, dark or system appearance, savings objective, JSON backup export/import and Reserve backup migration.
 
 The application starts with an empty dataset. No sample transactions, balances, quotes, market data or trading results are fabricated.
 

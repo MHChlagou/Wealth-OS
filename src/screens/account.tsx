@@ -4,6 +4,12 @@ import { I18nContext } from '../i18n-context'
 import { Card, CardHead } from '../ui/display'
 import { CurrencyField, FieldGrid, SelectField, TextField } from '../ui/fields'
 
+/** The saved value is always listed, because browsers do not all know the same names. */
+const timezoneOptions = (saved: string) =>
+  [...new Set([saved, 'UTC', ...Intl.supportedValuesOf('timeZone')])]
+    .sort()
+    .map(value => ({ value, label: value.replaceAll('_', ' ') }))
+
 export function Account({
   state,
   initial,
@@ -52,12 +58,11 @@ export function Account({
             value={preferences.country}
             onChange={country => change({ country })}
           />
-          <TextField
+          <SelectField
             label={tr('Timezone')}
-            maxLength={80}
-            autoComplete="off"
-            placeholder="Europe/Paris"
+            hint={tr('Decides which day counts as today.')}
             value={preferences.timezone}
+            options={timezoneOptions(preferences.timezone)}
             onChange={timezone => change({ timezone })}
           />
         </FieldGrid>

@@ -307,7 +307,8 @@ export const FR = {
 
   // Settings
   Preferences: 'Préférences',
-  'Local workspace settings': 'Paramètres de l’espace local',
+  'Name, currency, language and timezone are in My account.':
+    'Le nom, la devise, la langue et le fuseau horaire se trouvent dans Mon compte.',
   'Display name': 'Nom affiché',
   'Primary currency': 'Devise principale',
   Language: 'Langue',
@@ -348,6 +349,7 @@ export const FR = {
   'Email (optional)': 'E-mail (facultatif)',
   'Country / region': 'Pays / région',
   Timezone: 'Fuseau horaire',
+  'Decides which day counts as today.': 'Détermine quel jour est considéré comme aujourd’hui.',
   'Workspace identity': 'Identité de l’espace',
   'Preferences used across your financial workspace':
     'Préférences utilisées dans tout votre espace financier',

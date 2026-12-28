@@ -51,34 +51,15 @@ function PreferencesCard({ state, onUpdate, onOpenAccount }: SectionProps & { on
     onUpdate({ preferences: { ...preferences, ...patch } })
   return (
     <Card>
-      <CardHead title={tr('Preferences')} description={tr('Local workspace settings')}>
+      <CardHead
+        title={tr('Preferences')}
+        description={tr('Name, currency, language and timezone are in My account.')}
+      >
         <Button onClick={onOpenAccount}>
           <UserRound size={18} /> {tr('My account')}
         </Button>
       </CardHead>
       <FieldGrid>
-        <TextField
-          label={tr('Display name')}
-          maxLength={60}
-          autoComplete="off"
-          value={preferences.displayName}
-          onChange={displayName => change({ displayName })}
-        />
-        <CurrencyField
-          label={tr('Primary currency')}
-          value={preferences.currency}
-          locale={preferences.locale}
-          onChange={currency => change({ currency })}
-        />
-        <SelectField
-          label={tr('Language')}
-          value={preferences.locale}
-          options={[
-            { value: 'en', label: 'English' },
-            { value: 'fr', label: 'Français' },
-          ]}
-          onChange={locale => change({ locale })}
-        />
         <SelectField
           label={tr('Appearance')}
           value={preferences.theme}

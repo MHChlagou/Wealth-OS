@@ -80,6 +80,7 @@ export function Shell({
   page,
   theme,
   initial,
+  today,
   onNavigate,
   onToggleTheme,
   onExport,
@@ -88,6 +89,8 @@ export function Shell({
   page: Page
   theme: 'light' | 'dark'
   initial: string
+  /** YYYY-MM-DD */
+  today: string
   onNavigate: (page: Page) => void
   onToggleTheme: () => void
   onExport: () => void
@@ -112,8 +115,13 @@ export function Shell({
       </aside>
       <header className="topbar">
         <Brand />
-        <time dateTime={new Date().toISOString().slice(0, 10)}>
-          {new Date().toLocaleDateString(intlLocale, { day: 'numeric', month: 'long', year: 'numeric' })}
+        <time dateTime={today}>
+          {new Date(today).toLocaleDateString(intlLocale, {
+            day: 'numeric',
+            month: 'long',
+            year: 'numeric',
+            timeZone: 'UTC',
+          })}
         </time>
         <Button className="topbar-export" aria-label={tr('Export backup')} onClick={onExport}>
           <Download size={18} />
