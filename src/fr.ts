@@ -431,6 +431,17 @@ export const FR = {
   'See all': 'Tout voir',
   From: 'À partir de',
   'Not now': 'Pas maintenant',
+  Install: 'Installer',
+  'Install the app': 'Installer l’application',
+  'Its own icon, full screen, and it opens without a connection.':
+    'Sa propre icône, en plein écran, et elle s’ouvre sans connexion.',
+  'Press Share in your browser.': 'Appuie sur Partager dans ton navigateur.',
+  'Choose “Add to Home Screen”, then Add.': 'Choisis « Sur l’écran d’accueil », puis Ajouter.',
+  'On iPhone and iPad the installed app starts empty. If you have records here, export a backup first and import it there.':
+    'Sur iPhone et iPad, l’application installée démarre vide. Si tu as déjà des données ici, exporte d’abord une sauvegarde, puis importe-la dans l’application.',
+  'The app is installed on this device.': 'L’application est installée sur cet appareil.',
+  'Open the menu of your browser and choose Install, or Add to Home Screen. If neither is there, the app may be installed already, or this browser cannot install it.':
+    'Ouvre le menu de ton navigateur et choisis Installer, ou Ajouter à l’écran d’accueil. Si aucun des deux n’apparaît, l’application est peut-être déjà installée, ou ce navigateur ne peut pas l’installer.',
   'Kept on this device. No bank connection.': 'Gardé sur cet appareil. Aucun lien avec ta banque.',
   'Hide amounts': 'Masquer les montants',
   'Show amounts': 'Montrer les montants',

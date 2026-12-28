@@ -17,6 +17,7 @@ import { Button, Switch } from '../ui/controls'
 import { Card, CardHead } from '../ui/display'
 import { AmountField, CurrencyField, FieldGrid, SelectField, TextField } from '../ui/fields'
 import { FileButton } from '../ui/file-button'
+import { InstallCard } from '../ui/install-offer'
 
 export type BackupActions = {
   onExport: () => void
@@ -42,6 +43,7 @@ export function SettingsScreen({
       <PlanCard state={state} onUpdate={onUpdate} onNavigate={onNavigate} />
       <GoalCard state={state} onUpdate={onUpdate} />
       <BackupCard {...backup} lastOn={state.backup.lastOn} />
+      <InstallCard />
       <PreferencesCard state={state} onUpdate={onUpdate} onNavigate={onNavigate} />
       <ModulesCard state={state} onUpdate={onUpdate} onNavigate={onNavigate} />
       <PrivacyCard />

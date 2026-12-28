@@ -39,7 +39,14 @@ const screens: Record<string, (state: WealthState) => ReactNode> = {
     />
   ),
   today: state => (
-    <Today state={state} today={TODAY} onNavigate={nothing} onOpen={nothing} onQuickAdd={() => true} />
+    <Today
+      state={state}
+      today={TODAY}
+      isExample={false}
+      onNavigate={nothing}
+      onOpen={nothing}
+      onQuickAdd={() => true}
+    />
   ),
   review: state => (
     <Review

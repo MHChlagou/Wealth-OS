@@ -7,6 +7,7 @@ import type { OpenRecord } from '../records'
 import { upcomingPayments } from '../schedule'
 import { Button } from '../ui/controls'
 import { Card, CardHead, EmptyState } from '../ui/display'
+import { InstallOffer } from '../ui/install-offer'
 import { MonthStrip } from '../ui/month-strip'
 import { hasPlan, monthDays, monthlyFree, nextReviewOn, weekSummary, type DaySummary } from '../weekly'
 
@@ -14,6 +15,7 @@ type TodayProps = {
   state: WealthState
   /** YYYY-MM-DD */
   today: string
+  isExample: boolean
   onNavigate: (page: Page) => void
   onOpen: OpenRecord
   /** Returns false when the text has no name or no amount. */
@@ -32,6 +34,7 @@ export function Today(props: TodayProps) {
         </div>
         <div className="today-side">
           <ReviewCard {...props} />
+          {!props.isExample && <InstallOffer />}
           <UpcomingCard {...props} />
         </div>
       </div>

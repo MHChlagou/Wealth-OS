@@ -390,7 +390,14 @@ export default function App() {
       />
     ),
     overview: () => (
-      <Today state={state} today={today} onNavigate={navigate} onOpen={openRecord} onQuickAdd={quickAdd} />
+      <Today
+        state={state}
+        today={today}
+        isExample={example !== null}
+        onNavigate={navigate}
+        onOpen={openRecord}
+        onQuickAdd={quickAdd}
+      />
     ),
     review: () => (
       <Review
