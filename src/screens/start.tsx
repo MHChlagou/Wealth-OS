@@ -7,6 +7,7 @@ import { applyPlan, type PlanAnswers } from '../plan'
 import { Button } from '../ui/controls'
 import { minorFrom, MoneyField, SelectField, TextField } from '../ui/fields'
 import { FileButton } from '../ui/file-button'
+import { InstallOffer } from '../ui/install-offer'
 import { typicalWeek } from '../weekly'
 
 const SUGGESTED_BILLS: Text[] = ['Rent', 'Electricity', 'Internet', 'Phone', 'Transport pass', 'Insurance']
@@ -284,6 +285,7 @@ export function Start({
               </li>
             ))}
           </ul>
+          <InstallOffer />
           <section className="start-return">
             <h2>{tr('Already have your data?')}</h2>
             <p>{tr('Bring back a Wealth OS backup. The other formats are in Settings.')}</p>

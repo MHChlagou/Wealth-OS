@@ -328,6 +328,20 @@ textarea.input {
     padding: var(--space-8);
   }
 }
+.install-steps {
+  display: grid;
+  gap: var(--space-2);
+  padding: 0;
+  list-style: none;
+}
+.install-steps li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.install-steps svg {
+  flex: none;
+}
 .card-head {
   display: flex;
   flex-wrap: wrap;

@@ -2,6 +2,7 @@
   "name": "Wealth OS",
   "short_name": "Wealth OS",
   "description": "Ce qu’il te reste cette semaine, sans donner accès à ta banque",
+  "lang": "fr",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -12,5 +13,21 @@
     { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png" },
     { "src": "./icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "screenshots": [
+    {
+      "src": "./screenshot-phone.png",
+      "sizes": "780x1688",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Ce qu’il te reste cette semaine (chiffres inventés)"
+    },
+    {
+      "src": "./screenshot-desktop.png",
+      "sizes": "1280x800",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "La semaine sur ordinateur (chiffres inventés)"
+    }
   ]
 }

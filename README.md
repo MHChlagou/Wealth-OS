@@ -89,6 +89,7 @@ Reserve's source code and GitHub Pages deployment are not modified.
 
 - Records are stored in this browser's localStorage under `wealth-os:v1`.
 - There is no backend, telemetry, bank connection, broker API or cloud sync.
+- The app can be installed: Chrome and Edge offer it from Today and Settings, and iPhone and iPad through Share, then Add to Home Screen. The installed iOS app keeps its own data, separate from Safari.
 - The service worker loads new versions from the network and keeps the latest one for offline use after the first successful load.
 - Browser storage is not encrypted by Wealth OS. Device/profile security remains important. Password-encrypted backups use AES-256-GCM with PBKDF2; the password is never stored and cannot be recovered.
 - JSON backups contain sensitive personal financial information. Store them securely, preferably encrypted.
