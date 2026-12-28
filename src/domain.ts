@@ -81,6 +81,7 @@ export interface WealthHistorySnapshot {
   capturedAt: string
   source: 'manual'
 }
+export type ThemePreference = 'system' | 'light' | 'dark'
 export interface WealthState {
   schemaVersion: 1
   transactions: Transaction[]
@@ -92,7 +93,7 @@ export interface WealthState {
   marketNotes: MarketNote[]
   wealthHistory: WealthHistorySnapshot[]
   goal: { targetMinor: number; currency: Currency; deadline: string; startingMinor: number }
-  preferences: { currency: Currency; locale: 'en' | 'fr'; displayName: string }
+  preferences: { currency: Currency; locale: 'en' | 'fr'; displayName: string; theme: ThemePreference }
 }
 export const STORAGE_KEY = 'wealth-os:v1'
 export const DEFAULT_STATE: WealthState = {
@@ -106,7 +107,7 @@ export const DEFAULT_STATE: WealthState = {
   marketNotes: [],
   wealthHistory: [],
   goal: { targetMinor: 5000000, currency: 'EUR', deadline: '2027-12-31', startingMinor: 0 },
-  preferences: { currency: 'EUR', locale: 'en', displayName: '' },
+  preferences: { currency: 'EUR', locale: 'en', displayName: '', theme: 'system' },
 }
 export const CATEGORIES = [
   'Housing',
@@ -588,7 +589,8 @@ export function validateState(input: unknown): WealthState {
       throw new Error('Invalid backup: malformed wealth history snapshot')
   }
   const goal = record(v.goal, 'goal'),
-    prefs = record(v.preferences, 'preferences')
+    prefs = record(v.preferences, 'preferences'),
+    theme = prefs.theme ?? 'system'
   if (
     !safeInt(goal.targetMinor) ||
     Number(goal.targetMinor) < 0 ||
@@ -601,8 +603,9 @@ export function validateState(input: unknown): WealthState {
   if (
     !validCurrency(prefs.currency) ||
     !['en', 'fr'].includes(String(prefs.locale)) ||
-    typeof prefs.displayName !== 'string'
+    typeof prefs.displayName !== 'string' ||
+    !['system', 'light', 'dark'].includes(String(theme))
   )
     throw new Error('Invalid backup: malformed preferences')
-  return { ...v, wealthHistory: history } as WealthState
+  return { ...v, wealthHistory: history, preferences: { ...prefs, theme } } as WealthState
 }

@@ -54,6 +54,7 @@ import {
   type Trade,
   type Transaction,
   type RecurringPayment,
+  type ThemePreference,
   type WealthState,
 } from './domain'
 import { buildWealthSnapshot, captureWealthHistory, upsertWealthHistory } from './wealth'
@@ -73,6 +74,7 @@ import { equityCurve, groupByStrategy } from './analytics'
 import { createI18n, type Locale, type Text } from './i18n'
 import { buildFinancialInsights } from './insights'
 import { calculatePositionSize } from './risk'
+import { followTheme } from './theme'
 
 type Page =
   | 'overview'
@@ -118,6 +120,7 @@ export default function App() {
   useEffect(() => {
     document.documentElement.lang = locale
   }, [locale])
+  useEffect(() => followTheme(state.preferences.theme), [state.preferences.theme])
   const [encryptedMode, setEncryptedMode] = useState<'export' | 'import' | null>(null)
   const [modal, setModal] = useState<
     'transaction' | 'asset' | 'liability' | 'budget' | 'trade' | 'note' | 'recurring' | null
@@ -553,14 +556,14 @@ export default function App() {
                         count: chartPoints.length,
                       })}
                     >
-                      <line x1="28" y1="138" x2="652" y2="138" stroke="#30445f" strokeWidth="1" />
-                      <line x1="28" y1="82" x2="652" y2="82" stroke="#26364d" strokeDasharray="4 5" />
-                      <line x1="28" y1="26" x2="652" y2="26" stroke="#26364d" strokeDasharray="4 5" />
+                      <line x1="28" y1="138" x2="652" y2="138" stroke="var(--line-strong)" strokeWidth="1" />
+                      <line x1="28" y1="82" x2="652" y2="82" stroke="var(--line)" strokeDasharray="4 5" />
+                      <line x1="28" y1="26" x2="652" y2="26" stroke="var(--line)" strokeDasharray="4 5" />
                       {chartPoints.length > 1 && (
                         <path
                           d={historyPath}
                           fill="none"
-                          stroke="#85b2ff"
+                          stroke="var(--blue)"
                           strokeWidth="3"
                           strokeLinecap="round"
                           strokeLinejoin="round"
@@ -572,8 +575,8 @@ export default function App() {
                           cx={point.x}
                           cy={point.y}
                           r="4.5"
-                          fill="#85b2ff"
-                          stroke="#111c2c"
+                          fill="var(--blue)"
+                          stroke="var(--panel)"
                           strokeWidth="2"
                         >
                           <title>
@@ -1177,6 +1180,20 @@ export default function App() {
                     >
                       <option value="en">English</option>
                       <option value="fr">Français</option>
+                    </select>
+                  </Field>
+                  <Field label={tr('Appearance')}>
+                    <select
+                      value={state.preferences.theme}
+                      onChange={e =>
+                        update({
+                          preferences: { ...state.preferences, theme: e.target.value as ThemePreference },
+                        })
+                      }
+                    >
+                      <option value="system">{tr('System')}</option>
+                      <option value="light">{tr('Light')}</option>
+                      <option value="dark">{tr('Dark')}</option>
                     </select>
                   </Field>
                 </div>
@@ -1817,7 +1834,7 @@ function Equity({ trades }: { trades: Trade[] }) {
       role="img"
       aria-label={tr('Cumulative profit and loss')}
     >
-      <polyline points={pts} fill="none" stroke="#7daeff" strokeWidth="3" />
+      <polyline points={pts} fill="none" stroke="var(--blue)" strokeWidth="3" />
     </svg>
   )
 }
