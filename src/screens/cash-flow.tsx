@@ -90,7 +90,7 @@ function TransactionsCard({ transactions, onOpen }: { transactions: Transaction[
     <Card>
       <CardHead
         title={tr('Transactions')}
-        description={tr('{count} records', { count: transactions.length })}
+        description={tr('{count} {count:record|records}', { count: transactions.length })}
       >
         {transactions.length > 0 && (
           <div className="search">
@@ -100,8 +100,8 @@ function TransactionsCard({ transactions, onOpen }: { transactions: Transaction[
               type="search"
               value={search}
               onChange={event => setSearch(event.target.value)}
-              placeholder={tr('Search description, category…')}
-              aria-label={tr('Search description, category…')}
+              placeholder={tr('Search…')}
+              aria-label={tr('Search…')}
             />
           </div>
         )}

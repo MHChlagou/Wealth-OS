@@ -59,12 +59,13 @@ export const FR = {
     'Montant inférieur à la plus petite unité {currency} à la ligne CSV {row}',
   'No new transactions to import (all rows were duplicates).':
     'Aucune nouvelle transaction à importer (toutes les lignes sont des doublons).',
-  '{count} transactions imported.': '{count} transaction(s) importée(s).',
+  '{count} {count:transaction|transactions} imported.':
+    '{count} {count:transaction importée|transactions importées}.',
   'Transaction CSV import failed.': 'Échec de l’import CSV des transactions.',
   'No trade rows found.': 'Aucune ligne de trade trouvée.',
   'No new trades to import (all rows were duplicates).':
     'Aucun nouveau trade à importer (toutes les lignes sont des doublons).',
-  '{count} trades imported.': '{count} trade(s) importé(s).',
+  '{count} {count:trade|trades} imported.': '{count} {count:trade importé|trades importés}.',
   'CSV import failed.': 'Échec de l’import CSV.',
   'Encrypted backup downloaded. Keep the password safe; it cannot be recovered.':
     'Sauvegarde chiffrée téléchargée. Conserve bien le mot de passe : il est impossible de le récupérer.',
@@ -101,10 +102,12 @@ export const FR = {
 
   // Overview
   'Net worth': 'Patrimoine net',
-  '{count} valuation(s) are older than 30 days.': '{count} évaluation(s) datent de plus de 30 jours.',
-  '{count} valuation date(s) are in the future.': '{count} date(s) d’évaluation sont dans le futur.',
-  'Net worth history in {currency}, {count} captured snapshots':
-    'Historique du patrimoine net en {currency}, {count} relevé(s)',
+  '{count} {count:valuation is|valuations are} older than 30 days.':
+    '{count} {count:évaluation date|évaluations datent} de plus de 30 jours.',
+  '{count} {count:valuation date is|valuation dates are} in the future.':
+    '{count} {count:date d’évaluation est|dates d’évaluation sont} dans le futur.',
+  'Net worth history in {currency}, {count} {count:amount|amounts} kept':
+    'Historique du patrimoine net en {currency}, {count} {count:montant gardé|montants gardés}',
   'Assets {assets} · Liabilities {liabilities}': 'Actifs {assets} · Passifs {liabilities}',
   Deadline: 'Échéance',
   'Monthly cash flow': 'Flux de trésorerie du mois',
@@ -118,8 +121,8 @@ export const FR = {
   'Add transaction': 'Ajouter une transaction',
   'Net cash flow': 'Flux net',
   Transactions: 'Transactions',
-  '{count} records': '{count} enregistrement(s)',
-  'Search description, category…': 'Rechercher une description, une catégorie…',
+  '{count} {count:record|records}': '{count} {count:ligne|lignes}',
+  'Search…': 'Rechercher…',
   Date: 'Date',
   Description: 'Description',
   Category: 'Catégorie',
@@ -277,7 +280,7 @@ export const FR = {
   'Average monthly expenses': 'Dépenses mensuelles moyennes',
   'Recurring monthly run-rate': 'Charge récurrente mensuelle',
   'Average savings rate': 'Taux d’épargne moyen',
-  'Averages cover {count} month(s) with records. Empty months are left out.':
+  'Averages cover {count} {count:month|months} with records. Empty months are left out.':
     'Moyennes calculées sur {count} mois avec des données. Les mois vides ne comptent pas.',
   'Six-month cash flow': 'Flux de trésorerie sur six mois',
   'Recorded income and expenses only': 'Revenus et dépenses enregistrés uniquement',
@@ -448,6 +451,7 @@ export const FR = {
   'Spending by day this month': 'Dépenses jour par jour ce mois-ci',
   '{amount} spent': '{amount} dépensés',
   '{count} expenses': '{count} dépenses',
+  '{day}: {detail}': '{day} : {detail}',
   '{name} due': '{name} à payer',
   'nothing recorded': 'rien de noté',
   'Note an expense': 'Note une dépense',
@@ -474,13 +478,13 @@ export const FR = {
   'Three questions are enough to know. Your existing records stay as they are.':
     'Trois questions suffisent pour le savoir. Tes données restent telles quelles.',
   'Answer the three questions': 'Répondre aux trois questions',
-  'How much do you receive each month?': 'Combien reçois-tu chaque mois ?',
+  'How much do you receive each month?': 'Tu reçois combien chaque mois ?',
   'Net income': 'Revenu net',
   'A rough figure is enough. You can correct it later.': 'Un ordre de grandeur suffit. Tu pourras corriger.',
   Currency: 'Devise',
   'What goes out by itself?': 'Qu’est-ce qui part tout seul ?',
-  '{count} recorded payment(s) already count, {amount} per month. Add what is missing.':
-    '{count} paiement(s) déjà noté(s) comptent, soit {amount} par mois. Ajoute ce qui manque.',
+  '{count} recorded {count:payment|payments} already {count:counts|count}, {amount} per month. Add what is missing.':
+    '{count} {count:paiement déjà noté compte|paiements déjà notés comptent}, soit {amount} par mois. Ajoute ce qui manque.',
   'Another payment': 'Un autre paiement',
   'Day of the month': 'Jour du mois',
   'Name, amount, then the day it is taken. Leave empty what you do not have.':
@@ -576,10 +580,11 @@ export const FR = {
   'Import a statement': 'Importer un relevé',
   'Add one, or bring in the CSV file your bank gives you.':
     'Ajoute-en une, ou apporte le fichier CSV de ta banque.',
-  '{count} new transactions': '{count} nouvelle(s) opération(s)',
+  '{count} new {count:transaction|transactions}': '{count} {count:nouvelle opération|nouvelles opérations}',
   'Add {count}': 'Ajouter {count}',
-  '{count} were already recorded and are left out.': '{count} déjà notée(s), laissée(s) de côté.',
-  '{count} rows could not be read': '{count} ligne(s) illisible(s)',
+  '{count} already recorded and left out.':
+    '{count} {count:déjà notée, laissée|déjà notées, laissées} de côté.',
+  '{count} {count:row|rows} could not be read': '{count} {count:ligne illisible|lignes illisibles}',
   'Row {line}': 'Ligne {line}',
   'Noted already under another name?': 'Déjà notée sous un autre nom ?',
   'The first {count} are listed. The others are added too.':
@@ -609,7 +614,7 @@ export const FR = {
     'Ajoute ce que tu possèdes, en commençant par ton compte courant et ton épargne.',
   'Your debts': 'Tes dettes',
   'What is left to repay, not the monthly payments': 'Ce qu’il reste à rembourser, pas les mensualités',
-  'Where it is': 'Où il se trouve',
+  'Where it is': 'Où est ton argent',
   'What are you saving for?': 'Pour quoi épargnes-tu ?',
   'Name a goal and its amount. What you do not spend goes toward it.':
     'Nomme un objectif et son montant. Ce que tu ne dépenses pas ira vers lui.',

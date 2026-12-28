@@ -13,9 +13,15 @@ const HIDDEN = '•••'
 
 export function createI18n(locale: Locale, hideAmounts = false) {
   const intlLocale = locale === 'fr' ? 'fr-FR' : 'en-GB'
+  const plural = new Intl.PluralRules(intlLocale)
+  /** `{name}` is replaced by a value, `{name:one|many}` by the word that fits its number. */
   const tr = (text: Text, params: Params = {}) => {
     const template: string = locale === 'en' ? text : TRANSLATIONS[locale][text]
-    return template.replace(/\{(\w+)\}/g, (match, name: string) => String(params[name] ?? match))
+    return template
+      .replace(/\{(\w+):([^|}]*)\|([^}]*)\}/g, (_, name: string, one: string, many: string) =>
+        plural.select(Number(params[name])) === 'one' ? one : many,
+      )
+      .replace(/\{(\w+)\}/g, (match, name: string) => String(params[name] ?? match))
   }
   const dayFormat = new Intl.DateTimeFormat(intlLocale, {
     day: 'numeric',

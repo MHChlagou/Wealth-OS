@@ -55,7 +55,7 @@ export function StatementDialog({
     <Dialog
       open={open}
       onClose={onClose}
-      title={tr('{count} new transactions', { count: offered.length })}
+      title={tr('{count} new {count:transaction|transactions}', { count: offered.length })}
       closeLabel={tr('Close')}
       footer={
         <>
@@ -66,10 +66,10 @@ export function StatementDialog({
         </>
       }
     >
-      {known > 0 && <p>{tr('{count} were already recorded and are left out.', { count: known })}</p>}
+      {known > 0 && <p>{tr('{count} already recorded and left out.', { count: known })}</p>}
       {unread.length > 0 && (
         <details className="unread">
-          <summary>{tr('{count} rows could not be read', { count: unread.length })}</summary>
+          <summary>{tr('{count} {count:row|rows} could not be read', { count: unread.length })}</summary>
           <ul>
             {unread.slice(0, LISTED).map(item => (
               <li key={item.line}>

@@ -15,8 +15,10 @@ describe('translations', () => {
     }
   })
   it('fills placeholders in both languages', () => {
-    expect(en.tr('{count} records', { count: 0 })).toBe('0 records')
-    expect(fr.tr('{count} records', { count: 2 })).toBe('2 enregistrement(s)')
+    expect(en.tr('{count} {count:record|records}', { count: 0 })).toBe('0 records')
+    expect(fr.tr('{count} {count:record|records}', { count: 2 })).toBe('2 lignes')
+    expect(fr.tr('{count} {count:record|records}', { count: 1 })).toBe('1 ligne')
+    expect(en.tr('{count} {count:record|records}', { count: 1 })).toBe('1 record')
   })
   it('translates every built-in stored value and leaves user values unchanged', () => {
     for (const value of [...CATEGORIES, ...ASSET_CLASSES]) expect(FR).toHaveProperty([value])

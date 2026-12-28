@@ -219,7 +219,7 @@ export default function App() {
     if (
       change(
         { transactions: [...added, ...state.transactions] },
-        tr('{count} transactions imported.', { count: added.length }),
+        tr('{count} {count:transaction|transactions} imported.', { count: added.length }),
       )
     )
       statementDialog.hide()
@@ -227,7 +227,10 @@ export default function App() {
   const importTrades = (file: File) =>
     report(async () => {
       const added = await readTradeCsv(file, { existing: state.trades, currency, tr })
-      change({ trades: [...added, ...state.trades] }, tr('{count} trades imported.', { count: added.length }))
+      change(
+        { trades: [...added, ...state.trades] },
+        tr('{count} {count:trade|trades} imported.', { count: added.length }),
+      )
     }, 'CSV import failed.')
 
   /** Replaces everything, and shows the result. Backups always go to the saved data, never to the example. */

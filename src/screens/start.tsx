@@ -107,10 +107,13 @@ export function Start({
       <h2>{tr('What goes out by itself?')}</h2>
       {known.length > 0 && (
         <p>
-          {tr('{count} recorded payment(s) already count, {amount} per month. Add what is missing.', {
-            count: known.length,
-            amount: fmt(sumMinor(known.map(monthlyEquivalentMinor)), currency),
-          })}
+          {tr(
+            '{count} recorded {count:payment|payments} already {count:counts|count}, {amount} per month. Add what is missing.',
+            {
+              count: known.length,
+              amount: fmt(sumMinor(known.map(monthlyEquivalentMinor)), currency),
+            },
+          )}
         </p>
       )}
       <div className="start-bills">

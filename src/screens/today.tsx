@@ -70,7 +70,7 @@ function WeekHero({ state, today }: TodayProps) {
       ...(expenses.length > 1 ? [tr('{count} expenses', { count: expenses.length })] : []),
       ...bills.map(bill => tr('{name} due', { name: bill.name })),
     ]
-    return day(date) + ': ' + (parts.join(', ') || tr('nothing recorded'))
+    return tr('{day}: {detail}', { day: day(date), detail: parts.join(', ') || tr('nothing recorded') })
   }
   const shown = days.find(item => item.date === selected) ?? days[0]
   const message =

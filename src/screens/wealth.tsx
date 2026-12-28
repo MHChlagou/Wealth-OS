@@ -51,9 +51,13 @@ function ValuationAlert({ state }: WealthProps) {
       <TriangleAlert size={18} />
       <span>
         {staleAssetIds.length > 0 &&
-          tr('{count} valuation(s) are older than 30 days.', { count: staleAssetIds.length }) + ' '}
+          tr('{count} {count:valuation is|valuations are} older than 30 days.', {
+            count: staleAssetIds.length,
+          }) + ' '}
         {futureValuationAssetIds.length > 0 &&
-          tr('{count} valuation date(s) are in the future.', { count: futureValuationAssetIds.length })}
+          tr('{count} {count:valuation date is|valuation dates are} in the future.', {
+            count: futureValuationAssetIds.length,
+          })}
       </span>
     </p>
   )
@@ -100,7 +104,7 @@ function NetWorthCard({ state, today, onCapture }: WealthProps) {
         <>
           <LineChart
             points={points}
-            label={tr('Net worth history in {currency}, {count} captured snapshots', {
+            label={tr('Net worth history in {currency}, {count} {count:amount|amounts} kept', {
               currency,
               count: history.length,
             })}

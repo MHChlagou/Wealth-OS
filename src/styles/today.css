@@ -121,6 +121,10 @@
   .month-strip small:not([data-key]) {
     visibility: hidden;
   }
+  /* A number is wider than its bar here, so the frame stops above it. */
+  .month-strip [data-selected]::before {
+    inset-block-end: 1.25rem;
+  }
 }
 @media (min-width: 64rem) {
   .month-strip {
@@ -235,7 +239,7 @@
   .start-top {
     grid-template-columns: minmax(0, 1fr) minmax(0, 28rem);
     gap: var(--space-12);
-    padding: var(--space-16) max(var(--space-8), calc((100vw - var(--content)) / 2));
+    padding: var(--space-16) max(var(--space-8), calc((100% - var(--content)) / 2));
   }
   .sheet {
     padding: var(--space-8);

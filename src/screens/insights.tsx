@@ -31,7 +31,7 @@ export function Insights({ state }: { state: WealthState }) {
       />
       {report.averagedMonths > 0 && (
         <p className="fine-print">
-          {tr('Averages cover {count} month(s) with records. Empty months are left out.', {
+          {tr('Averages cover {count} {count:month|months} with records. Empty months are left out.', {
             count: report.averagedMonths,
           })}
         </p>
