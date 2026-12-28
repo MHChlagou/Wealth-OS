@@ -92,6 +92,11 @@
   --on-danger: oklch(0.17 0.04 24);
   --danger-soft: oklch(0.28 0.055 24);
   --danger-ink: oklch(0.8 0.11 24);
+  --chart-1: oklch(0.69 0.155 158);
+  --chart-2: oklch(0.6 0.15 255);
+  --chart-3: oklch(0.69 0.14 72);
+  --chart-4: oklch(0.6 0.17 300);
+  --chart-5: oklch(0.66 0.17 350);
   --backdrop: oklch(0.08 0.008 165 / 0.68);
   --shadow-1: 0 1px 2px oklch(0 0 0 / 0.3), 0 4px 12px oklch(0 0 0 / 0.16);
   --shadow-2: 0 2px 6px oklch(0 0 0 / 0.35), 0 18px 48px oklch(0 0 0 / 0.42);
@@ -120,6 +125,11 @@
   --on-danger: oklch(1 0 0);
   --danger-soft: oklch(0.95 0.025 20);
   --danger-ink: oklch(0.47 0.17 26);
+  --chart-1: oklch(0.505 0.125 158);
+  --chart-2: oklch(0.62 0.15 250);
+  --chart-3: oklch(0.655 0.14 65);
+  --chart-4: oklch(0.5 0.17 300);
+  --chart-5: oklch(0.62 0.18 350);
   --backdrop: oklch(0.235 0.02 165 / 0.42);
   --shadow-1: 0 1px 2px oklch(0.3 0.03 165 / 0.05), 0 4px 14px oklch(0.3 0.03 165 / 0.045);
   --shadow-2: 0 2px 6px oklch(0.3 0.03 165 / 0.07), 0 20px 50px oklch(0.3 0.03 165 / 0.18);
