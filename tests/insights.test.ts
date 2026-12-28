@@ -83,6 +83,64 @@ describe('financial insight summaries', () => {
     const recurring = observations.find(x => x.startsWith('Active recurring'))
     expect(recurring).toContain(text + ' per month')
   })
+  it('averages the finished months that hold records, not the empty ones', () => {
+    const month = (date: string, kind: 'income' | 'expense', amountMinor: number) => ({
+      id: date + kind,
+      date,
+      kind,
+      amountMinor,
+      currency: 'EUR' as const,
+      category: 'Other',
+      description: kind,
+      account: 'main',
+      createdAt: '',
+    })
+    const report = (transactions: WealthState['transactions']) =>
+      buildFinancialInsights(
+        { ...structuredClone(DEFAULT_STATE), transactions },
+        'EUR',
+        new Date('2027-04-15'),
+      )
+    // One month recorded: its 900 is the average, not a third of it.
+    const single = report([month('2027-04-03', 'expense', 90000)])
+    expect(single).toMatchObject({ averageMonthlyExpenses: 90000, averagedMonths: 1 })
+    // February is missing and April has only started, so only January and March count.
+    const several = report([
+      month('2027-01-05', 'income', 200000),
+      month('2027-01-06', 'expense', 100000),
+      month('2027-03-05', 'income', 200000),
+      month('2027-03-06', 'expense', 140000),
+      month('2027-04-02', 'expense', 1000),
+    ])
+    expect(several).toMatchObject({ averageMonthlyExpenses: 120000, averagedMonths: 2 })
+    expect(several.averageSavingsRate).toBeCloseTo(0.4, 8)
+    expect(report([])).toMatchObject({ averageMonthlyExpenses: 0, averagedMonths: 0 })
+  })
+  it('names the month in observations', () => {
+    const { observations } = buildFinancialInsights(
+      {
+        ...structuredClone(DEFAULT_STATE),
+        preferences: { ...DEFAULT_STATE.preferences, locale: 'en' },
+        transactions: [
+          {
+            id: '1',
+            date: '2027-01-04',
+            kind: 'expense',
+            amountMinor: 80000,
+            currency: 'EUR',
+            category: 'Housing',
+            description: 'rent',
+            account: 'main',
+            createdAt: '',
+          },
+        ],
+      },
+      'EUR',
+      new Date('2027-01-15'),
+    )
+    expect(observations[0]).toContain('January 2027')
+    expect(observations.join()).not.toContain('2027-01')
+  })
   it('does not fabricate observations without records', () => {
     const report = buildFinancialInsights(structuredClone(DEFAULT_STATE), 'EUR', new Date('2027-01-15'))
     expect(report.history).toHaveLength(6)

@@ -5,7 +5,7 @@ import './styles/tokens.css'
 import './styles/base.css'
 import './styles/ui.css'
 import './styles/shell.css'
-import './styles/overview.css'
+import './styles/today.css'
 import './styles/screens.css'
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

@@ -1,10 +1,9 @@
 import { use } from 'react'
-import { Plus } from 'lucide-react'
+import { Pencil, Plus } from 'lucide-react'
 import type { MarketNote, WealthState } from '../domain'
 import { I18nContext } from '../i18n-context'
-import type { RemoveRecord } from '../records'
-import { Button } from '../ui/controls'
-import { DeleteButton } from '../ui/delete-button'
+import type { OpenRecord } from '../records'
+import { Button, IconButton } from '../ui/controls'
 import { Badge, Card, CardHead, EmptyState } from '../ui/display'
 
 const BIAS_TONES = { bullish: 'positive', bearish: 'negative', neutral: 'neutral' } as const satisfies Record<
@@ -12,15 +11,7 @@ const BIAS_TONES = { bullish: 'positive', bearish: 'negative', neutral: 'neutral
   string
 >
 
-export function Markets({
-  state,
-  onAdd,
-  onRemove,
-}: {
-  state: WealthState
-  onAdd: () => void
-  onRemove: RemoveRecord
-}) {
+export function Markets({ state, onOpen }: { state: WealthState; onOpen: OpenRecord }) {
   const { tr, title, date } = use(I18nContext)
   return (
     <div className="screen">
@@ -29,7 +20,7 @@ export function Markets({
           title={tr('Market hypotheses')}
           description={tr('No live prices, news feed, calendar or signals are connected.')}
         >
-          <Button variant="primary" onClick={onAdd}>
+          <Button variant="primary" onClick={() => onOpen('note')}>
             <Plus size={18} /> {tr('New note')}
           </Button>
         </CardHead>
@@ -45,7 +36,12 @@ export function Markets({
                   </small>
                 </div>
                 <p>{note.thesis}</p>
-                <DeleteButton name={note.symbol} onClick={() => onRemove('marketNotes', note.id)} />
+                <IconButton
+                  label={tr('Edit {name}', { name: note.symbol })}
+                  onClick={() => onOpen('note', note)}
+                >
+                  <Pencil size={18} />
+                </IconButton>
               </li>
             ))}
           </ul>

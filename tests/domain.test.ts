@@ -9,13 +9,14 @@ import {
   CURRENCIES,
   fromMinor,
   monthlyCashFlow,
+  newestFirst,
   netWorth,
-  budgetProgress,
   tradingMetrics,
   requiredMonthlySaving,
   validateState,
   todayISO,
   currentDay,
+  deviceLocale,
   type WealthState,
 } from '../src/domain'
 describe('financial domain', () => {
@@ -129,26 +130,6 @@ describe('financial domain', () => {
     }
     expect(netWorth(s, 'EUR')).toBe(75000)
   })
-  it('computes budget usage', () => {
-    const s: WealthState = {
-      ...structuredClone(DEFAULT_STATE),
-      budgets: [{ id: 'b', month: '2027-01', category: 'Housing', limitMinor: 100000, currency: 'EUR' }],
-      transactions: [
-        {
-          id: 't',
-          date: '2027-01-02',
-          kind: 'expense',
-          amountMinor: 25000,
-          currency: 'EUR',
-          category: 'Housing',
-          description: 'rent',
-          account: 'main',
-          createdAt: '',
-        },
-      ],
-    }
-    expect(budgetProgress(s, '2027-01', 'EUR')[0].ratio).toBe(0.25)
-  })
   it('subtracts trading fees', () => {
     const t = [
       {
@@ -171,14 +152,52 @@ describe('financial domain', () => {
         pnlMinor: -3000,
         feesMinor: 500,
         currency: 'EUR' as const,
-        environment: 'paper' as const,
+        environment: 'backtest' as const,
       },
     ]
-    const m = tradingMetrics(t, 'EUR')
+    const m = tradingMetrics(t, 'EUR', 'backtest')
     expect(m.net).toBe(5500)
     expect(m.profitFactor).toBeCloseTo(9000 / 3500, 8)
     expect(m.averageWin).toBe(9000)
     expect(m.averageLoss).toBe(3500)
+  })
+  it('never adds backtest, paper and live results together', () => {
+    const trade = (environment: 'backtest' | 'paper' | 'live', pnlMinor: number) => ({
+      id: environment,
+      date: '2027-01-01',
+      symbol: 'EURUSD',
+      strategy: 'A',
+      side: 'buy' as const,
+      pnlMinor,
+      feesMinor: 0,
+      currency: 'EUR' as const,
+      environment,
+    })
+    const trades = [trade('backtest', 25000), trade('paper', 2900), trade('live', -9900)]
+    expect(tradingMetrics(trades, 'EUR', 'live')).toMatchObject({ net: -9900, count: 1, wins: 0 })
+    expect(tradingMetrics(trades, 'EUR', 'backtest').net).toBe(25000)
+    expect(tradingMetrics(trades, 'EUR', 'paper').net).toBe(2900)
+    expect(tradingMetrics(trades, 'USD', 'live').count).toBe(0)
+  })
+  it('lists transactions newest first', () => {
+    const row = (id: string, date: string, createdAt: string) => ({
+      id,
+      date,
+      createdAt,
+      kind: 'expense' as const,
+      amountMinor: 100,
+      currency: 'EUR' as const,
+      category: 'Other',
+      description: id,
+      account: 'main',
+    })
+    const rows = [
+      row('old', '2027-01-02', '2027-01-09T10:00:00Z'),
+      row('new', '2027-01-08', '2027-01-08T10:00:00Z'),
+      row('newer', '2027-01-08', '2027-01-08T12:00:00Z'),
+    ]
+    expect(newestFirst(rows).map(item => item.id)).toEqual(['newer', 'new', 'old'])
+    expect(rows[0].id).toBe('old')
   })
   it('computes savings pace without returns', () => {
     expect(requiredMonthlySaving(100000, 500000, '2027-12-31', new Date('2027-01-01'))).toBe(33334)
@@ -218,6 +237,70 @@ describe('financial domain', () => {
     expect(() => validateState({ ...DEFAULT_STATE, preferences: { ...older, currency: undefined } })).toThrow(
       'malformed preferences',
     )
+  })
+  it('loads data saved before the weekly plan existed without changing it', () => {
+    const { plan: _plan, review: _review, backup: _backup, goal, preferences, ...rest } = DEFAULT_STATE
+    const { name: _name, ...olderGoal } = { ...goal, targetMinor: 5_000_000, deadline: '2027-12-31' }
+    const { hideAmounts: _hide, tradingLab: _lab, ...olderPreferences } = { ...preferences, currency: 'TND' }
+    const older = {
+      ...rest,
+      goal: olderGoal,
+      preferences: olderPreferences,
+      transactions: [
+        {
+          id: 't',
+          date: '2026-12-02',
+          kind: 'expense',
+          amountMinor: 12500,
+          currency: 'TND',
+          category: 'Groceries',
+          description: 'Market',
+          account: 'Main',
+          createdAt: '2026-12-02T10:00:00.000Z',
+        },
+      ],
+    }
+    const loaded = validateState(JSON.parse(JSON.stringify(older)))
+    expect(loaded.transactions).toEqual(older.transactions)
+    // The goal chosen by an earlier version is the user's data now, so it stays.
+    expect(loaded.goal).toEqual({ ...olderGoal, name: '' })
+    expect(loaded.plan).toEqual({ incomeMinor: 0, savingMinor: 0, currency: 'TND', startedOn: '' })
+    expect(loaded.review).toEqual({ lastDoneOn: '', action: '' })
+    expect(loaded.preferences).toMatchObject({ hideAmounts: false, tradingLab: false })
+    expect(validateState(JSON.parse(JSON.stringify(loaded)))).toEqual(loaded)
+  })
+  it('keeps the trading lab on for data that already uses it', () => {
+    const { tradingLab: _, ...preferences } = DEFAULT_STATE.preferences
+    const trades = [
+      {
+        id: 't',
+        date: '2027-01-01',
+        symbol: 'EURUSD',
+        strategy: 'A',
+        side: 'buy',
+        pnlMinor: 100,
+        feesMinor: 0,
+        currency: 'EUR',
+        environment: 'live',
+      },
+    ]
+    expect(validateState({ ...DEFAULT_STATE, preferences, trades }).preferences.tradingLab).toBe(true)
+    expect(validateState({ ...DEFAULT_STATE, trades }).preferences.tradingLab).toBe(false)
+  })
+  it.each([
+    [{ plan: { incomeMinor: -1, savingMinor: 0, currency: 'EUR', startedOn: '' } }, 'weekly plan'],
+    [{ plan: { incomeMinor: 1, savingMinor: 0, currency: 'EUR', startedOn: '2027-02-30' } }, 'weekly plan'],
+    [{ review: { lastDoneOn: 'yesterday', action: '' } }, 'weekly check'],
+    [{ backup: { lastOn: 5 } }, 'backup date'],
+  ])('rejects %j', (patch, message) => {
+    expect(() => validateState({ ...DEFAULT_STATE, ...patch })).toThrow(message)
+  })
+  it('sets no goal and follows the language of the device', () => {
+    expect(DEFAULT_STATE.goal.targetMinor).toBe(0)
+    expect(deviceLocale(['fr-TN', 'en-US'])).toBe('fr')
+    expect(deviceLocale(['ar', 'fr'])).toBe('fr')
+    expect(deviceLocale(['de-DE', 'en'])).toBe('en')
+    expect(deviceLocale(['de-DE'])).toBe('en')
   })
   it('takes the current day from the chosen timezone', () => {
     const lateEvening = new Date('2026-12-31T23:30:00Z')

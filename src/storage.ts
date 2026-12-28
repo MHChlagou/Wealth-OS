@@ -3,6 +3,7 @@ import {
   DEFAULT_STATE,
   STORAGE_KEY,
   validateState,
+  validDate,
   type WealthState,
   type Currency,
   type Transaction,
@@ -43,6 +44,25 @@ export async function importBackup(file: File) {
   return validateState(JSON.parse(await file.text()))
 }
 
+/** Reserve stores category ids. Custom categories keep theirs. */
+const RESERVE_CATEGORIES: Record<string, string> = {
+  housing: 'Housing',
+  utilities: 'Utilities',
+  groceries: 'Groceries',
+  transport: 'Transport',
+  insurance: 'Insurance',
+  health: 'Health',
+  restaurants: 'Restaurants',
+  shopping: 'Shopping',
+  travel: 'Travel',
+  entertainment: 'Leisure',
+  education: 'Education',
+  other: 'Other',
+}
+const reserveCategory = (id: unknown) => {
+  const name = String(id ?? 'Other')
+  return Object.hasOwn(RESERVE_CATEGORIES, name) ? RESERVE_CATEGORIES[name] : name.slice(0, 60)
+}
 export async function importReserveBackup(file: File, defaultCurrency: Currency): Promise<WealthState> {
   if (file.size > 10 * 1024 * 1024) throw new Error('Reserve backup exceeds 10 MB')
   const parsed = JSON.parse(await file.text()) as Record<string, unknown>
@@ -74,15 +94,15 @@ export async function importReserveBackup(file: File, defaultCurrency: Currency)
     description: string,
     account = 'Reserve',
   ) => {
-    if (!Number.isFinite(amount) || toMinor(amount, c) <= 0) return
+    if (!validDate(date) || !Number.isFinite(amount) || toMinor(amount, c) <= 0) return
     tx.push({
       id: makeId(),
       date,
       kind,
       amountMinor: toMinor(amount, c),
       currency: c,
-      category,
-      description: description.slice(0, 120),
+      category: reserveCategory(category),
+      description: description.trim().slice(0, 120) || 'Reserve',
       account,
       createdAt: new Date().toISOString(),
     })
@@ -134,6 +154,9 @@ export async function importReserveBackup(file: File, defaultCurrency: Currency)
     }
   }
   out.transactions = tx
+  const salary = Number(raw.defaultSalary)
+  if (Number.isFinite(salary) && toMinor(salary, c) > 0)
+    out.plan = { incomeMinor: toMinor(salary, c), savingMinor: 0, currency: c, startedOn: todayISO() }
   out.recurring = (raw.recurring as Record<string, unknown>[]).flatMap(item => {
     const amount = Number(item.amount),
       start = String(item.startMonth ?? todayISO().slice(0, 7)),
@@ -147,10 +170,13 @@ export async function importReserveBackup(file: File, defaultCurrency: Currency)
     return [
       {
         id: makeId(),
-        name: String(item.name ?? 'Recurring payment').slice(0, 80),
+        name:
+          String(item.name ?? '')
+            .trim()
+            .slice(0, 80) || 'Reserve',
         amountMinor: toMinor(amount, c),
         currency: c,
-        category: String(item.categoryId ?? item.category ?? 'Other').slice(0, 60),
+        category: reserveCategory(item.categoryId ?? item.category),
         intervalMonths: [1, 2, 3, 6, 12].includes(interval) ? interval : 1,
         nextDue: start + '-' + String(day).padStart(2, '0'),
         active: item.active !== false,
@@ -217,7 +243,9 @@ export async function importReserveBackup(file: File, defaultCurrency: Currency)
   return out
 }
 
-export function parseCsv(text: string): string[][] {
+export function parseCsv(text: string, delimiter = ','): string[][] {
+  // Excel starts a UTF-8 file with a byte order mark.
+  text = text.replace(/^\uFEFF/, '')
   const rows: string[][] = []
   let row: string[] = []
   let field = ''
@@ -228,7 +256,7 @@ export function parseCsv(text: string): string[][] {
       field += '"'
       i++
     } else if (ch === '"') quoted = !quoted
-    else if (ch === ',' && !quoted) {
+    else if (ch === delimiter && !quoted) {
       row.push(field.trim())
       field = ''
     } else if ((ch === '\n' || ch === '\r') && !quoted) {

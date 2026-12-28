@@ -1,6 +1,7 @@
 import { use, useState, type ReactNode } from 'react'
+import { Pencil } from 'lucide-react'
 import { I18nContext } from '../i18n-context'
-import { Button } from './controls'
+import { Button, IconButton } from './controls'
 
 /** Rows added at a time. A few hundred rows at once would make opening a screen stutter on a phone. */
 const PAGE_SIZE = 50
@@ -10,7 +11,7 @@ export type Column<Row> = {
   header: string
   cell: (row: Row) => ReactNode
   /** On small screens the title and the figure share the first line; other cells follow with their header. */
-  role?: 'title' | 'figure' | 'action'
+  role?: 'title' | 'figure'
   numeric?: boolean
   /** The value explains itself, so small screens show it without its header. */
   plain?: boolean
@@ -22,12 +23,15 @@ export function DataTable<Row>({
   columns,
   rows,
   rowKey,
+  edit,
   wide = false,
 }: {
   label: string
   columns: Column<Row>[]
   rows: Row[]
   rowKey: (row: Row) => string
+  /** Opens a row. A press anywhere on it works too, but the button is what the keyboard reaches. */
+  edit?: { name: (row: Row) => string; onOpen: (row: Row) => void }
   wide?: boolean
 }) {
   const { tr } = use(I18nContext)
@@ -47,18 +51,27 @@ export function DataTable<Row>({
                 data-role={column.role}
                 data-numeric={column.numeric || column.role === 'figure' || undefined}
               >
-                {column.role === 'action' ? (
-                  <span className="visually-hidden">{column.header}</span>
-                ) : (
-                  column.header
-                )}
+                {column.header}
               </th>
             ))}
+            {edit && (
+              <th role="columnheader" scope="col" data-role="action">
+                <span className="visually-hidden">{tr('Edit')}</span>
+              </th>
+            )}
           </tr>
         </thead>
         <tbody role="rowgroup">
           {rows.slice(0, limit).map(row => (
-            <tr key={rowKey(row)} role="row">
+            <tr
+              key={rowKey(row)}
+              role="row"
+              data-open={edit ? '' : undefined}
+              onClick={event => {
+                // Switches and buttons in a row keep their own job.
+                if (edit && !(event.target as Element).closest('button, label, input')) edit.onOpen(row)
+              }}
+            >
               {columns.map(column => (
                 <td
                   key={column.id}
@@ -71,6 +84,16 @@ export function DataTable<Row>({
                   {column.cell(row)}
                 </td>
               ))}
+              {edit && (
+                <td role="cell" data-role="action">
+                  <IconButton
+                    label={tr('Edit {name}', { name: edit.name(row) })}
+                    onClick={() => edit.onOpen(row)}
+                  >
+                    <Pencil size={18} />
+                  </IconButton>
+                </td>
+              )}
             </tr>
           ))}
         </tbody>

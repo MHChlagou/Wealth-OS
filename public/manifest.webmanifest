@@ -1,11 +1,16 @@
 {
   "name": "Wealth OS",
   "short_name": "Wealth OS",
-  "description": "Private local-first personal finance and wealth workspace",
+  "description": "Ce qu’il te reste cette semaine, sans donner accès à ta banque",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#0a0f0d",
-  "theme_color": "#0a0f0d",
-  "icons": [{ "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+  "background_color": "#ffc4d3",
+  "theme_color": "#ffc4d3",
+  "icons": [
+    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "./icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
 }

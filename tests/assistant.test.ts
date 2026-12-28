@@ -31,7 +31,7 @@ const state = (preferences: Partial<WealthState['preferences']> = {}): WealthSta
       active: true,
     },
   ],
-  goal: { targetMinor: 500000, currency: 'EUR', deadline: '2027-12-31', startingMinor: 50000 },
+  goal: { name: '', targetMinor: 500000, currency: 'EUR', deadline: '2027-12-31', startingMinor: 50000 },
   preferences: { ...DEFAULT_STATE.preferences, ...preferences },
 })
 describe('local assistant', () => {
@@ -44,6 +44,13 @@ describe('local assistant', () => {
     const answer = answerQuestion(state({ currency: 'TND' }), 'How is my savings goal?', now)
     expect(answer).toContain('goal are €1,500.00')
     expect(answer).toContain('gap is €3,500.00 by 31 Dec 2027')
+  })
+  it('does not invent a goal', () => {
+    const none = { ...state(), goal: { ...state().goal, targetMinor: 0 } }
+    expect(answerQuestion(none, 'How is my savings goal?', now)).toContain('No savings goal is set')
+  })
+  it('keeps amounts hidden in answers', () => {
+    expect(answerQuestion(state({ hideAmounts: true }), 'Explain my net worth', now)).not.toContain('€')
   })
   it('spreads recurring payments over their interval', () => {
     expect(answerQuestion(state(), 'recurring expenses', now)).toContain('€10.00 per month')

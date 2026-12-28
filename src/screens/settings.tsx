@@ -1,11 +1,21 @@
 import { use, useState } from 'react'
-import { CloudOff, Download, LockKeyhole, PlugZap, ShieldCheck, Trash2, UserRound } from 'lucide-react'
+import {
+  ArrowRight,
+  CloudOff,
+  Download,
+  LockKeyhole,
+  PlugZap,
+  ShieldCheck,
+  Trash2,
+  UserRound,
+} from 'lucide-react'
 import { fromMinor, toMinor, validDate, type Currency, type WealthState } from '../domain'
 import type { Text } from '../i18n'
 import { I18nContext } from '../i18n-context'
-import { Button } from '../ui/controls'
+import type { Page } from '../navigation'
+import { Button, Switch } from '../ui/controls'
 import { Card, CardHead } from '../ui/display'
-import { CurrencyField, FieldGrid, MoneyField, SelectField, TextField } from '../ui/fields'
+import { AmountField, CurrencyField, FieldGrid, SelectField, TextField } from '../ui/fields'
 import { FileButton } from '../ui/file-button'
 
 export type BackupActions = {
@@ -22,16 +32,18 @@ type SectionProps = { state: WealthState; onUpdate: (patch: Partial<WealthState>
 export function SettingsScreen({
   state,
   onUpdate,
-  onOpenAccount,
+  onNavigate,
   backup,
   onReset,
-}: SectionProps & { onOpenAccount: () => void; backup: BackupActions; onReset: () => void }) {
+}: SectionProps & { onNavigate: (page: Page) => void; backup: BackupActions; onReset: () => void }) {
   const { tr } = use(I18nContext)
   return (
     <div className="screen screen-narrow">
-      <PreferencesCard state={state} onUpdate={onUpdate} onOpenAccount={onOpenAccount} />
+      <PlanCard state={state} onUpdate={onUpdate} onNavigate={onNavigate} />
       <GoalCard state={state} onUpdate={onUpdate} />
-      <BackupCard {...backup} />
+      <BackupCard {...backup} lastOn={state.backup.lastOn} />
+      <PreferencesCard state={state} onUpdate={onUpdate} onNavigate={onNavigate} />
+      <ModulesCard state={state} onUpdate={onUpdate} onNavigate={onNavigate} />
       <PrivacyCard />
       <Card>
         <CardHead title={tr('Danger zone')} description={tr('This action cannot be undone')}>
@@ -44,7 +56,71 @@ export function SettingsScreen({
   )
 }
 
-function PreferencesCard({ state, onUpdate, onOpenAccount }: SectionProps & { onOpenAccount: () => void }) {
+function PlanCard({ state, onUpdate, onNavigate }: SectionProps & { onNavigate: (page: Page) => void }) {
+  const { tr } = use(I18nContext)
+  const { plan } = state
+  const change = (patch: Partial<WealthState['plan']>) => onUpdate({ plan: { ...plan, ...patch } })
+  const changeCurrency = (currency: Currency) =>
+    change({
+      currency,
+      incomeMinor: toMinor(fromMinor(plan.incomeMinor, plan.currency), currency),
+      savingMinor: toMinor(fromMinor(plan.savingMinor, plan.currency), currency),
+    })
+  if (!plan.startedOn || !plan.incomeMinor)
+    return (
+      <Card>
+        <CardHead
+          title={tr('Your weekly amount')}
+          description={tr('Three questions are enough to know. Your existing records stay as they are.')}
+        >
+          <Button variant="primary" onClick={() => onNavigate('start')}>
+            {tr('Answer the three questions')}
+          </Button>
+        </CardHead>
+      </Card>
+    )
+  return (
+    <Card>
+      <CardHead
+        title={tr('Your weekly amount')}
+        description={tr(
+          'Income, minus your recurring payments and what you put aside, spread over the days of the month.',
+        )}
+      >
+        <Button variant="ghost" onClick={() => onNavigate('recurring')}>
+          {tr('Recurring payments')} <ArrowRight size={16} className="flip-rtl" />
+        </Button>
+      </CardHead>
+      <FieldGrid key={plan.currency}>
+        <AmountField
+          label={tr('Net income per month')}
+          currency={plan.currency}
+          minor={plan.incomeMinor}
+          onChange={incomeMinor => incomeMinor > 0 && change({ incomeMinor })}
+        />
+        <AmountField
+          label={tr('Put aside per month')}
+          currency={plan.currency}
+          minor={plan.savingMinor}
+          onChange={savingMinor => change({ savingMinor })}
+        />
+        <CurrencyField
+          label={tr('Currency of the weekly amount (amounts are not converted)')}
+          hint={tr('Only spending and recurring payments in this currency count.')}
+          value={plan.currency}
+          locale={state.preferences.locale}
+          onChange={changeCurrency}
+        />
+      </FieldGrid>
+    </Card>
+  )
+}
+
+function PreferencesCard({
+  state,
+  onUpdate,
+  onNavigate,
+}: SectionProps & { onNavigate: (page: Page) => void }) {
   const { tr } = use(I18nContext)
   const { preferences } = state
   const change = (patch: Partial<WealthState['preferences']>) =>
@@ -55,7 +131,7 @@ function PreferencesCard({ state, onUpdate, onOpenAccount }: SectionProps & { on
         title={tr('Preferences')}
         description={tr('Name, currency, language and timezone are in My account.')}
       >
-        <Button onClick={onOpenAccount}>
+        <Button onClick={() => onNavigate('account')}>
           <UserRound size={18} /> {tr('My account')}
         </Button>
       </CardHead>
@@ -71,6 +147,35 @@ function PreferencesCard({ state, onUpdate, onOpenAccount }: SectionProps & { on
           onChange={theme => change({ theme })}
         />
       </FieldGrid>
+      <Switch
+        label={tr('Hide amounts on every screen')}
+        checked={preferences.hideAmounts}
+        onChange={event => change({ hideAmounts: event.target.checked })}
+      />
+    </Card>
+  )
+}
+
+function ModulesCard({ state, onUpdate, onNavigate }: SectionProps & { onNavigate: (page: Page) => void }) {
+  const { tr } = use(I18nContext)
+  const { preferences } = state
+  return (
+    <Card>
+      <CardHead
+        title={tr('Trading lab')}
+        description={tr('A space of its own. Its results never touch your budget or your wealth.')}
+      >
+        {preferences.tradingLab && (
+          <Button onClick={() => onNavigate('trading')}>
+            {tr('Open the lab')} <ArrowRight size={16} className="flip-rtl" />
+          </Button>
+        )}
+      </CardHead>
+      <Switch
+        label={tr('Show the trading lab')}
+        checked={preferences.tradingLab}
+        onChange={event => onUpdate({ preferences: { ...preferences, tradingLab: event.target.checked } })}
+      />
     </Card>
   )
 }
@@ -79,7 +184,6 @@ function GoalCard({ state, onUpdate }: SectionProps) {
   const { tr } = use(I18nContext)
   const { goal } = state
   const change = (patch: Partial<WealthState['goal']>) => onUpdate({ goal: { ...goal, ...patch } })
-  const amount = (text: string) => Math.max(0, toMinor(Number(text) || 0, goal.currency))
   const changeCurrency = (currency: Currency) =>
     change({
       currency,
@@ -88,26 +192,37 @@ function GoalCard({ state, onUpdate }: SectionProps) {
     })
   return (
     <Card>
-      <CardHead title={tr('Savings objective')} description={tr('Planning target, not a forecast')} />
-      <FieldGrid>
+      <CardHead
+        title={tr('Savings goal')}
+        description={tr('A target you choose, not a forecast. Leave the amount empty for no goal.')}
+      />
+      <FieldGrid key={goal.currency}>
+        <TextField
+          label={tr('What for (optional)')}
+          placeholder={tr('A trip, a deposit, a reserve…')}
+          maxLength={60}
+          value={goal.name}
+          onChange={name => change({ name })}
+        />
+        <AmountField
+          label={tr('Target amount')}
+          currency={goal.currency}
+          minor={goal.targetMinor}
+          onChange={targetMinor => change({ targetMinor })}
+        />
+        <AmountField
+          label={tr('Already put aside elsewhere')}
+          hint={tr('Do not repeat accounts that already count toward the goal.')}
+          currency={goal.currency}
+          minor={goal.startingMinor}
+          onChange={startingMinor => change({ startingMinor })}
+        />
+        <DeadlineField value={goal.deadline} onChange={deadline => change({ deadline })} />
         <CurrencyField
           label={tr('Goal currency (amounts are not converted)')}
           value={goal.currency}
           locale={state.preferences.locale}
           onChange={changeCurrency}
-        />
-        <DeadlineField value={goal.deadline} onChange={deadline => change({ deadline })} />
-        <MoneyField
-          label={tr('Target amount')}
-          currency={goal.currency}
-          value={fromMinor(goal.targetMinor, goal.currency)}
-          onChange={text => change({ targetMinor: amount(text) })}
-        />
-        <MoneyField
-          label={tr('Starting liquid savings')}
-          currency={goal.currency}
-          value={fromMinor(goal.startingMinor, goal.currency)}
-          onChange={text => change({ startingMinor: amount(text) })}
         />
       </FieldGrid>
     </Card>
@@ -140,11 +255,19 @@ function BackupCard({
   onExportEncrypted,
   onImportEncrypted,
   onDownloadRecovery,
-}: BackupActions) {
-  const { tr } = use(I18nContext)
+  lastOn,
+}: BackupActions & { lastOn: string }) {
+  const { tr, date } = use(I18nContext)
   return (
     <Card>
-      <CardHead title={tr('Backup & portability')} description={tr('Stored in this browser profile')} />
+      <CardHead
+        title={tr('Backup & portability')}
+        description={
+          lastOn
+            ? tr('Last copy on {date}.', { date: date(lastOn) })
+            : tr('No copy yet. Your browser is the only place that holds your data.')
+        }
+      />
       <div className="stack">
         <div className="actions">
           <Button variant="primary" onClick={onExport}>

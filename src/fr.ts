@@ -1,85 +1,49 @@
 /** French text, keyed by the English source text. Keep every {placeholder} from the key. */
 export const FR = {
   // Navigation and shell
-  Workspace: 'Espace de travail',
   Wealth: 'Patrimoine',
-  Intelligence: 'Analyse',
   System: 'Système',
-  Overview: 'Vue d’ensemble',
-  'Financial insights': 'Analyses financières',
-  'Cash flow': 'Flux de trésorerie',
-  Budgets: 'Budgets',
   'Recurring payments': 'Paiements récurrents',
-  'Assets & liabilities': 'Actifs et passifs',
   'Trading lab': 'Labo de trading',
   'Market journal': 'Journal de marché',
-  'Settings & data': 'Paramètres et données',
-  'Private workspace': 'Espace privé',
-  LAB: 'LABO',
   'Main navigation': 'Navigation principale',
   Shortcuts: 'Raccourcis',
   'Skip to content': 'Aller au contenu',
   Home: 'Accueil',
-  Cash: 'Trésorerie',
-  Menu: 'Menu',
   Close: 'Fermer',
   Delete: 'Supprimer',
-  'Delete {name}': 'Supprimer {name}',
   'Replace all data': 'Remplacer toutes les données',
   'Replace data?': 'Remplacer les données ?',
-  'Import records?': 'Importer les enregistrements ?',
-  Import: 'Importer',
   'Delete everything?': 'Tout supprimer ?',
   'Delete everything': 'Tout supprimer',
   'Check the required fields, amounts and dates.':
-    'Vérifiez les champs obligatoires, les montants et les dates.',
+    'Vérifie les champs obligatoires, les montants et les dates.',
   'No matching transactions': 'Aucune transaction correspondante',
-  'Try another word, or clear the search.': 'Essayez un autre mot ou effacez la recherche.',
+  'Try another word, or clear the search.': 'Essaie un autre mot ou efface la recherche.',
   'Show {count} more': 'Afficher {count} de plus',
   'Clear search': 'Effacer la recherche',
   'No transactions this month': 'Aucune transaction ce mois-ci',
-  'Add one, or import a CSV file with date, kind, amount and description columns.':
-    'Ajoutez-en une ou importez un fichier CSV avec les colonnes date, kind, amount et description.',
   'Missing symbol on CSV row {row}': 'Symbole manquant à la ligne {row} du CSV',
   'That value cannot be saved. Check the amounts and dates.':
-    'Cette valeur ne peut pas être enregistrée. Vérifiez les montants et les dates.',
-  'Enter a valid date.': 'Saisissez une date valide.',
-  'Switch to light theme': 'Passer au thème clair',
-  'Switch to dark theme': 'Passer au thème sombre',
+    'Cette valeur ne peut pas être enregistrée. Vérifie les montants et les dates.',
+  'Enter a valid date.': 'Saisis une date valide.',
   'Previous month': 'Mois précédent',
   'Next month': 'Mois suivant',
-  'Local-first storage': 'Stockage local',
-  'No bank or broker connection': 'Aucune connexion bancaire ou courtier',
-  'A clear view of your money, assets and financial activity.':
-    'Une vue claire de votre argent, de vos actifs et de votre activité financière.',
-  'Measure system performance. Keep research separate from real capital.':
-    'Mesurez la performance de vos systèmes. Séparez la recherche du capital réel.',
-  'Record hypotheses and evidence, not signals.': 'Notez des hypothèses et des preuves, pas des signaux.',
-  'Manage your financial data with transparent records.':
-    'Gérez vos données financières avec des enregistrements transparents.',
-  'Export backup': 'Exporter une sauvegarde',
-  'WEALTH OS · LOCAL-FIRST FINANCIAL WORKSPACE': 'WEALTH OS · ESPACE FINANCIER LOCAL',
-  'Educational analytics · Not investment advice':
-    'Analyses à but éducatif · Ne constitue pas un conseil en investissement',
   'Nothing here yet': 'Rien pour le moment',
-  'Add your first record to get started.': 'Ajoutez un premier enregistrement pour commencer.',
 
   'My account': 'Mon compte',
-  'These details identify your local Wealth OS workspace. No online account is created.':
-    'Ces informations identifient votre espace Wealth OS local. Aucun compte en ligne n’est créé.',
   // Notices and confirmations
   'Storage unavailable or full. Export a backup immediately.':
-    'Stockage indisponible ou plein. Exportez une sauvegarde immédiatement.',
+    'Stockage indisponible ou plein. Exporte une sauvegarde immédiatement.',
   'Record saved.': 'Enregistrement ajouté.',
-  'Delete this record?': 'Supprimer cet enregistrement ?',
   'Replace all current Wealth OS records with this backup? Export first if needed.':
-    'Remplacer toutes les données Wealth OS actuelles par cette sauvegarde ? Exportez-les d’abord si nécessaire.',
+    'Remplacer toutes les données Wealth OS actuelles par cette sauvegarde ? Exporte-les d’abord si nécessaire.',
   'Backup imported.': 'Sauvegarde importée.',
   'Import failed.': 'Échec de l’import.',
   'Import Reserve data and replace the current Wealth OS dataset? Export your current data first.':
-    'Importer les données Reserve et remplacer les données Wealth OS actuelles ? Exportez d’abord vos données actuelles.',
+    'Importer les données Reserve et remplacer les données Wealth OS actuelles ? Exporte d’abord tes données actuelles.',
   'Reserve backup imported. Review the imported records and totals.':
-    'Sauvegarde Reserve importée. Vérifiez les enregistrements et les totaux importés.',
+    'Sauvegarde Reserve importée. Vérifie les enregistrements et les totaux importés.',
   'Reserve import failed.': 'Échec de l’import Reserve.',
   'CSV exceeds 10 MB': 'Le fichier CSV dépasse 10 Mo',
   'Required headers: date,kind,amount,description. Optional: category,account,currency.':
@@ -95,25 +59,21 @@ export const FR = {
     'Montant inférieur à la plus petite unité {currency} à la ligne CSV {row}',
   'No new transactions to import (all rows were duplicates).':
     'Aucune nouvelle transaction à importer (toutes les lignes sont des doublons).',
-  'Import {count} new transactions? Duplicate rows were skipped.':
-    'Importer {count} nouvelle(s) transaction(s) ? Les doublons ont été ignorés.',
-  '{count} transactions imported.': '{count} transaction(s) importée(s).',
+  '{count} {count:transaction|transactions} imported.':
+    '{count} {count:transaction importée|transactions importées}.',
   'Transaction CSV import failed.': 'Échec de l’import CSV des transactions.',
   'No trade rows found.': 'Aucune ligne de trade trouvée.',
   'No new trades to import (all rows were duplicates).':
     'Aucun nouveau trade à importer (toutes les lignes sont des doublons).',
-  'Import {count} new trades? Duplicate rows were skipped.':
-    'Importer {count} nouveau(x) trade(s) ? Les doublons ont été ignorés.',
-  '{count} trades imported.': '{count} trade(s) importé(s).',
+  '{count} {count:trade|trades} imported.': '{count} {count:trade importé|trades importés}.',
   'CSV import failed.': 'Échec de l’import CSV.',
-  'Net worth snapshot saved for {date}.': 'Relevé du patrimoine net enregistré pour le {date}.',
   'Encrypted backup downloaded. Keep the password safe; it cannot be recovered.':
-    'Sauvegarde chiffrée téléchargée. Conservez bien le mot de passe : il est impossible de le récupérer.',
+    'Sauvegarde chiffrée téléchargée. Conserve bien le mot de passe : il est impossible de le récupérer.',
   'Replace the current Wealth OS dataset with this encrypted backup? Export your current data first.':
-    'Remplacer les données Wealth OS actuelles par cette sauvegarde chiffrée ? Exportez d’abord vos données actuelles.',
+    'Remplacer les données Wealth OS actuelles par cette sauvegarde chiffrée ? Exporte d’abord tes données actuelles.',
   'Encrypted backup imported.': 'Sauvegarde chiffrée importée.',
   'Permanently delete all local Wealth OS data? Export a backup first.':
-    'Supprimer définitivement toutes les données locales de Wealth OS ? Exportez d’abord une sauvegarde.',
+    'Supprimer définitivement toutes les données locales de Wealth OS ? Exporte d’abord une sauvegarde.',
 
   // Import and backup errors
   'The file is not valid JSON.': 'Le fichier n’est pas un JSON valide.',
@@ -129,7 +89,7 @@ export const FR = {
   'Unclosed quoted CSV field': 'Champ CSV entre guillemets non fermé',
   'No preserved recovery snapshot is available': 'Aucune donnée de récupération n’est disponible',
   'Use a backup password with at least 12 characters':
-    'Utilisez un mot de passe de sauvegarde d’au moins 12 caractères',
+    'Utilise un mot de passe de sauvegarde d’au moins 12 caractères',
   'Secure Web Crypto is unavailable in this browser context':
     'Le chiffrement Web Crypto n’est pas disponible dans ce navigateur',
   'Encrypted backup exceeds the 10 MB safety limit': 'La sauvegarde chiffrée dépasse la limite de 10 Mo',
@@ -141,57 +101,28 @@ export const FR = {
     'Mot de passe incorrect ou sauvegarde chiffrée endommagée',
 
   // Overview
-  'Based only on records you enter.': 'Basé uniquement sur les données que vous saisissez.',
   'Net worth': 'Patrimoine net',
-  'Goal progress': 'Progression de l’objectif',
-  'Asset valuations need attention.': 'Des évaluations d’actifs sont à vérifier.',
-  '{count} valuation(s) are older than 30 days.': '{count} évaluation(s) datent de plus de 30 jours.',
-  '{count} valuation date(s) are in the future.': '{count} date(s) d’évaluation sont dans le futur.',
-  'Review assets': 'Vérifier les actifs',
-  'Net worth history': 'Historique du patrimoine net',
-  'Manual snapshots · {currency} only': 'Relevés manuels · {currency} uniquement',
-  'Capture today': 'Enregistrer aujourd’hui',
-  'Net worth history in {currency}, {count} captured snapshots':
-    'Historique du patrimoine net en {currency}, {count} relevé(s)',
+  '{count} {count:valuation is|valuations are} older than 30 days.':
+    '{count} {count:évaluation date|évaluations datent} de plus de 30 jours.',
+  '{count} {count:valuation date is|valuation dates are} in the future.':
+    '{count} {count:date d’évaluation est|dates d’évaluation sont} dans le futur.',
+  'Net worth history in {currency}, {count} {count:amount|amounts} kept':
+    'Historique du patrimoine net en {currency}, {count} {count:montant gardé|montants gardés}',
   'Assets {assets} · Liabilities {liabilities}': 'Actifs {assets} · Passifs {liabilities}',
-  'No historical snapshots yet': 'Aucun relevé pour le moment',
-  'Capture a snapshot after reviewing your asset and liability valuations. Past values are never reconstructed.':
-    'Enregistrez un relevé après avoir vérifié la valeur de vos actifs et passifs. Les valeurs passées ne sont jamais reconstituées.',
-  "Snapshots are point-in-time records of entered values. Capturing again on the same date replaces that date's snapshot.":
-    'Les relevés enregistrent les valeurs saisies à un instant donné. Un nouveau relevé à la même date remplace le précédent.',
-  '2027 savings objective': 'Objectif d’épargne 2027',
-  'Liquid savings only · no speculative returns': 'Épargne liquide uniquement · sans gains spéculatifs',
-  'Still to save': 'Reste à épargner',
-  'Monthly pace needed': 'Effort mensuel requis',
   Deadline: 'Échéance',
-  'Trading gains and unrealized market returns are excluded.':
-    'Les gains de trading et les plus-values latentes sont exclus.',
   'Monthly cash flow': 'Flux de trésorerie du mois',
-  'Income less expenses': 'Revenus moins dépenses',
   Income: 'Revenus',
   Expenses: 'Dépenses',
-  'View transactions': 'Voir les transactions',
   'Recent activity': 'Activité récente',
   'No activity recorded': 'Aucune activité enregistrée',
-  'Add your first income or expense in Cash flow.':
-    'Ajoutez un premier revenu ou une première dépense dans Flux de trésorerie.',
-  'Wealth allocation': 'Répartition du patrimoine',
-  'Manually recorded asset values': 'Valeurs d’actifs saisies manuellement',
-  'No assets tracked': 'Aucun actif suivi',
-  'Add cash, savings or investment holdings.': 'Ajoutez des liquidités, de l’épargne ou des placements.',
-  'Open wealth': 'Ouvrir le patrimoine',
-  'Trading performance': 'Performance de trading',
-  '{count} trades · net {amount}': '{count} trade(s) · net {amount}',
-  'Privacy by design': 'Confidentialité intégrée',
-  'Your records remain in this browser profile.': 'Vos données restent dans ce profil de navigateur.',
 
   // Cash flow
   'Import CSV': 'Importer un CSV',
   'Add transaction': 'Ajouter une transaction',
   'Net cash flow': 'Flux net',
   Transactions: 'Transactions',
-  '{count} records': '{count} enregistrement(s)',
-  'Search description, category…': 'Rechercher une description, une catégorie…',
+  '{count} {count:record|records}': '{count} {count:ligne|lignes}',
+  'Search…': 'Rechercher…',
   Date: 'Date',
   Description: 'Description',
   Category: 'Catégorie',
@@ -202,35 +133,23 @@ export const FR = {
     'Les virements sont exclus des totaux de revenus et de dépenses pour éviter un double comptage.',
 
   // Budgets
-  'Monthly spending limits': 'Limites de dépenses mensuelles',
-  'Compare actual expenses with category budgets.':
-    'Comparez les dépenses réelles aux budgets par catégorie.',
-  'Create budget': 'Créer un budget',
   'of {amount}': 'sur {amount}',
   '{percent} used': '{percent} utilisés',
   '{amount} over': '{amount} de dépassement',
   '{amount} remaining': '{amount} restants',
   'No budgets yet': 'Aucun budget pour le moment',
-  'Create a monthly category limit to monitor spending.':
-    'Créez une limite mensuelle par catégorie pour suivre vos dépenses.',
-  'Create first budget': 'Créer un premier budget',
 
   // Assets and liabilities
   Assets: 'Actifs',
-  Liabilities: 'Passifs',
-  'Manual valuations · no live price feed': 'Évaluations manuelles · aucun cours en direct',
   'Add asset': 'Ajouter un actif',
-  Asset: 'Actif',
   Class: 'Classe',
   Quantity: 'Quantité',
   'Cost basis': 'Prix de revient',
-  'Market value': 'Valeur de marché',
   'Unrealized P/L': 'Plus-value latente',
   Valuation: 'Évaluation',
   'Goal eligible': 'Compte pour l’objectif',
   Yes: 'Oui',
   No: 'Non',
-  'Outstanding balances, not monthly payments': 'Soldes restants dus, pas les mensualités',
   'Add liability': 'Ajouter un passif',
   Liability: 'Passif',
   Balance: 'Solde',
@@ -263,6 +182,9 @@ export const FR = {
   Strategy: 'Stratégie',
   Trades: 'Trades',
   'Net P/L': 'Résultat net',
+  'Results shown': 'Résultats affichés',
+  'Real, paper and backtest results are never added together.':
+    'Les résultats réels, simulés et de backtest ne sont jamais additionnés.',
   'Trade journal': 'Journal des trades',
   'Backtest, paper and live results are labelled separately.':
     'Les résultats de backtest, de simulation et réels sont identifiés séparément.',
@@ -273,7 +195,7 @@ export const FR = {
   'Past performance does not predict future results. Backtests can be overfit. Do not use win rate or profit factor alone as proof of a durable edge.':
     'Les performances passées ne préjugent pas des résultats futurs. Un backtest peut être surajusté. Le taux de réussite ou le facteur de profit seuls ne prouvent pas un avantage durable.',
   'No trade history': 'Aucun historique de trades',
-  'Import a CSV or add a closed trade.': 'Importez un CSV ou ajoutez un trade clôturé.',
+  'Import a CSV or add a closed trade.': 'Importe un CSV ou ajoute un trade clôturé.',
   'Cumulative profit and loss': 'Gains et pertes cumulés',
 
   // Position sizing
@@ -284,26 +206,26 @@ export const FR = {
   'Stop distance (price units)': 'Distance du stop (unités de prix)',
   'e.g. 0.0020': 'ex. 0,0020',
   'Value per 1 price unit / 1 position unit': 'Valeur pour 1 unité de prix / 1 unité de position',
-  'Enter contract-specific value': 'Saisissez la valeur propre au contrat',
+  'Enter contract-specific value': 'Saisis la valeur propre au contrat',
   'Planned loss at stop': 'Perte prévue au stop',
   'Loss per position unit': 'Perte par unité de position',
   'Estimated position size': 'Taille de position estimée',
   '{size} units': '{size} unités',
   'Enter positive values for all fields. The calculator does not fetch contract specifications or pip values.':
-    'Saisissez des valeurs positives dans tous les champs. Le calculateur ne récupère ni les spécifications des contrats ni la valeur des pips.',
+    'Saisis des valeurs positives dans tous les champs. Le calculateur ne récupère ni les spécifications des contrats ni la valeur des pips.',
   'Estimates exclude spread, commissions, slippage, gaps and execution differences. Actual losses can exceed the planned amount. Verify contract specifications with your broker.':
-    'Les estimations excluent le spread, les commissions, le slippage, les gaps et les écarts d’exécution. Les pertes réelles peuvent dépasser le montant prévu. Vérifiez les spécifications du contrat auprès de votre courtier.',
+    'Les estimations excluent le spread, les commissions, le slippage, les gaps et les écarts d’exécution. Les pertes réelles peuvent dépasser le montant prévu. Vérifie les spécifications du contrat auprès de ton courtier.',
 
   // Market journal
   'Market hypotheses': 'Hypothèses de marché',
   'No live prices, news feed, calendar or signals are connected.':
     'Aucun cours en direct, flux d’actualités, calendrier ou signal n’est connecté.',
   'New note': 'Nouvelle note',
-  'Your market journal is empty': 'Votre journal de marché est vide',
+  'Your market journal is empty': 'Ton journal de marché est vide',
   'Record a hypothesis, evidence, source and invalidation condition.':
-    'Notez une hypothèse, des preuves, une source et une condition d’invalidation.',
+    'Note une hypothèse, des preuves, une source et une condition d’invalidation.',
   'Record provider, timestamp and timezone in each note. This journal does not imply live market data.':
-    'Indiquez le fournisseur, l’horodatage et le fuseau horaire dans chaque note. Ce journal ne contient pas de données de marché en direct.',
+    'Indique le fournisseur, l’horodatage et le fuseau horaire dans chaque note. Ce journal ne contient pas de données de marché en direct.',
 
   // Settings
   Preferences: 'Préférences',
@@ -315,13 +237,9 @@ export const FR = {
   Appearance: 'Apparence',
   Light: 'Clair',
   Dark: 'Sombre',
-  'Savings objective': 'Objectif d’épargne',
-  'Planning target, not a forecast': 'Cible de planification, pas une prévision',
   'Goal currency (amounts are not converted)': 'Devise de l’objectif (montants non convertis)',
   'Target amount': 'Montant cible',
-  'Starting liquid savings': 'Épargne liquide de départ',
   'Backup & portability': 'Sauvegarde et portabilité',
-  'Stored in this browser profile': 'Stocké dans ce profil de navigateur',
   'Export JSON backup': 'Exporter une sauvegarde JSON',
   'Import Wealth OS backup': 'Importer une sauvegarde Wealth OS',
   'Import Reserve backup': 'Importer une sauvegarde Reserve',
@@ -329,14 +247,14 @@ export const FR = {
   'Import encrypted backup': 'Importer une sauvegarde chiffrée',
   'Download preserved recovery data': 'Télécharger les données de récupération conservées',
   'Backups contain sensitive data. Store them encrypted. Import replaces the current dataset after confirmation.':
-    'Les sauvegardes contiennent des données sensibles. Conservez-les chiffrées. L’import remplace les données actuelles après confirmation.',
+    'Les sauvegardes contiennent des données sensibles. Conserve-les chiffrées. L’import remplace les données actuelles après confirmation.',
   'Privacy & security': 'Confidentialité et sécurité',
   'Local-first by design': 'Local par conception',
   'No bank credentials': 'Aucun identifiant bancaire',
   'No online banking passwords are requested.': 'Aucun mot de passe bancaire n’est demandé.',
   'No broker connection': 'Aucune connexion à un courtier',
   'No broker APIs or live orders.': 'Aucune API de courtier ni ordre réel.',
-  'Back up regularly': 'Sauvegardez régulièrement',
+  'Back up regularly': 'Sauvegarde régulièrement',
   'Browser storage can be cleared.': 'Le stockage du navigateur peut être effacé.',
   'No remote sync': 'Aucune synchronisation distante',
   'Records stay in this browser.': 'Les données restent dans ce navigateur.',
@@ -344,36 +262,37 @@ export const FR = {
   'This action cannot be undone': 'Cette action est irréversible',
   'Delete all local data': 'Supprimer toutes les données locales',
 
-  'Your local profile': 'Votre profil local',
+  'Your local profile': 'Ton profil local',
   'Personal workspace · stored on this device': 'Espace personnel · stocké sur cet appareil',
   'Email (optional)': 'E-mail (facultatif)',
   'Country / region': 'Pays / région',
   Timezone: 'Fuseau horaire',
   'Decides which day counts as today.': 'Détermine quel jour est considéré comme aujourd’hui.',
   'Workspace identity': 'Identité de l’espace',
-  'Preferences used across your financial workspace':
-    'Préférences utilisées dans tout votre espace financier',
+  'Preferences used across your financial workspace': 'Préférences utilisées dans tout ton espace financier',
   'This is a local profile, not an authentication system. It does not create a password, remote identity or cloud account.':
     'Ceci est un profil local, pas un système d’authentification. Il ne crée ni mot de passe, ni identité distante, ni compte dans le cloud.',
   // Insights
   'Deterministic financial insights': 'Analyses financières déterministes',
   'Rule-based summaries from your records. No AI provider or external data is connected.':
-    'Résumés de vos données fondés sur des règles. Aucune IA ni donnée externe n’est connectée.',
+    'Résumés de tes données fondés sur des règles. Aucune IA ni donnée externe n’est connectée.',
   'DATA ONLY': 'DONNÉES SEULES',
   'Average monthly expenses': 'Dépenses mensuelles moyennes',
   'Recurring monthly run-rate': 'Charge récurrente mensuelle',
   'Average savings rate': 'Taux d’épargne moyen',
+  'Averages cover {count} {count:month|months} with records. Empty months are left out.':
+    'Moyennes calculées sur {count} mois avec des données. Les mois vides ne comptent pas.',
   'Six-month cash flow': 'Flux de trésorerie sur six mois',
   'Recorded income and expenses only': 'Revenus et dépenses enregistrés uniquement',
   '{amount} net': '{amount} net',
   'No financial history': 'Aucun historique financier',
   'Add transactions to generate cash-flow insights.':
-    'Ajoutez des transactions pour générer des analyses de trésorerie.',
+    'Ajoute des transactions pour générer des analyses de trésorerie.',
   'Top spending categories': 'Principales catégories de dépenses',
   'Current month · recorded expenses': 'Mois en cours · dépenses enregistrées',
   'No category data': 'Aucune donnée par catégorie',
   'Expense categories will appear when you record transactions.':
-    'Les catégories de dépenses apparaîtront lorsque vous enregistrerez des transactions.',
+    'Les catégories de dépenses apparaîtront lorsque tu enregistreras des transactions.',
   'Observations & actions': 'Observations et actions',
   'Transparent rules, not predictions': 'Des règles transparentes, pas des prédictions',
   'Nothing to flag': 'Rien à signaler',
@@ -382,9 +301,9 @@ export const FR = {
   'Insights are descriptive, not financial advice. Missing transactions, manual valuations and unrecorded accounts can materially change the picture.':
     'Ces analyses sont descriptives et ne constituent pas un conseil financier. Des transactions manquantes, des évaluations manuelles ou des comptes non enregistrés peuvent changer nettement le tableau.',
   'No transactions are recorded yet. Add verified income and expenses before relying on any summary.':
-    'Aucune transaction n’est encore enregistrée. Ajoutez des revenus et des dépenses vérifiés avant de vous fier à un résumé.',
+    'Aucune transaction n’est encore enregistrée. Ajoute des revenus et des dépenses vérifiés avant de te fier à un résumé.',
   'Recorded expenses exceed recorded income for {month}. Review the largest categories and upcoming recurring commitments.':
-    'Les dépenses enregistrées dépassent les revenus enregistrés pour {month}. Vérifiez les catégories les plus importantes et les prochains engagements récurrents.',
+    'Les dépenses enregistrées dépassent les revenus enregistrés pour {month}. Vérifie les catégories les plus importantes et les prochains engagements récurrents.',
   'Expenses are recorded but no income is recorded for {month}. The savings-rate figure is therefore not meaningful.':
     'Des dépenses sont enregistrées mais aucun revenu pour {month}. Le taux d’épargne n’est donc pas significatif.',
   'The largest recorded expense category this month is {category}.':
@@ -392,11 +311,11 @@ export const FR = {
   'Active recurring commitments represent about {amount} per month, based on their configured billing intervals.':
     'Les engagements récurrents actifs représentent environ {amount} par mois, selon leur fréquence de facturation.',
   'The last three months contain no cash-flow activity. The averages may not reflect your current situation.':
-    'Les trois derniers mois ne contiennent aucune activité. Les moyennes peuvent ne pas refléter votre situation actuelle.',
+    'Les trois derniers mois ne contiennent aucune activité. Les moyennes peuvent ne pas refléter ta situation actuelle.',
 
   'Financial intelligence': 'Assistant financier',
   'Private, local analysis · grounded in your recorded data':
-    'Analyse privée et locale · fondée sur vos données enregistrées',
+    'Analyse privée et locale · fondée sur tes données enregistrées',
   'LOCAL ENGINE': 'MOTEUR LOCAL',
   'Savings goal': 'Objectif d’épargne',
   'Recurring costs': 'Coûts récurrents',
@@ -405,20 +324,20 @@ export const FR = {
   'Analyse my monthly expenses': 'Analyse mes dépenses du mois',
   'Summarise my recurring payments': 'Résume mes paiements récurrents',
   'Ask a financial question': 'Poser une question financière',
-  'Ask about your finances…': 'Votre question…',
+  'Ask about your finances…': 'Ta question…',
   Ask: 'Demander',
   'Not investment advice. No predictions, trading signals, external market data or AI-generated recommendations.':
     'Ne constitue pas un conseil en investissement. Aucune prévision, aucun signal de trading, aucune donnée de marché externe ni recommandation générée par une IA.',
   'Your recorded net worth in {currency} is {net} ({assets} in assets and {liabilities} in liabilities). This excludes other currencies and uses your manual valuations.':
-    'Votre patrimoine net enregistré en {currency} est de {net} ({assets} d’actifs et {liabilities} de passifs). Les autres devises sont exclues et les valeurs sont celles que vous avez saisies.',
+    'Ton patrimoine net enregistré en {currency} est de {net} ({assets} d’actifs et {liabilities} de passifs). Les autres devises sont exclues et les valeurs sont celles que tu as saisies.',
   'Your eligible liquid savings recorded for the goal are {saved}. The remaining gap is {remaining} by {date}. Unrealized gains and trading P/L are not counted as eligible liquid savings.':
     'L’épargne liquide enregistrée pour l’objectif est de {saved}. Il reste {remaining} à épargner d’ici le {date}. Les plus-values latentes et les résultats de trading ne comptent pas comme épargne liquide.',
   'Your active recurring commitments cost about {amount} per month. These are planning records and are not automatically posted as expenses.':
-    'Vos engagements récurrents actifs coûtent environ {amount} par mois. Ce sont des prévisions, elles ne sont pas enregistrées automatiquement comme dépenses.',
+    'Tes engagements récurrents actifs coûtent environ {amount} par mois. Ce sont des prévisions, elles ne sont pas enregistrées automatiquement comme dépenses.',
   'For {month}, recorded income is {income}, expenses are {expenses}, and net cash flow is {net}.':
     'Pour {month}, les revenus enregistrés sont de {income}, les dépenses de {expenses} et le flux net de {net}.',
   'I can explain recorded cash flow, spending, recurring commitments, net worth and your savings objective. Try asking about one of these topics.':
-    'Je peux expliquer la trésorerie enregistrée, les dépenses, les engagements récurrents, le patrimoine net et l’objectif d’épargne. Posez une question sur l’un de ces sujets.',
+    'Je peux expliquer la trésorerie enregistrée, les dépenses, les engagements récurrents, le patrimoine net et l’objectif d’épargne. Pose une question sur l’un de ces sujets.',
   // Recurring payments
   Monthly: 'Mensuel',
   'Every 2 months': 'Tous les 2 mois',
@@ -429,8 +348,6 @@ export const FR = {
   'Monthly equivalent': 'Équivalent mensuel',
   'Annual run-rate': 'Charge annuelle',
   'Recurring bills & subscriptions': 'Factures récurrentes et abonnements',
-  'Planned commitments, separate from posted transactions.':
-    'Engagements prévus, distincts des transactions enregistrées.',
   'Add recurring item': 'Ajouter un paiement récurrent',
   Name: 'Nom',
   Frequency: 'Fréquence',
@@ -438,12 +355,8 @@ export const FR = {
   Status: 'Statut',
   Active: 'Actif',
   Paused: 'En pause',
-  Pause: 'Suspendre',
-  'Recurring items are planning records only. They do not automatically create expenses or change cash balances. Update next due dates after each payment.':
-    'Les paiements récurrents servent uniquement à la planification. Ils ne créent pas de dépenses et ne modifient pas les soldes. Mettez à jour la prochaine échéance après chaque paiement.',
 
   // Record forms
-  'Create monthly budget': 'Créer un budget mensuel',
   'Record closed trade': 'Enregistrer un trade clôturé',
   'New market hypothesis': 'Nouvelle hypothèse de marché',
   'Add recurring payment': 'Ajouter un paiement récurrent',
@@ -453,13 +366,9 @@ export const FR = {
   'Asset class': 'Classe d’actif',
   'Current value': 'Valeur actuelle',
   'Valuation date': 'Date d’évaluation',
-  'Include as liquid goal savings (cash / eligible savings only)':
-    'Inclure dans l’épargne liquide de l’objectif (liquidités / épargne éligible uniquement)',
   'Liability name': 'Nom du passif',
   'Outstanding balance': 'Solde restant dû',
   'Updated date': 'Date de mise à jour',
-  Month: 'Mois',
-  Limit: 'Limite',
   Buy: 'Achat',
   Sell: 'Vente',
   'Gross P/L': 'Résultat brut',
@@ -471,7 +380,6 @@ export const FR = {
   'Rent, internet, cloud hosting…': 'Loyer, internet, hébergement cloud…',
   'Amount per occurrence': 'Montant par échéance',
   'Billing frequency': 'Fréquence de facturation',
-  'Next due date': 'Date de prochaine échéance',
   Instrument: 'Instrument',
   Bias: 'Biais',
   Neutral: 'Neutre',
@@ -480,15 +388,15 @@ export const FR = {
   'Time horizon': 'Horizon de temps',
   'Thesis, evidence and source': 'Thèse, preuves et source',
   'What supports it? What invalidates it? Record source and timestamp.':
-    'Qu’est-ce qui l’appuie ? Qu’est-ce qui l’invalide ? Notez la source et l’horodatage.',
+    'Qu’est-ce qui l’appuie ? Qu’est-ce qui l’invalide ? Note la source et l’horodatage.',
   Cancel: 'Annuler',
   'Save record': 'Enregistrer',
 
   // Encrypted backup form
   'Use at least 12 characters for the backup password.':
-    'Utilisez au moins 12 caractères pour le mot de passe de sauvegarde.',
+    'Utilise au moins 12 caractères pour le mot de passe de sauvegarde.',
   'The password confirmation does not match.': 'La confirmation du mot de passe ne correspond pas.',
-  'Choose an encrypted backup file.': 'Choisissez un fichier de sauvegarde chiffrée.',
+  'Choose an encrypted backup file.': 'Choisis un fichier de sauvegarde chiffrée.',
   'Encrypted backup operation failed.': 'Échec de l’opération de sauvegarde chiffrée.',
   'Create encrypted backup': 'Créer une sauvegarde chiffrée',
   'Restore encrypted backup': 'Restaurer une sauvegarde chiffrée',
@@ -496,10 +404,298 @@ export const FR = {
   'Backup password': 'Mot de passe de sauvegarde',
   'Confirm password': 'Confirmer le mot de passe',
   'AES-256-GCM encryption with PBKDF2 key derivation. The password is never stored. If you lose it, this backup cannot be decrypted.':
-    'Chiffrement AES-256-GCM avec dérivation de clé PBKDF2. Le mot de passe n’est jamais stocké. Si vous le perdez, cette sauvegarde ne pourra pas être déchiffrée.',
+    'Chiffrement AES-256-GCM avec dérivation de clé PBKDF2. Le mot de passe n’est jamais stocké. Si tu le perds, cette sauvegarde ne pourra pas être déchiffrée.',
   'Working…': 'En cours…',
   'Encrypt & export': 'Chiffrer et exporter',
   'Decrypt & restore': 'Déchiffrer et restaurer',
+
+  // Everyday screens
+  Today: 'Aujourd’hui',
+  Spending: 'Dépenses',
+  Settings: 'Réglages',
+  Limits: 'Repères',
+  Recurring: 'Récurrent',
+  Analysis: 'Analyse',
+  Results: 'Résultats',
+  'Weekly check': 'Point de la semaine',
+  'Your data, your rules': 'Tes données, tes règles',
+  Edit: 'Modifier',
+  'Edit {name}': 'Modifier {name}',
+  Add: 'Ajouter',
+  Undo: 'Annuler',
+  Back: 'Retour',
+  Later: 'Plus tard',
+  Continue: 'Continuer',
+  Finish: 'Terminer',
+  Start: 'Commencer',
+  'See all': 'Tout voir',
+  From: 'À partir de',
+  'Not now': 'Pas maintenant',
+  'Kept on this device. No bank connection.': 'Gardé sur cet appareil. Aucun lien avec ta banque.',
+  'Hide amounts': 'Masquer les montants',
+  'Show amounts': 'Montrer les montants',
+  'This is an example with invented figures. Nothing you do here is saved.':
+    'Ceci est un exemple avec des chiffres inventés. Rien de ce que tu fais ici n’est enregistré.',
+  'Use my own figures': 'Mettre mes chiffres',
+  'Left to spend this week': 'Il te reste cette semaine',
+  'This week you are over by': 'Cette semaine, tu dépasses de',
+  '{spent} spent of {allowance} this week': '{spent} dépensés sur {allowance} cette semaine',
+  'Until Sunday. What you do not spend carries over to the coming weeks.':
+    'Jusqu’à dimanche. Ce que tu ne dépenses pas passe aux semaines suivantes.',
+  'Until Sunday. What you do not spend carries over, then goes to {goal} at the end of the month.':
+    'Jusqu’à dimanche. Ce que tu ne dépenses pas passe aux semaines suivantes, puis va vers {goal} à la fin du mois.',
+  'The coming weeks adjust by themselves. No need to catch up in one go.':
+    'Les semaines suivantes s’ajustent toutes seules. Pas besoin de tout rattraper d’un coup.',
+  'Your bills and savings are higher than your income. Lower one of them in Settings.':
+    'Tes prélèvements et ton épargne dépassent ton revenu. Baisse l’un des deux dans les Réglages.',
+  'Spending by day this month': 'Dépenses jour par jour ce mois-ci',
+  '{amount} spent': '{amount} dépensés',
+  '{count} expenses': '{count} dépenses',
+  '{day}: {detail}': '{day} : {detail}',
+  '{name} due': '{name} à payer',
+  'nothing recorded': 'rien de noté',
+  'Note an expense': 'Note une dépense',
+  'Coffee 3.20': 'Café 3,20',
+  'Write a name and a price, such as Coffee 3.20.': 'Écris un nom et un prix, par exemple Café 3,20.',
+  'Write the name and the price. The category is found for you.':
+    'Écris le nom et le prix. La catégorie se devine.',
+  '{name}, {amount}, noted in {category}.': '{name}, {amount}, noté dans {category}.',
+  'This copy holds your own data, not the example.': 'Cette copie contient tes données, pas l’exemple.',
+  'Note your first expense above, or bring in the file your bank gives you.':
+    'Note ta première dépense au-dessus, ou apporte le fichier de ta banque.',
+  'Upcoming payments': 'Prélèvements à venir',
+  'Nothing due in the next month': 'Rien à payer dans le mois qui vient',
+  'Add rent, subscriptions and bills so that they are set aside before you spend.':
+    'Ajoute le loyer, les abonnements et les factures : ils seront mis de côté avant tes dépenses.',
+
+  // First questions
+  'Know what is left this week': 'Sache ce qu’il te reste cette semaine',
+  'How much can you spend this week?': 'Combien peux-tu dépenser cette semaine ?',
+  'Three questions, no account to create and no access to your bank.':
+    'Trois questions, sans compte à créer et sans accès à ta banque.',
+  'Your figures stay on this device. The code is public, so anyone can check.':
+    'Tes chiffres restent sur cet appareil. Le code est public, chacun peut vérifier.',
+  'See it with an example': 'Voir avec un exemple',
+  'Three questions are enough to know. Your existing records stay as they are.':
+    'Trois questions suffisent pour le savoir. Tes données restent telles quelles.',
+  'Answer the three questions': 'Répondre aux trois questions',
+  'How much do you receive each month?': 'Tu reçois combien chaque mois ?',
+  'Net income': 'Revenu net',
+  'A rough figure is enough. You can correct it later.': 'Un ordre de grandeur suffit. Tu pourras corriger.',
+  Currency: 'Devise',
+  'What goes out by itself?': 'Qu’est-ce qui part tout seul ?',
+  '{count} recorded {count:payment|payments} already {count:counts|count}, {amount} per month. Add what is missing.':
+    '{count} {count:paiement déjà noté compte|paiements déjà notés comptent}, soit {amount} par mois. Ajoute ce qui manque.',
+  'Another payment': 'Un autre paiement',
+  'Day of the month': 'Jour du mois',
+  'Name, amount, then the day it is taken. Leave empty what you do not have.':
+    'Le nom, le montant, puis le jour du prélèvement. Laisse vide ce que tu n’as pas.',
+  'What do you want to put aside?': 'Que veux-tu mettre de côté ?',
+  'Amount per month': 'Montant par mois',
+  'Zero is a valid answer.': 'Zéro est une bonne réponse.',
+  'What for (optional)': 'Pour quoi (facultatif)',
+  'A trip, a deposit, a reserve…': 'Un voyage, un apport, une réserve…',
+  'How much it takes (optional)': 'Combien il te faut (facultatif)',
+  'What you can spend each week': 'Ce que tu peux dépenser chaque semaine',
+  'Once your bills are paid and {amount} is put aside each month.':
+    'Une fois tes prélèvements payés et {amount} mis de côté chaque mois.',
+  'At this pace you reach {goal} in {month}.': 'À ce rythme, tu atteins {goal} en {month}.',
+  'your goal': 'ton objectif',
+  'Your bills and savings use up your income. Go back and lower one of them.':
+    'Tes prélèvements et ton épargne prennent tout ton revenu. Reviens en arrière et baisse l’un des deux.',
+  'Step {step} of {count}': 'Étape {step} sur {count}',
+  'So far: {amount} per week': 'Pour l’instant : {amount} par semaine',
+  'Open my week': 'Ouvrir ma semaine',
+  'Enter an amount, such as 12.50.': 'Écris un montant, par exemple 12,50.',
+  'Enter what you receive each month.': 'Écris ce que tu reçois chaque mois.',
+  'Already have your data?': 'Tu as déjà tes données ?',
+  'Bring back a Wealth OS backup. The other formats are in Settings.':
+    'Reprends une sauvegarde Wealth OS. Les autres formats sont dans les Réglages.',
+  'Skip the questions': 'Passer les questions',
+  'Read the source code on GitHub': 'Lire le code source sur GitHub',
+  'Nobody else sees your money': 'Personne d’autre ne voit ton argent',
+  'There is no server and no account. Your records are kept by your browser, on your device.':
+    'Il n’y a ni serveur ni compte. Tes données sont gardées par ton navigateur, sur ton appareil.',
+  'Your bank file is enough': 'Le fichier de ta banque suffit',
+  'Bring in the CSV statement as your bank gives it. It is read here, sorted, and never counted twice.':
+    'Apporte le relevé CSV tel que ta banque le donne. Il est lu ici, classé, et jamais compté deux fois.',
+  'A bad week is not a failure': 'Une mauvaise semaine n’est pas un échec',
+  'Spend more one week and the next ones adjust. Spend less and the difference carries over.':
+    'Tu dépenses plus une semaine, les suivantes s’ajustent. Tu dépenses moins, la différence est reportée.',
+  Rent: 'Loyer',
+  Electricity: 'Électricité',
+  Internet: 'Internet',
+  Phone: 'Téléphone',
+  'Transport pass': 'Abonnement de transport',
+
+  // Weekly check
+  'Your weekly check is ready': 'Ton point de la semaine est prêt',
+  'Bring in your statement, sort what is new, check your amounts. About five minutes.':
+    'Apporte ton relevé, classe les nouveautés, vérifie tes montants. Compte cinq minutes.',
+  'Your step: {action}.': 'Ton geste : {action}.',
+  'Next one on {date}.': 'Le prochain : {date}.',
+  'Do it now': 'Le faire maintenant',
+  'Bring in your bank statement': 'Apporte le relevé de ta banque',
+  'The CSV file as your bank gives it. What you noted already is not counted twice.':
+    'Le fichier CSV tel que ta banque le donne. Ce que tu as déjà noté n’est pas compté deux fois.',
+  'Choose the file': 'Choisir le fichier',
+  'It is read here, in the app, and sent nowhere. No file this week? Continue without it.':
+    'Il est lu ici, dans l’app, et n’est envoyé nulle part. Pas de fichier cette semaine ? Continue sans.',
+  '{count} to sort': '{count} à classer',
+  'Your choice applies to {count} purchases in this shop.':
+    'Ton choix vaut pour {count} achats dans ce commerce.',
+  'Leave as it is': 'Laisser comme ça',
+  'Sorted in {category}.': 'Classé dans {category}.',
+  'Everything is sorted': 'Tout est classé',
+  'The next purchases in the same shops are sorted the same way.':
+    'Les prochains achats dans les mêmes commerces seront classés pareil.',
+  'Are these amounts still right?': 'Ces montants sont-ils encore bons ?',
+  'Seen on {date}': 'Vu le {date}',
+  'These amounts are right': 'Ces montants sont bons',
+  'Add your accounts in Wealth when you want to follow what you own.':
+    'Ajoute tes comptes dans Patrimoine quand tu voudras suivre ce que tu possèdes.',
+  'What changed': 'Ce qui a changé',
+  'Last week you spent {spent} of {allowance}.':
+    'La semaine dernière, tu as dépensé {spent} sur {allowance}.',
+  'Your wealth is up {amount} since {date}.': 'Ton patrimoine a pris {amount} depuis le {date}.',
+  'Your wealth is down {amount} since {date}.': 'Ton patrimoine a perdu {amount} depuis le {date}.',
+  '{category} is over its limit: {spent} of {limit}.': '{category} dépasse son repère : {spent} sur {limit}.',
+  'All your monthly limits hold.': 'Tu tiens tous tes repères du mois.',
+  'There is not enough recorded data to compare yet.': 'Il n’y a pas encore assez de données pour comparer.',
+  'Pick one step, or none': 'Choisis un geste, ou aucun',
+  'Spend less on {category} this week': 'Dépenser moins cette semaine : {category}',
+  '{amount} over the limit this month': '{amount} au-dessus du repère ce mois-ci',
+  'Raise the limit for {category}': 'Relever le repère : {category}',
+  'If {amount} does not match your life': 'Si {amount} ne correspond pas à ta vie',
+  'Decide whether to keep {name}': 'Décider si tu gardes : {name}',
+  '{amount} each time': '{amount} à chaque fois',
+  'Note every expense for seven days': 'Noter chaque dépense pendant sept jours',
+  'It takes a few seconds each time': 'Quelques secondes à chaque fois',
+  'Your week is up to date': 'Ta semaine est à jour',
+  'Keep a copy of your data before you leave. Browsers can clear what they store.':
+    'Garde une copie de tes données avant de partir. Un navigateur peut effacer ce qu’il stocke.',
+  'Save a copy': 'Enregistrer une copie',
+  'Back to my week': 'Revenir à ma semaine',
+
+  // Statement import
+  'Import a statement': 'Importer un relevé',
+  'Add one, or bring in the CSV file your bank gives you.':
+    'Ajoute-en une, ou apporte le fichier CSV de ta banque.',
+  '{count} new {count:transaction|transactions}': '{count} {count:nouvelle opération|nouvelles opérations}',
+  'Add {count}': 'Ajouter {count}',
+  '{count} already recorded and left out.':
+    '{count} {count:déjà notée, laissée|déjà notées, laissées} de côté.',
+  '{count} {count:row|rows} could not be read': '{count} {count:ligne illisible|lignes illisibles}',
+  'Row {line}': 'Ligne {line}',
+  'Noted already under another name?': 'Déjà notée sous un autre nom ?',
+  'The first {count} are listed. The others are added too.':
+    'Les {count} premières sont affichées. Les autres sont ajoutées aussi.',
+  'This file has no date, label and amount columns.':
+    'Ce fichier n’a pas de colonnes date, libellé et montant.',
+  'This file has no transactions.': 'Ce fichier ne contient aucune opération.',
+  'Date not recognised': 'Date non reconnue',
+  'Currency not recognised': 'Devise non reconnue',
+  'Label missing': 'Libellé manquant',
+  'Amount missing or zero': 'Montant manquant ou nul',
+
+  // Wealth and goal
+  'What you own, minus your debts': 'Ce que tu possèdes, dettes déduites',
+  'Keep this amount': 'Garder ce montant',
+  'Amount kept for {date}.': 'Montant gardé pour le {date}.',
+  'Up {amount} since {date}.': 'En hausse de {amount} depuis le {date}.',
+  'Down {amount} since {date}.': 'En baisse de {amount} depuis le {date}.',
+  'Past amounts': 'Montants passés',
+  'Each weekly check keeps the amount of the day. The curve starts with the second one.':
+    'Chaque point de la semaine garde le montant du jour. La courbe commence au deuxième.',
+  'Your accounts': 'Tes comptes',
+  'Account or asset': 'Compte ou bien',
+  'More details': 'Plus de détails',
+  'Fewer details': 'Moins de détails',
+  'No accounts yet': 'Aucun compte pour le moment',
+  'Add what you own, starting with your current account and your savings.':
+    'Ajoute ce que tu possèdes, en commençant par ton compte courant et ton épargne.',
+  'Your debts': 'Tes dettes',
+  'What is left to repay, not the monthly payments': 'Ce qu’il reste à rembourser, pas les mensualités',
+  'Where it is': 'Où est ton argent',
+  'What are you saving for?': 'Pour quoi épargnes-tu ?',
+  'Name a goal and its amount. What you do not spend goes toward it.':
+    'Nomme un objectif et son montant. Ce que tu ne dépenses pas ira vers lui.',
+  'Set a goal': 'Fixer un objectif',
+  '{saved} of {target}.': '{saved} sur {target}.',
+  'Goal reached.': 'Objectif atteint.',
+  'At {amount} per month, you get there in {month}.': 'À {amount} par mois, tu y es en {month}.',
+  '{amount} per month gets you there by {date}.': '{amount} par mois te permettent d’y être le {date}.',
+  'Only the accounts you marked for this goal count. Trading results never do.':
+    'Seuls les comptes marqués pour cet objectif comptent. Jamais les résultats de trading.',
+  'Share without amounts': 'Partager sans les montants',
+  'No savings goal is set yet. Choose one in Settings.':
+    'Aucun objectif d’épargne pour le moment. Choisis-en un dans les Réglages.',
+  'My goal': 'Mon objectif',
+  'Followed with Wealth OS, without giving access to my bank':
+    'Suivi avec Wealth OS, sans donner accès à ma banque',
+  'Picture saved. It shows no amount.': 'Image enregistrée. Elle ne montre aucun montant.',
+  'This browser cannot create the picture': 'Ce navigateur ne peut pas créer l’image',
+
+  // Limits, settings and forms
+  'Monthly limits': 'Repères du mois',
+  'A limit carries over each month until you change it.':
+    'Un repère se reconduit chaque mois jusqu’à ce que tu le changes.',
+  'No limits in {month}': 'Aucun repère en {month}',
+  'Two or three limits are enough, on what tends to run away.':
+    'Deux ou trois repères suffisent, sur ce qui a tendance à filer.',
+  'Set a monthly limit': 'Fixer un repère',
+  'Edit monthly limit': 'Modifier le repère',
+  'Limit per month': 'Montant par mois au maximum',
+  'It applies every month from then on, until you change it.':
+    'Il vaut chaque mois à partir de là, jusqu’à ce que tu le changes.',
+  'Due dates move on by themselves after each payment.':
+    'Les échéances avancent toutes seules après chaque paiement.',
+  'These payments are set aside before your weekly amount. When one shows up in your transactions, it is recognised and not counted twice.':
+    'Ces paiements sont mis de côté avant ton montant de la semaine. Quand l’un d’eux apparaît dans tes opérations, il est reconnu et n’est pas compté deux fois.',
+  'A due date': 'Une date d’échéance',
+  'Later dates follow by themselves.': 'Les suivantes se calculent toutes seules.',
+  'Your weekly amount': 'Ton montant de la semaine',
+  'Income, minus your recurring payments and what you put aside, spread over the days of the month.':
+    'Ton revenu, moins tes paiements récurrents et ce que tu mets de côté, réparti sur les jours du mois.',
+  'Net income per month': 'Revenu net par mois',
+  'Currency of the weekly amount (amounts are not converted)':
+    'Devise du montant de la semaine (montants non convertis)',
+  'Only spending and recurring payments in this currency count.':
+    'Seuls les dépenses et les paiements récurrents dans cette devise comptent.',
+  'The weekly amount has its own currency, in Settings.':
+    'Le montant de la semaine a sa propre devise, dans Réglages.',
+  'Put aside per month': 'Mis de côté par mois',
+  'Hide amounts on every screen': 'Masquer les montants sur tous les écrans',
+  'A space of its own. Its results never touch your budget or your wealth.':
+    'Un espace à part. Ses résultats ne touchent jamais ton budget ni ton patrimoine.',
+  'Open the lab': 'Ouvrir le labo',
+  'Show the trading lab': 'Afficher le labo de trading',
+  'A target you choose, not a forecast. Leave the amount empty for no goal.':
+    'Une cible que tu choisis, pas une prévision. Laisse le montant vide pour ne pas avoir d’objectif.',
+  'Already put aside elsewhere': 'Déjà mis de côté ailleurs',
+  'Do not repeat accounts that already count toward the goal.':
+    'Sans répéter les comptes qui comptent déjà pour l’objectif.',
+  'Last copy on {date}.': 'Dernière copie le {date}.',
+  'No copy yet. Your browser is the only place that holds your data.':
+    'Aucune copie pour le moment. Ton navigateur est le seul endroit où sont tes données.',
+  'No copy of your data for a month. Save one in Settings.':
+    'Aucune copie de tes données depuis un mois. Enregistres-en une dans les Réglages.',
+  'Change saved.': 'Modification enregistrée.',
+  '{name} deleted.': '{name} supprimé.',
+  'Edit transaction': 'Modifier l’opération',
+  'Edit asset': 'Modifier l’actif',
+  'Edit liability': 'Modifier la dette',
+  'Edit trade': 'Modifier le trade',
+  'Edit market hypothesis': 'Modifier l’hypothèse',
+  'Edit recurring payment': 'Modifier le paiement récurrent',
+  'Pays a recurring payment': 'Règle un paiement récurrent',
+  'A bill is already taken off your weekly amount, so its payment is not counted again.':
+    'Une facture est déjà retirée de ton montant de la semaine : son paiement n’est pas compté une deuxième fois.',
+  'Decide automatically': 'Décider automatiquement',
+  'No, count it as spending': 'Non, le compter comme une dépense',
+  'What you paid. Leave empty to use the current value.':
+    'Ce que tu as payé. Laisse vide pour reprendre la valeur actuelle.',
+  'Count this money toward my savings goal': 'Compter cet argent pour mon objectif d’épargne',
 
   // Stored values: saved in English, translated only on screen
   Housing: 'Logement',
@@ -511,6 +707,7 @@ export const FR = {
   Restaurants: 'Restaurants',
   Shopping: 'Achats',
   Travel: 'Voyages',
+  Leisure: 'Loisirs',
   Subscriptions: 'Abonnements',
   Education: 'Éducation',
   Business: 'Professionnel',

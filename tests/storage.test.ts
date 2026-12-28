@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { DEFAULT_STATE } from '../src/domain'
+import { DEFAULT_STATE, validateState } from '../src/domain'
 import { parseCsv, importReserveBackup, encryptBackup, decryptBackup } from '../src/storage'
 describe('data imports', () => {
   it('parses quoted CSV fields and escaped quotes', () => {
@@ -53,6 +53,30 @@ describe('data imports', () => {
     expect(state.transactions).toHaveLength(1)
     expect(state.recurring[0].name).toBe('Internet')
     expect(state.assets[0].marketValueMinor).toBe(110000)
+  })
+  it('names Reserve categories, reads the salary and skips what would not load again', async () => {
+    const entry = { type: 'expense', description: ' ', amount: -20 }
+    const file = new File(
+      [
+        JSON.stringify({
+          currency: 'EUR',
+          defaultSalary: 2000,
+          recurring: [{ name: 'Gym', amount: 30, categoryId: 'entertainment', startMonth: '2027-01' }],
+          months: {},
+          ledger: [
+            { ...entry, date: '2027-01-02', categoryId: 'groceries' },
+            { ...entry, date: '2027-02-30', categoryId: 'groceries' },
+            { ...entry, date: '2027-01-03', categoryId: 'my-own' },
+          ],
+        }),
+      ],
+      'reserve.json',
+    )
+    const state = await importReserveBackup(file, 'EUR')
+    expect(state.transactions.map(item => item.category)).toEqual(['Groceries', 'my-own'])
+    expect(state.recurring[0].category).toBe('Leisure')
+    expect(state.plan.incomeMinor).toBe(200000)
+    expect(() => validateState(structuredClone(state))).not.toThrow()
   })
   it('keeps the Reserve currency and skips amounts below its smallest unit', async () => {
     const entry = { date: '2027-01-02', type: 'income', description: 'Pay' }

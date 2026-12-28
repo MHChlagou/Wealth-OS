@@ -1,10 +1,10 @@
 import { use, useState } from 'react'
 import { Plus, Search } from 'lucide-react'
-import { monthlyCashFlow, type Transaction, type WealthState } from '../domain'
+import { monthlyCashFlow, newestFirst, type Transaction, type WealthState } from '../domain'
 import { I18nContext } from '../i18n-context'
-import type { RemoveRecord } from '../records'
+import type { OpenRecord } from '../records'
+import { plainText } from '../text-match'
 import { Button } from '../ui/controls'
-import { DeleteButton } from '../ui/delete-button'
 import { Card, CardHead, EmptyState, Figures } from '../ui/display'
 import { FileButton } from '../ui/file-button'
 import { MonthPicker } from '../ui/month-picker'
@@ -14,16 +14,14 @@ export function CashFlow({
   state,
   month,
   onShiftMonth,
-  onAdd,
+  onOpen,
   onImport,
-  onRemove,
 }: {
   state: WealthState
   month: string
   onShiftMonth: (months: number) => void
-  onAdd: () => void
+  onOpen: OpenRecord
   onImport: (file: File) => void
-  onRemove: RemoveRecord
 }) {
   const { tr, fmt } = use(I18nContext)
   const currency = state.preferences.currency
@@ -33,10 +31,10 @@ export function CashFlow({
       <div className="toolbar">
         <MonthPicker month={month} onShift={onShiftMonth} />
         <div className="actions">
-          <FileButton accept=".csv,text/csv" onFile={onImport}>
-            {tr('Import CSV')}
+          <FileButton accept=".csv,.txt,text/csv,text/plain" onFile={onImport}>
+            {tr('Import a statement')}
           </FileButton>
-          <Button variant="primary" onClick={onAdd}>
+          <Button variant="primary" onClick={() => onOpen('transaction')}>
             <Plus size={18} /> {tr('Add transaction')}
           </Button>
         </div>
@@ -50,7 +48,7 @@ export function CashFlow({
       />
       <TransactionsCard
         transactions={state.transactions.filter(item => item.date.startsWith(month))}
-        onRemove={onRemove}
+        onOpen={onOpen}
       />
       <p className="fine-print">
         {tr('Transfers are excluded from income and expense totals to avoid double counting.')}
@@ -59,22 +57,12 @@ export function CashFlow({
   )
 }
 
-function TransactionsCard({
-  transactions,
-  onRemove,
-}: {
-  transactions: Transaction[]
-  onRemove: RemoveRecord
-}) {
+function TransactionsCard({ transactions, onOpen }: { transactions: Transaction[]; onOpen: OpenRecord }) {
   const { tr, label, title, fmt, date } = use(I18nContext)
   const [search, setSearch] = useState('')
-  const found = transactions
-    .filter(item =>
-      (item.description + item.category + label(item.category) + item.account)
-        .toLowerCase()
-        .includes(search.toLowerCase()),
-    )
-    .sort((a, b) => b.date.localeCompare(a.date))
+  const found = newestFirst(transactions).filter(item =>
+    plainText([item.description, label(item.category), item.account].join(' ')).includes(plainText(search)),
+  )
   const columns: Column<Transaction>[] = [
     { id: 'description', header: tr('Description'), role: 'title', cell: item => item.description },
     { id: 'date', plain: true, header: tr('Date'), cell: item => date(item.date) },
@@ -97,20 +85,12 @@ function TransactionsCard({
         </span>
       ),
     },
-    {
-      id: 'delete',
-      header: tr('Delete'),
-      role: 'action',
-      cell: item => (
-        <DeleteButton name={item.description} onClick={() => onRemove('transactions', item.id)} />
-      ),
-    },
   ]
   return (
     <Card>
       <CardHead
         title={tr('Transactions')}
-        description={tr('{count} records', { count: transactions.length })}
+        description={tr('{count} {count:record|records}', { count: transactions.length })}
       >
         {transactions.length > 0 && (
           <div className="search">
@@ -120,19 +100,25 @@ function TransactionsCard({
               type="search"
               value={search}
               onChange={event => setSearch(event.target.value)}
-              placeholder={tr('Search description, category…')}
-              aria-label={tr('Search description, category…')}
+              placeholder={tr('Search…')}
+              aria-label={tr('Search…')}
             />
           </div>
         )}
       </CardHead>
       {found.length > 0 && (
-        <DataTable label={tr('Transactions')} columns={columns} rows={found} rowKey={item => item.id} />
+        <DataTable
+          label={tr('Transactions')}
+          columns={columns}
+          rows={found}
+          rowKey={item => item.id}
+          edit={{ name: item => item.description, onOpen: item => onOpen('transaction', item) }}
+        />
       )}
       {!transactions.length && (
         <EmptyState
           title={tr('No transactions this month')}
-          text={tr('Add one, or import a CSV file with date, kind, amount and description columns.')}
+          text={tr('Add one, or bring in the CSV file your bank gives you.')}
         />
       )}
       {transactions.length > 0 && !found.length && (

@@ -1,22 +1,26 @@
 # Wealth OS
 
-**Personal Finance · Wealth Tracking · Trading Analytics · Market Journal**
+**Know what is left to spend this week, without giving anyone access to your bank.**
 
-Wealth OS is a private, local-first personal wealth workspace. It brings cash flow, budgets, recurring commitments, assets, liabilities, savings goals, trading performance and market hypotheses into one interface.
+Wealth OS is a private, local-first money app. Three questions give a weekly amount. A bank statement keeps it right. A five-minute check each week keeps it alive. Everything stays in the browser.
 
-## Implemented modules
+## What it does
 
-- **Overview & Financial Insights:** monthly income/expenses, net worth, liquid-goal progress, savings pace, six-month cash-flow history, category analysis, deterministic observations and a local assistant that answers set questions from recorded data.
-- **Cash flow:** income, expense and transfer ledger; month navigation, search, manual entry and transaction CSV import.
-- **Budgets:** monthly category limits with actual-versus-budget tracking.
-- **Recurring payments:** subscriptions, bills and commitments with billing intervals, next due date, pause/resume and monthly-equivalent cost.
-- **Assets & liabilities:** manual holdings, quantity, cost basis, market value, unrealized P/L and debt balances. Currency totals are kept separate.
-- **Trading lab:** closed-trade journal, CSV import, strategy grouping, win rate, expectancy, average win/loss, profit factor, cumulative P/L and observed drawdown.
-- **Market journal:** manual hypotheses with instrument, directional bias, horizon and evidence notes.
-- **My account:** local profile with display name, email and country, plus currency, English or French interface and timezone. No online account is created.
-- **Settings & data:** light, dark or system appearance, savings objective, JSON backup export/import and Reserve backup migration.
+- **Today:** the amount left this week, a bar for each day of the month, one-line entry ("Coffee 3.20"), upcoming payments and the weekly check.
+- **First questions:** income, what goes out by itself, what to put aside. Or an example with invented figures, which is shown and never saved.
+- **Spending:** transactions with search, statement import with a preview, monthly limits that carry over, recurring payments whose due dates move on by themselves, and an analysis of the last months.
+- **Weekly check:** bring in the statement, sort new shops, confirm account amounts, see what changed, pick one step.
+- **Wealth:** accounts, debts, net worth over time, one savings goal, and a picture to share that shows no amount.
+- **Settings:** weekly plan, goal, plain and encrypted backups, Reserve import, appearance, hidden amounts.
+- **Trading lab (off by default):** closed-trade journal and market notes. Live, paper and backtest results are never added together, and none of them touches the budget or net worth.
 
-The application starts with an empty dataset. No sample transactions, balances, quotes, market data or trading results are fabricated.
+Every record can be edited or deleted, and each change can be undone. The app opens in the language of the device, English or French.
+
+## How the weekly amount works
+
+What is free each month is the income, minus active recurring payments (yearly ones spread over twelve months), minus what is put aside. From Monday, what is still free is spread over the days left in the month, and the week takes its share. Spending less one week raises the next ones, spending more lowers them. A week across two months takes days from both.
+
+A transaction that pays a recurring payment is recognised by its name, or by its exact amount near the due date, and is not counted twice. The choice can be changed on the transaction. Days before the first use count as spent at an even pace, so that starting late in a month does not free a whole month. The code is in `src/weekly.ts` and its tests in `tests/weekly.test.ts`.
 
 ## Run locally
 
@@ -44,7 +48,13 @@ GitHub Actions runs TypeScript checks, unit tests, dependency advisory reporting
 
 ## CSV import formats
 
-### Transactions
+### Bank statements
+
+The file as the bank exports it. The separator (`;`, `,`, tab), the encoding (UTF-8 or Windows-1252), dates such as `31/01/2027`, amounts such as `1 234,56`, one amount column or separate debit and credit columns, and lines above the column names are all recognised. Needed columns: a date, a label and an amount, in French or English.
+
+Nothing is saved before the preview is confirmed. Rows already recorded are left out, equal amounts noted a few days apart under another name are pointed out, and rows that cannot be read are listed.
+
+### Transactions in the app's own format
 
 Required headers: `date,kind,amount,description`
 
@@ -82,11 +92,11 @@ Reserve's source code and GitHub Pages deployment are not modified.
 - The service worker loads new versions from the network and keeps the latest one for offline use after the first successful load.
 - Browser storage is not encrypted by Wealth OS. Device/profile security remains important. Password-encrypted backups use AES-256-GCM with PBKDF2; the password is never stored and cannot be recovered.
 - JSON backups contain sensitive personal financial information. Store them securely, preferably encrypted.
-- Browser storage can be cleared or lost. Export backups regularly. If startup detects a corrupt local snapshot, it preserves a recovery copy that can be downloaded from Settings.
+- Browser storage can be cleared or lost. The app asks the browser to keep the data and reminds about a copy after a month without one. If startup detects a corrupt local snapshot, it preserves a recovery copy that can be downloaded from Settings.
 - Asset valuations are manual. No live market price or FX rate is fetched.
 - Amounts use integer minor units: most currencies have two decimals, JPY and similar have none, TND and similar have three.
 - Different currencies are not silently converted or combined.
-- Recurring payments are planning records and do not automatically post expenses.
+- Recurring payments never create expenses. They are set aside before the weekly amount.
 - Liquid-goal eligibility is explicit; trading profits and unrealized gains are excluded by default.
 
 ## Security boundaries

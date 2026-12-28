@@ -1,6 +1,6 @@
 .screen {
   display: grid;
-  gap: var(--space-4);
+  gap: var(--space-10);
 }
 .screen > * {
   min-inline-size: 0;
@@ -20,14 +20,11 @@
 }
 .split {
   display: grid;
-  gap: var(--space-4);
+  gap: var(--space-10);
 }
 @media (min-width: 64rem) {
-  .screen,
   .split {
-    gap: var(--space-5);
-  }
-  .split {
+    gap: var(--space-12);
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
@@ -135,13 +132,16 @@
   color: var(--ink-3);
 }
 .observations {
-  margin: var(--space-4) 0 0;
+  margin: var(--space-2) 0 0;
   padding: 0;
   list-style: none;
 }
 .observations li {
   padding-block: var(--space-3);
   border-block-start: 1px solid var(--border);
+}
+.observations .meter {
+  margin-block-start: var(--space-2);
 }
 
 /* Budgets */
@@ -200,6 +200,9 @@
 }
 
 /* Trading */
+.tabs-note {
+  margin-block-start: var(--space-3);
+}
 .result p {
   font-size: var(--text-sm);
   color: var(--ink-2);

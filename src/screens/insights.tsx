@@ -29,6 +29,13 @@ export function Insights({ state }: { state: WealthState }) {
           { label: tr('Average savings rate'), value: percent(report.averageSavingsRate, 1) },
         ]}
       />
+      {report.averagedMonths > 0 && (
+        <p className="fine-print">
+          {tr('Averages cover {count} {count:month|months} with records. Empty months are left out.', {
+            count: report.averagedMonths,
+          })}
+        </p>
+      )}
       <div className="split">
         <MonthsCard report={report} money={money} />
         <CategoriesCard report={report} money={money} />
