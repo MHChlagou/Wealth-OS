@@ -2,7 +2,9 @@ export type Currency = (typeof CURRENCIES)[number]
 export type TransactionKind = 'income' | 'expense' | 'transfer'
 export type AssetClass =
   'cash' | 'savings' | 'equity' | 'etf' | 'bond' | 'crypto' | 'commodity' | 'real-estate' | 'other'
-export type TradeEnvironment = 'backtest' | 'paper' | 'live'
+/** Real money first. Results of different environments are never added together. */
+export const TRADE_ENVIRONMENTS = ['live', 'paper', 'backtest'] as const
+export type TradeEnvironment = (typeof TRADE_ENVIRONMENTS)[number]
 export type TradeSide = 'buy' | 'sell'
 export interface Transaction {
   id: string
@@ -435,11 +437,18 @@ export function budgetProgress(s: WealthState, m: string, c: Currency) {
       }
     })
 }
+/** Newest first. Entries of the same day keep the order they were added in, latest on top. */
+export function newestFirst(transactions: Transaction[]) {
+  return [...transactions].sort(
+    (a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt),
+  )
+}
 export function monthlyEquivalentMinor(item: RecurringPayment) {
   return Math.round(item.amountMinor / item.intervalMonths)
 }
-export function tradingMetrics(trades: Trade[], c: Currency) {
-  const rows = trades.filter(t => t.currency === c)
+/** Results of one environment only: a backtest gain never offsets a real loss. */
+export function tradingMetrics(trades: Trade[], c: Currency, environment: TradeEnvironment) {
+  const rows = trades.filter(t => t.currency === c && t.environment === environment)
   const pnls = rows.map(t => t.pnlMinor - t.feesMinor)
   const wins = pnls.filter(v => v > 0),
     losses = pnls.filter(v => v < 0)

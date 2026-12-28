@@ -200,6 +200,9 @@
 }
 
 /* Trading */
+.tabs-note {
+  margin-block-start: var(--space-3);
+}
 .result p {
   font-size: var(--text-sm);
   color: var(--ink-2);

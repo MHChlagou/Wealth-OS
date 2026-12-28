@@ -181,7 +181,7 @@ export const FR = {
   'Add cash, savings or investment holdings.': 'Ajoutez des liquidités, de l’épargne ou des placements.',
   'Open wealth': 'Ouvrir le patrimoine',
   'Trading performance': 'Performance de trading',
-  '{count} trades · net {amount}': '{count} trade(s) · net {amount}',
+  '{count} live trades · net {amount}': '{count} trade(s) en réel · net {amount}',
   'Privacy by design': 'Confidentialité intégrée',
   'Your records remain in this browser profile.': 'Vos données restent dans ce profil de navigateur.',
 
@@ -263,6 +263,9 @@ export const FR = {
   Strategy: 'Stratégie',
   Trades: 'Trades',
   'Net P/L': 'Résultat net',
+  'Results shown': 'Résultats affichés',
+  'Real, paper and backtest results are never added together.':
+    'Les résultats réels, simulés et de backtest ne sont jamais additionnés.',
   'Trade journal': 'Journal des trades',
   'Backtest, paper and live results are labelled separately.':
     'Les résultats de backtest, de simulation et réels sont identifiés séparément.',
@@ -363,6 +366,8 @@ export const FR = {
   'Average monthly expenses': 'Dépenses mensuelles moyennes',
   'Recurring monthly run-rate': 'Charge récurrente mensuelle',
   'Average savings rate': 'Taux d’épargne moyen',
+  'Averages cover {count} month(s) with records. Empty months are left out.':
+    'Moyennes calculées sur {count} mois avec des données. Les mois vides ne comptent pas.',
   'Six-month cash flow': 'Flux de trésorerie sur six mois',
   'Recorded income and expenses only': 'Revenus et dépenses enregistrés uniquement',
   '{amount} net': '{amount} net',

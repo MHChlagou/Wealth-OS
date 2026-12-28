@@ -11,6 +11,8 @@ export interface FinancialInsightReport {
   history: { month: string; income: number; expenses: number; net: number }[]
   categories: { category: string; amount: number }[]
   averageMonthlyExpenses: number
+  /** How many months the averages cover. Zero without any recorded month. */
+  averagedMonths: number
   averageSavingsRate: number
   recurringMonthly: number
   maxCashFlow: number
@@ -24,6 +26,17 @@ function monthKeys(now: Date, count: number) {
   }
   return out
 }
+type MonthTotals = FinancialInsightReport['history'][number]
+/**
+ * Months the averages cover: the last three finished months that hold records. An empty month is missing
+ * data, not a month without spending, and the current month is not over yet, so it counts only when it is
+ * the only one with records.
+ */
+export function averagedMonths(history: MonthTotals[]): MonthTotals[] {
+  const hasRecords = (month: MonthTotals) => month.income > 0 || month.expenses > 0
+  const finished = history.slice(-4, -1).filter(hasRecords)
+  return finished.length ? finished : history.slice(-1).filter(hasRecords)
+}
 export function buildFinancialInsights(
   state: WealthState,
   currency: Currency,
@@ -32,10 +45,11 @@ export function buildFinancialInsights(
   const keys = monthKeys(now, 6)
   const history = keys.map(month => ({ month, ...monthlyCashFlow(state, month, currency) }))
   const recent = history.slice(-3)
-  const averageMonthlyExpenses = recent.length
-    ? Math.round(recent.reduce((n, x) => n + x.expenses, 0) / recent.length)
-    : 0
-  const averageSavingsRate = recent.length ? recent.reduce((n, x) => n + x.savingsRate, 0) / recent.length : 0
+  const averaged = averagedMonths(history)
+  const totalIncome = averaged.reduce((sum, month) => sum + month.income, 0)
+  const totalExpenses = averaged.reduce((sum, month) => sum + month.expenses, 0)
+  const averageMonthlyExpenses = averaged.length ? Math.round(totalExpenses / averaged.length) : 0
+  const averageSavingsRate = totalIncome > 0 ? (totalIncome - totalExpenses) / totalIncome : 0
   const currentMonth = keys[keys.length - 1]
   const totals = new Map<string, number>()
   for (const t of state.transactions) {
@@ -50,7 +64,7 @@ export function buildFinancialInsights(
     .reduce((n, x) => n + monthlyEquivalentMinor(x), 0)
   const maxCashFlow = Math.max(1, ...history.flatMap(x => [x.income, x.expenses]))
   const observations: string[] = []
-  const { tr, label, fmt } = createI18n(state.preferences.locale)
+  const { tr, label, fmt, monthName } = createI18n(state.preferences.locale)
   const current = history[history.length - 1]
   if (!state.transactions.length)
     observations.push(
@@ -61,14 +75,14 @@ export function buildFinancialInsights(
       observations.push(
         tr(
           'Recorded expenses exceed recorded income for {month}. Review the largest categories and upcoming recurring commitments.',
-          { month: current.month },
+          { month: monthName(current.month) },
         ),
       )
     if (current.income === 0 && current.expenses > 0)
       observations.push(
         tr(
           'Expenses are recorded but no income is recorded for {month}. The savings-rate figure is therefore not meaningful.',
-          { month: current.month },
+          { month: monthName(current.month) },
         ),
       )
     if (categories[0])
@@ -95,6 +109,7 @@ export function buildFinancialInsights(
     history,
     categories,
     averageMonthlyExpenses,
+    averagedMonths: averaged.length,
     averageSavingsRate,
     recurringMonthly,
     maxCashFlow,

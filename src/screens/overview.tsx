@@ -3,6 +3,7 @@ import { ArrowRight, Camera, ShieldCheck, TriangleAlert } from 'lucide-react'
 import {
   currentDay,
   monthlyCashFlow,
+  newestFirst,
   requiredMonthlySaving,
   tradingMetrics,
   type WealthState,
@@ -143,7 +144,7 @@ function MonthCard({ state, month, onShiftMonth, onNavigate }: OverviewProps) {
   const currency = state.preferences.currency
   const { income, expenses, net } = monthlyCashFlow(state, month, currency)
   const max = Math.max(income, expenses, 1)
-  const recent = state.transactions.filter(item => item.date.startsWith(month)).slice(0, 5)
+  const recent = newestFirst(state.transactions.filter(item => item.date.startsWith(month))).slice(0, 5)
   return (
     <Card className="month">
       <CardHead title={tr('Monthly cash flow')} description={tr('Based only on records you enter.')}>
@@ -275,12 +276,15 @@ function AllocationCard({ state, onNavigate }: OverviewProps) {
 function Shortcuts({ state, onNavigate }: OverviewProps) {
   const { tr, fmt } = use(I18nContext)
   const currency = state.preferences.currency
-  const trading = tradingMetrics(state.trades, currency)
+  const trading = tradingMetrics(state.trades, currency, 'live')
   const links: { page: Page; title: string; text: string }[] = [
     {
       page: 'trading',
       title: tr('Trading performance'),
-      text: tr('{count} trades · net {amount}', { count: trading.count, amount: fmt(trading.net, currency) }),
+      text: tr('{count} live trades · net {amount}', {
+        count: trading.count,
+        amount: fmt(trading.net, currency),
+      }),
     },
     {
       page: 'settings',

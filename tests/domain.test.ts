@@ -9,6 +9,7 @@ import {
   CURRENCIES,
   fromMinor,
   monthlyCashFlow,
+  newestFirst,
   netWorth,
   budgetProgress,
   tradingMetrics,
@@ -171,14 +172,52 @@ describe('financial domain', () => {
         pnlMinor: -3000,
         feesMinor: 500,
         currency: 'EUR' as const,
-        environment: 'paper' as const,
+        environment: 'backtest' as const,
       },
     ]
-    const m = tradingMetrics(t, 'EUR')
+    const m = tradingMetrics(t, 'EUR', 'backtest')
     expect(m.net).toBe(5500)
     expect(m.profitFactor).toBeCloseTo(9000 / 3500, 8)
     expect(m.averageWin).toBe(9000)
     expect(m.averageLoss).toBe(3500)
+  })
+  it('never adds backtest, paper and live results together', () => {
+    const trade = (environment: 'backtest' | 'paper' | 'live', pnlMinor: number) => ({
+      id: environment,
+      date: '2027-01-01',
+      symbol: 'EURUSD',
+      strategy: 'A',
+      side: 'buy' as const,
+      pnlMinor,
+      feesMinor: 0,
+      currency: 'EUR' as const,
+      environment,
+    })
+    const trades = [trade('backtest', 25000), trade('paper', 2900), trade('live', -9900)]
+    expect(tradingMetrics(trades, 'EUR', 'live')).toMatchObject({ net: -9900, count: 1, wins: 0 })
+    expect(tradingMetrics(trades, 'EUR', 'backtest').net).toBe(25000)
+    expect(tradingMetrics(trades, 'EUR', 'paper').net).toBe(2900)
+    expect(tradingMetrics(trades, 'USD', 'live').count).toBe(0)
+  })
+  it('lists transactions newest first', () => {
+    const row = (id: string, date: string, createdAt: string) => ({
+      id,
+      date,
+      createdAt,
+      kind: 'expense' as const,
+      amountMinor: 100,
+      currency: 'EUR' as const,
+      category: 'Other',
+      description: id,
+      account: 'main',
+    })
+    const rows = [
+      row('old', '2027-01-02', '2027-01-09T10:00:00Z'),
+      row('new', '2027-01-08', '2027-01-08T10:00:00Z'),
+      row('newer', '2027-01-08', '2027-01-08T12:00:00Z'),
+    ]
+    expect(newestFirst(rows).map(item => item.id)).toEqual(['newer', 'new', 'old'])
+    expect(rows[0].id).toBe('old')
   })
   it('computes savings pace without returns', () => {
     expect(requiredMonthlySaving(100000, 500000, '2027-12-31', new Date('2027-01-01'))).toBe(33334)

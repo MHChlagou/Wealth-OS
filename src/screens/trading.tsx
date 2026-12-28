@@ -1,11 +1,19 @@
 import { use, useState } from 'react'
 import { Plus, TriangleAlert } from 'lucide-react'
 import { equityCurve, groupByStrategy } from '../analytics'
-import { toMinor, tradingMetrics, type Currency, type Trade, type WealthState } from '../domain'
+import {
+  toMinor,
+  TRADE_ENVIRONMENTS,
+  tradingMetrics,
+  type Currency,
+  type Trade,
+  type TradeEnvironment,
+  type WealthState,
+} from '../domain'
 import { I18nContext } from '../i18n-context'
 import type { RemoveRecord } from '../records'
 import { calculatePositionSize } from '../risk'
-import { Button } from '../ui/controls'
+import { Button, Tabs } from '../ui/controls'
 import { DeleteButton } from '../ui/delete-button'
 import { Badge, Callout, Card, CardHead, EmptyState, Figures } from '../ui/display'
 import { FieldGrid, MoneyField, TextField } from '../ui/fields'
@@ -14,6 +22,7 @@ import { LineChart } from '../ui/line-chart'
 import { DataTable, type Column } from '../ui/table'
 
 type CurrencyTrades = { trades: Trade[]; currency: Currency }
+type EnvironmentTrades = CurrencyTrades & { environment: TradeEnvironment }
 
 export function Trading({
   state,
@@ -26,10 +35,14 @@ export function Trading({
   onImport: (file: File) => void
   onRemove: RemoveRecord
 }) {
-  const { tr, fmt, percent, num } = use(I18nContext)
+  const { tr, title, fmt, percent, num } = use(I18nContext)
   const currency = state.preferences.currency
-  const metrics = tradingMetrics(state.trades, currency)
-  const trades = state.trades.filter(trade => trade.currency === currency)
+  const inCurrency = state.trades.filter(trade => trade.currency === currency)
+  const [environment, setEnvironment] = useState<TradeEnvironment>(
+    () => TRADE_ENVIRONMENTS.find(name => inCurrency.some(trade => trade.environment === name)) ?? 'live',
+  )
+  const metrics = tradingMetrics(inCurrency, currency, environment)
+  const trades = inCurrency.filter(trade => trade.environment === environment)
   return (
     <div className="screen">
       <Callout
@@ -37,6 +50,17 @@ export function Trading({
         text={tr('Analytics only. No broker connection or order execution.')}
         tag={tr('READ ONLY')}
       />
+      <div>
+        <Tabs
+          label={tr('Results shown')}
+          tabs={TRADE_ENVIRONMENTS.map(id => ({ id, label: title(id) }))}
+          selected={environment}
+          onSelect={setEnvironment}
+        />
+        <p className="fine-print tabs-note">
+          {tr('Real, paper and backtest results are never added together.')}
+        </p>
+      </div>
       <Figures
         items={[
           { label: tr('Net P/L after fees'), value: fmt(metrics.net, currency) },
@@ -50,7 +74,7 @@ export function Trading({
       />
       <div className="split">
         <EquityCard trades={trades} currency={currency} />
-        <MetricsCard trades={trades} currency={currency} />
+        <MetricsCard trades={trades} currency={currency} environment={environment} />
       </div>
       <PositionSizeCard currency={currency} />
       <StrategyCard trades={trades} currency={currency} />
@@ -94,9 +118,9 @@ function EquityCard({ trades, currency }: CurrencyTrades) {
   )
 }
 
-function MetricsCard({ trades, currency }: CurrencyTrades) {
+function MetricsCard({ trades, currency, environment }: EnvironmentTrades) {
   const { tr, fmt } = use(I18nContext)
-  const metrics = tradingMetrics(trades, currency)
+  const metrics = tradingMetrics(trades, currency, environment)
   const drawdown = equityCurve(trades).reduce((deepest, point) => Math.max(deepest, point.drawdown), 0)
   const facts = [
     [tr('Gross profit'), fmt(metrics.grossProfit, currency)],
