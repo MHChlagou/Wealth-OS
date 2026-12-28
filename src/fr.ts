@@ -14,7 +14,6 @@ export const FR = {
   'Trading lab': 'Labo de trading',
   'Market journal': 'Journal de marché',
   'Settings & data': 'Paramètres et données',
-  'PERSONAL INTELLIGENCE': 'ANALYSE PERSONNELLE',
   'Private workspace': 'Espace privé',
   LAB: 'LABO',
   'Main navigation': 'Navigation principale',
@@ -24,14 +23,33 @@ export const FR = {
   Cash: 'Trésorerie',
   Menu: 'Menu',
   Close: 'Fermer',
+  Delete: 'Supprimer',
+  'Delete {name}': 'Supprimer {name}',
+  'Replace all data': 'Remplacer toutes les données',
+  'Replace data?': 'Remplacer les données ?',
+  'Import records?': 'Importer les enregistrements ?',
+  Import: 'Importer',
+  'Delete everything?': 'Tout supprimer ?',
+  'Delete everything': 'Tout supprimer',
+  'Check the required fields, amounts and dates.':
+    'Vérifiez les champs obligatoires, les montants et les dates.',
+  'No matching transactions': 'Aucune transaction correspondante',
+  'Try another word, or clear the search.': 'Essayez un autre mot ou effacez la recherche.',
+  'Show {count} more': 'Afficher {count} de plus',
+  'Clear search': 'Effacer la recherche',
+  'No transactions this month': 'Aucune transaction ce mois-ci',
+  'Add one, or import a CSV file with date, kind, amount and description columns.':
+    'Ajoutez-en une ou importez un fichier CSV avec les colonnes date, kind, amount et description.',
+  'Missing symbol on CSV row {row}': 'Symbole manquant à la ligne {row} du CSV',
+  'That value cannot be saved. Check the amounts and dates.':
+    'Cette valeur ne peut pas être enregistrée. Vérifiez les montants et les dates.',
+  'Enter a valid date.': 'Saisissez une date valide.',
   'Switch to light theme': 'Passer au thème clair',
   'Switch to dark theme': 'Passer au thème sombre',
   'Previous month': 'Mois précédent',
   'Next month': 'Mois suivant',
   'Local-first storage': 'Stockage local',
   'No bank or broker connection': 'Aucune connexion bancaire ou courtier',
-  'LOCAL DATA': 'DONNÉES LOCALES',
-  'PERSONAL WEALTH INTELLIGENCE': 'ANALYSE DU PATRIMOINE PERSONNEL',
   'A clear view of your money, assets and financial activity.':
     'Une vue claire de votre argent, de vos actifs et de votre activité financière.',
   'Measure system performance. Keep research separate from real capital.':
@@ -121,8 +139,6 @@ export const FR = {
 
   // Overview
   'Based only on records you enter.': 'Basé uniquement sur les données que vous saisissez.',
-  'Monthly income': 'Revenus du mois',
-  'Monthly expenses': 'Dépenses du mois',
   'Net worth': 'Patrimoine net',
   'Goal progress': 'Progression de l’objectif',
   'Asset valuations need attention.': 'Des évaluations d’actifs sont à vérifier.',
@@ -134,7 +150,6 @@ export const FR = {
   'Capture today': 'Enregistrer aujourd’hui',
   'Net worth history in {currency}, {count} captured snapshots':
     'Historique du patrimoine net en {currency}, {count} relevé(s)',
-  'One snapshot': 'Un seul relevé',
   'Assets {assets} · Liabilities {liabilities}': 'Actifs {assets} · Passifs {liabilities}',
   'No historical snapshots yet': 'Aucun relevé pour le moment',
   'Capture a snapshot after reviewing your asset and liability valuations. Past values are never reconstructed.':
@@ -143,7 +158,6 @@ export const FR = {
     'Les relevés enregistrent les valeurs saisies à un instant donné. Un nouveau relevé à la même date remplace le précédent.',
   '2027 savings objective': 'Objectif d’épargne 2027',
   'Liquid savings only · no speculative returns': 'Épargne liquide uniquement · sans gains spéculatifs',
-  'Progress to target': 'Progression vers l’objectif',
   'Still to save': 'Reste à épargner',
   'Monthly pace needed': 'Effort mensuel requis',
   Deadline: 'Échéance',
@@ -155,7 +169,6 @@ export const FR = {
   Expenses: 'Dépenses',
   'View transactions': 'Voir les transactions',
   'Recent activity': 'Activité récente',
-  'Transactions in {month}': 'Transactions de {month}',
   'No activity recorded': 'Aucune activité enregistrée',
   'Add your first income or expense in Cash flow.':
     'Ajoutez un premier revenu ou une première dépense dans Flux de trésorerie.',
@@ -386,7 +399,6 @@ export const FR = {
   Active: 'Actif',
   Paused: 'En pause',
   Pause: 'Suspendre',
-  Resume: 'Reprendre',
   'Recurring items are planning records only. They do not automatically create expenses or change cash balances. Update next due dates after each payment.':
     'Les paiements récurrents servent uniquement à la planification. Ils ne créent pas de dépenses et ne modifient pas les soldes. Mettez à jour la prochaine échéance après chaque paiement.',
 

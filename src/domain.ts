@@ -346,13 +346,21 @@ export function toMinor(value: number, currency: Currency = 'EUR') {
 export function fromMinor(value: number, currency: Currency = 'EUR') {
   return value / 10 ** minorDigits(currency)
 }
+/** Creating a formatter is slow enough to delay a long table, so each one is kept. */
+const moneyFormats = new Map<string, Intl.NumberFormat>()
 export function formatMoney(minor: number, currency: Currency, locale = 'en') {
-  return new Intl.NumberFormat(locale === 'fr' ? 'fr-FR' : 'en-GB', {
-    style: 'currency',
-    currency,
-    minimumFractionDigits: minorDigits(currency),
-    maximumFractionDigits: minorDigits(currency),
-  }).format(fromMinor(minor, currency))
+  const key = locale + currency
+  let format = moneyFormats.get(key)
+  if (!format) {
+    format = new Intl.NumberFormat(locale === 'fr' ? 'fr-FR' : 'en-GB', {
+      style: 'currency',
+      currency,
+      minimumFractionDigits: minorDigits(currency),
+      maximumFractionDigits: minorDigits(currency),
+    })
+    moneyFormats.set(key, format)
+  }
+  return format.format(fromMinor(minor, currency))
 }
 export function sumMinor(values: number[]) {
   return values.reduce((a, b) => a + b, 0)
@@ -428,6 +436,15 @@ export function requiredMonthlySaving(current: number, target: number, deadline:
   )
   return Math.ceil(remaining / months)
 }
+/** A real calendar date as YYYY-MM-DD. Anything else in stored data makes the whole state fail to load. */
+export function validDate(x: unknown): x is string {
+  return (
+    typeof x === 'string' &&
+    /^\d{4}-\d{2}-\d{2}$/.test(x) &&
+    !Number.isNaN(new Date(x + 'T00:00:00.000Z').getTime()) &&
+    new Date(x + 'T00:00:00.000Z').toISOString().slice(0, 10) === x
+  )
+}
 export function validateState(input: unknown): WealthState {
   if (!input || typeof input !== 'object' || Array.isArray(input)) throw new Error('Invalid backup object')
   const v = input as Partial<WealthState>
@@ -440,11 +457,6 @@ export function validateState(input: unknown): WealthState {
       throw new Error('Invalid backup: unsafe property in ' + path)
     return obj
   }
-  const validDate = (x: unknown) =>
-    typeof x === 'string' &&
-    /^\d{4}-\d{2}-\d{2}$/.test(x) &&
-    !Number.isNaN(new Date(x + 'T00:00:00.000Z').getTime()) &&
-    new Date(x + 'T00:00:00.000Z').toISOString().slice(0, 10) === x
   const validCurrency = (x: unknown): x is Currency =>
     typeof x === 'string' && (CURRENCIES as readonly string[]).includes(x)
   const safeInt = (x: unknown) => typeof x === 'number' && Number.isSafeInteger(x)

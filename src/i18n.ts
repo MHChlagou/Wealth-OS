@@ -14,13 +14,26 @@ export function createI18n(locale: Locale) {
     const template: string = locale === 'en' ? text : TRANSLATIONS[locale][text]
     return template.replace(/\{(\w+)\}/g, (match, name: string) => String(params[name] ?? match))
   }
+  const dayFormat = new Intl.DateTimeFormat(intlLocale, {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  })
+  const monthFormat = new Intl.DateTimeFormat(intlLocale, { month: 'long', year: 'numeric', timeZone: 'UTC' })
   const isText = (value: string): value is Text => Object.hasOwn(FR, value)
+  const label = (value: string) => (isText(value) ? tr(value) : value)
   return {
     locale,
     intlLocale,
     tr,
     /** Translates a stored value such as a category; user-defined values are returned unchanged. */
-    label: (value: string) => (isText(value) ? tr(value) : value),
+    label,
+    /** The same with a capital, for stored values in lower case such as an asset class. */
+    title: (value: string) => {
+      const text = label(value)
+      return text === 'etf' ? 'ETF' : text.slice(0, 1).toUpperCase() + text.slice(1)
+    },
     fmt: (minor: number, currency: Currency) => formatMoney(minor, currency, locale),
     /** Short amount for chart axes, such as €30K. */
     compact: (minor: number, currency: Currency) =>
@@ -30,19 +43,8 @@ export function createI18n(locale: Locale) {
         notation: 'compact',
         maximumFractionDigits: 1,
       }).format(fromMinor(minor, currency)),
-    date: (iso: string) =>
-      new Date(iso + 'T00:00:00Z').toLocaleDateString(intlLocale, {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-        timeZone: 'UTC',
-      }),
-    monthName: (month: string) =>
-      new Date(month + '-01T00:00:00Z').toLocaleDateString(intlLocale, {
-        month: 'long',
-        year: 'numeric',
-        timeZone: 'UTC',
-      }),
+    date: (iso: string) => dayFormat.format(new Date(iso + 'T00:00:00Z')),
+    monthName: (month: string) => monthFormat.format(new Date(month + '-01T00:00:00Z')),
     percent: (ratio: number, digits = 0) =>
       new Intl.NumberFormat(intlLocale, {
         style: 'percent',
