@@ -13,7 +13,7 @@ Wealth OS is a private, local-first personal wealth workspace. It brings cash fl
 - **Assets & liabilities:** manual holdings, quantity, cost basis, market value, unrealized P/L and debt balances. Currency totals are kept separate.
 - **Trading lab:** closed-trade journal, CSV import, strategy grouping, win rate, expectancy, average win/loss, profit factor, cumulative P/L and observed drawdown.
 - **Market journal:** manual hypotheses with instrument, directional bias, horizon and evidence notes.
-- **Settings & data:** preferences, English or French interface, savings objective, JSON backup export/import and Reserve backup migration.
+- **Settings & data:** preferences, English or French interface, light, dark or system appearance, savings objective, JSON backup export/import and Reserve backup migration.
 
 The application starts with an empty dataset. No sample transactions, balances, quotes, market data or trading results are fabricated.
 
@@ -34,7 +34,10 @@ Open the local URL printed by Vite.
 npm run lint
 npm test
 npm run build
+(cd packages/data-contracts/reserve-import && npm test)
 ```
+
+The last command tests the Reserve import package, which `npm test` does not cover.
 
 GitHub Actions runs TypeScript checks, unit tests, dependency advisory reporting and a production build.
 
@@ -75,7 +78,7 @@ Reserve's source code and GitHub Pages deployment are not modified.
 
 - Records are stored in this browser's localStorage under `wealth-os:v1`.
 - There is no backend, telemetry, bank connection, broker API or cloud sync.
-- The service worker caches the application shell for offline reopening after the first successful load.
+- The service worker loads new versions from the network and keeps the latest one for offline use after the first successful load.
 - Browser storage is not encrypted by Wealth OS. Device/profile security remains important. Password-encrypted backups use AES-256-GCM with PBKDF2; the password is never stored and cannot be recovered.
 - JSON backups contain sensitive personal financial information. Store them securely, preferably encrypted.
 - Browser storage can be cleared or lost. Export backups regularly. If startup detects a corrupt local snapshot, it preserves a recovery copy that can be downloaded from Settings.
